@@ -48,7 +48,7 @@ jobs:
         run: |
           Write-Host "publish PRI dosyaları:"
           Get-ChildItem -Path publish -Filter *.pri | Select-Object FullName, Length
-          if (-not (Test-Path "publish\Tarayici.pri")) { throw "TasarimLab.pri publish klasöründe yok!" }
+          if (-not (Test-Path "publish\Tarayici.pri")) { throw "Tarayici.pri publish klasöründe yok!" }
 
       - name: Taşınabilir ZIP
         shell: pwsh
@@ -69,8 +69,8 @@ jobs:
         with:
           name: xaml-diagnostics
           path: |
-            src/TasarimLab/obj/**/output.json
-            src/TasarimLab/obj/**/input.json
+            src/Tarayici/obj/**/output.json
+            src/Tarayici/obj/**/input.json
           if-no-files-found: warn
 
       - name: Artefaktları yükle
@@ -79,7 +79,7 @@ jobs:
           name: release-artifacts
           path: |
             Tarayici-win-x64.zip
-            installer-output/TasarimLab-Setup.exe
+            installer-output/Tarayici-Setup.exe
           retention-days: 14
 
       - name: Sürüm yayınla
@@ -88,6 +88,6 @@ jobs:
         with:
           files: |
             Tarayici-win-x64.zip
-            installer-output/TasarimLab-Setup.exe
+            installer-output/Tarayici-Setup.exe
           generate_release_notes: true
           draft: false
