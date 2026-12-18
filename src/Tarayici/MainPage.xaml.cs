@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -14,12 +16,13 @@ namespace Tarayici;
 
 /// <summary>
 /// The main content page displayed inside the application window.
-/// It hosts a WebView2 control with a toolbar (back/forward/reload/stop/home),
-/// an address bar and an icon-based, context-aware right-click menu.
+/// It hosts a WebView2 control with a toolbar (back/forward/reload/home),
+/// an address bar, a hamburger menu (settings, updates, app mode, about)
+/// and an icon-based, context-aware right-click menu.
 /// </summary>
 public sealed partial class MainPage : Page
 {
-    private const string DefaultUrl = "https://www.google.com";
+    private static readonly List<AppModeWindow> AppWindows = new();
 
     private bool _isLoading;
 
@@ -47,7 +50,8 @@ public sealed partial class MainPage : Page
         };
         core.ContextMenuRequested += BrowserView_CoreWebView2_ContextMenuRequested;
 
-        BrowserView.Source = new Uri(DefaultUrl);
+        GoHome();
+        CheckUpdatesOnStartupAsync();
     }
 
     // ----- Araç çubuğu -----
@@ -58,9 +62,15 @@ public sealed partial class MainPage : Page
 
     private void BtnYenile_Click(object sender, RoutedEventArgs e) => BrowserView.Reload();
 
-    private void BtnDur_Click(object sender, RoutedEventArgs e) => StopWeb();
+    private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => GoHome();
 
-    private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => BrowserView.Source = new Uri(DefaultUrl);
+    private void GoHome()
+    {
+        if (Uri.TryCreate(AppSettings.Current.HomeUrl, UriKind.Absolute, out var uri))
+        {
+            BrowserView.Source = uri;
+        }
+    }
 
     private void AddressBar_KeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -70,48 +80,283 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private void AddressBar_GotFocus(object sender, RoutedEventArgs e) => AddressBar.SelectAll();
+    private void AddressBar_GotFocus(object sender, RoutedEventArgs e)
+    {
+        AddressBar.Text = GetCurrentUrl();
+        AddressBar.SelectAll();
+    }
+
+    private void AddressBar_LostFocus(object sender, RoutedEventArgs e) => SyncBrowserState();
 
     private void NavigateTo(string urlText)
     {
         var text = (urlText ?? string.Empty).Trim();
-        if (string.IsNullOrEmpty(text))
+        if (text.Length == 0)
         {
             return;
         }
 
-        if (!text.Contains("://"))
+        if (LooksLikeUrl(text))
         {
-            text = "https://" + text;
+            if (!text.Contains("://"))
+            {
+                text = "https://" + text;
+            }
+
+            if (Uri.TryCreate(text, UriKind.Absolute, out var uri))
+            {
+                BrowserView.Source = uri;
+            }
+        }
+        else
+        {
+            BrowserView.Source = new Uri("https://www.google.com/search?q=" + Uri.EscapeDataString(text));
         }
 
-        if (Uri.TryCreate(text, UriKind.Absolute, out var uri))
-        {
-            BrowserView.Source = uri;
-        }
+        BrowserView.Focus(FocusState.Programmatic);
     }
 
-    /// <summary>Adres çubuğunu ve araç çubuğu butonlarını güncel duruma göre eşitler.</summary>
+    private static bool LooksLikeUrl(string text)
+    {
+        if (text.Contains("://"))
+        {
+            return true;
+        }
+
+        if (text.Contains(' '))
+        {
+            return false;
+        }
+
+        if (text.Contains('.'))
+        {
+            return true;
+        }
+
+        return text.StartsWith("localhost", StringComparison.OrdinalIgnoreCase) ||
+               text.StartsWith("about:", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string GetCurrentUrl() => BrowserView.CoreWebView2?.Source ?? BrowserView.Source?.ToString() ?? string.Empty;
+
+    /// <summary>Adres çubuğunu ve gezinme butonlarını güncel sayfaya göre eşitler.</summary>
     private void SyncBrowserState()
     {
-        AddressBar.Text = BrowserView.CoreWebView2?.Source ?? BrowserView.Source?.ToString() ?? string.Empty;
+        if (AddressBar.FocusState == FocusState.Unfocused)
+        {
+            AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
+        }
+
         BtnGeri.IsEnabled = BrowserView.CanGoBack;
         BtnIleri.IsEnabled = BrowserView.CanGoForward;
-        BtnYenile.IsEnabled = !_isLoading;
-        BtnDur.IsEnabled = _isLoading;
     }
 
-    // ----- Dur (çalışmayı durdur) -----
+    /// <summary>URL'yi adres çubuğunda sade göstermek için protokolü ve sondaki / işaretini gizler.</summary>
+    private static string FormatUrlForDisplay(string url)
+    {
+        if (string.IsNullOrEmpty(url))
+        {
+            return string.Empty;
+        }
 
-    private async void StopWeb()
+        var text = url;
+        if (text.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            text = text[8..];
+        }
+        else if (text.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+        {
+            text = text[7..];
+        }
+
+        if (text.Length > 1 && text.EndsWith('/'))
+        {
+            text = text[..^1];
+        }
+
+        return text;
+    }
+
+    // ----- Üç çizgi menü -----
+
+    private void MenuAppMode_Click(object sender, RoutedEventArgs e)
+    {
+        var url = GetCurrentUrl();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        var window = new AppModeWindow(uri.ToString());
+        AppWindows.Add(window);
+        window.Closed += (s, args) => AppWindows.Remove(window);
+        window.Activate();
+    }
+
+    private void MenuSettings_Click(object sender, RoutedEventArgs e) => _ = ShowSettingsDialogAsync();
+
+    private async Task ShowSettingsDialogAsync()
+    {
+        var homeBox = new TextBox
+        {
+            Header = "Ana sayfa adresi",
+            Text = AppSettings.Current.HomeUrl,
+        };
+        var updateToggle = new ToggleSwitch
+        {
+            Header = "Açılışta güncellemeleri denetle",
+            IsOn = AppSettings.Current.CheckUpdatesOnStartup,
+        };
+
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(homeBox);
+        panel.Children.Add(updateToggle);
+
+        var dialog = new ContentDialog
+        {
+            Title = "Ayarlar",
+            Content = panel,
+            PrimaryButtonText = "Kaydet",
+            CloseButtonText = "İptal",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        var url = homeBox.Text.Trim();
+        if (url.Length > 0)
+        {
+            if (!url.Contains("://"))
+            {
+                url = "https://" + url;
+            }
+
+            AppSettings.Current.HomeUrl = url;
+        }
+
+        AppSettings.Current.CheckUpdatesOnStartup = updateToggle.IsOn;
+        AppSettings.Save();
+    }
+
+    private async void MenuUpdate_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            await BrowserView.ExecuteScriptAsync("window.stop();");
+            var info = await UpdateService.CheckAsync();
+            if (info is null)
+            {
+                await ShowMessageAsync("Güncelleme",
+                    $"En güncel sürümü kullanıyorsunuz (v{UpdateService.CurrentVersion.ToString(3)}).");
+                return;
+            }
+
+            await ShowUpdateDialogAsync(info);
         }
         catch
         {
-            // WebView henüz hazır değil
+            await ShowMessageAsync("Güncelleme", "Güncelleme denetlenemedi. İnternet bağlantınızı kontrol edin.");
+        }
+    }
+
+    private async void MenuAbout_Click(object sender, RoutedEventArgs e)
+    {
+        await ShowMessageAsync("Tarayıcı",
+            $"Tarayıcı v{UpdateService.CurrentVersion.ToString(3)}\n" +
+            "WebView2 (Chromium) tabanlı masaüstü tarayıcı.\n" +
+            "https://github.com/Lionapp1/Tarayici");
+    }
+
+    // ----- Güncelleme -----
+
+    private async void CheckUpdatesOnStartupAsync()
+    {
+        try
+        {
+            if (!AppSettings.Current.CheckUpdatesOnStartup)
+            {
+                return;
+            }
+
+            // Sayfa yüklensin, sonra sessizce kontrol et
+            await Task.Delay(TimeSpan.FromSeconds(3));
+
+            var info = await UpdateService.CheckAsync();
+            if (info is not null)
+            {
+                await ShowUpdateDialogAsync(info);
+            }
+        }
+        catch
+        {
+            // Sessiz geç
+        }
+    }
+
+    private async Task ShowUpdateDialogAsync(UpdateInfo info)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Güncelleme mevcut",
+            Content = $"Tarayıcı {info.Tag} yayınlandı (şu an v{UpdateService.CurrentVersion.ToString(3)}).\n" +
+                      "Şimdi indirilip kurulsun mu?",
+            PrimaryButtonText = "Güncelle",
+            CloseButtonText = "Şimdi Değil",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        var progressDialog = new ContentDialog
+        {
+            Title = "Güncelleme indiriliyor...",
+            Content = new ProgressBar { IsIndeterminate = true },
+            XamlRoot = XamlRoot,
+        };
+
+        _ = progressDialog.ShowAsync();
+
+        string setupPath;
+        try
+        {
+            setupPath = await UpdateService.DownloadAsync(info);
+        }
+        catch
+        {
+            progressDialog.Hide();
+            await ShowMessageAsync("Güncelleme", "İndirme başarısız oldu. İnternet bağlantınızı kontrol edin.");
+            return;
+        }
+
+        progressDialog.Hide();
+        UpdateService.RunInstaller(setupPath);
+        Application.Current.Exit();
+    }
+
+    private async Task ShowMessageAsync(string title, string message)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = title,
+            Content = message,
+            CloseButtonText = "Tamam",
+            XamlRoot = XamlRoot,
+        };
+
+        try
+        {
+            await dialog.ShowAsync();
+        }
+        catch
+        {
+            // Başka bir iletişim kutusu açık
         }
     }
 
@@ -156,7 +401,7 @@ public sealed partial class MainPage : Page
 
         flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => BrowserView.GoBack(), BrowserView.CanGoBack));
         flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => BrowserView.GoForward(), BrowserView.CanGoForward));
-        flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, () => BrowserView.Source = new Uri(DefaultUrl)));
+        flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, GoHome));
 
         // Bağlantı
         if (target.HasLinkUri)
@@ -246,7 +491,23 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private void CopyCurrentUrl() => CopyText(BrowserView.CoreWebView2?.Source ?? BrowserView.Source?.ToString() ?? string.Empty);
+    private void CopyCurrentUrl() => CopyText(GetCurrentUrl());
+
+    // ----- Dur (çalışmayı durdur) -----
+
+    private async void StopWeb()
+    {
+        try
+        {
+            await BrowserView.ExecuteScriptAsync("window.stop();");
+        }
+        catch
+        {
+            // WebView henüz hazır değil
+        }
+    }
+
+    // ----- Metin yapıştırma (sağ tık menüsü) -----
 
     private async void PasteTextAsync()
     {

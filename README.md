@@ -8,6 +8,10 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
 - **İkonlu araç çubuğu**: Geri, İleri, Yenile, Dur, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
 - **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala, resim/video/seste kaynağı aç/kopyala, seçili metinde kopyala/ara, metin girişinde yapıştır.
+- **Menü (üç çizgi)**: Ayarlar (ana sayfa adresi, açılışta güncelleme denetimi), Güncellemeleri Denetle, Hakkında ve **Uygulama Olarak Aç**.
+- **Uygulama modu**: Bir siteyi araç çubuğu olmadan ayrı pencerede açar (Chrome'un "uygulama olarak yükle" davranışı gibi).
+- **Otomatik güncelleme**: GitHub Releases'ten yeni sürümü denetler, kurulum paketini indirir ve sessizce kurar (Chrome'daki gibi); ayarlardan açılış denetimi kapatılabilir.
+- **Ayarlar kalıcı**: `%LOCALAPPDATA%\Tarayici\settings.json`.
 - **WinUI 3 UI** (Mica backdrop, özelleştirilebilir başlık çubuğu) ve Inno Setup ile kurulabilir bir kurulum paketi.
 
 ## Gereksinimler
@@ -63,7 +67,10 @@ Tarayici/
 └── src/Tarayici/
     ├── App.xaml / App.xaml.cs
     ├── MainWindow.xaml / MainWindow.xaml.cs
-    ├── MainPage.xaml / MainPage.xaml.cs   # Adres çubuğu, geri/ileri/yenile, WebView2
+    ├── MainPage.xaml / MainPage.xaml.cs   # Araç çubuğu, adres çubuğu, menü, WebView2
+    ├── AppModeWindow.xaml / AppModeWindow.xaml.cs   # Araç çubuksuz "uygulama modu" penceresi
+    ├── AppSettings.cs                    # Ayarlar (settings.json)
+    ├── UpdateService.cs                  # GitHub Releases tabanlı güncelleme
     ├── app.manifest
     ├── Tarayici.csproj
     └── Assets/AppIcon.ico

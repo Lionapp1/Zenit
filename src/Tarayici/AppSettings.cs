@@ -1,0 +1,72 @@
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace Tarayici;
+
+/// <summary>
+/// Uygulama ayarları; %LOCALAPPDATA%\Tarayici\settings.json içinde saklanır.
+/// </summary>
+public sealed class AppSettings
+{
+    private static AppSettings? _current;
+
+    public static AppSettings Current => _current ??= Load();
+
+    public string HomeUrl { get; set; } = "https://www.google.com";
+
+    public bool CheckUpdatesOnStartup { get; set; } = true;
+
+    private static string FilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Tarayici",
+        "settings.json");
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+            {
+                var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath));
+                if (loaded is not null)
+                {
+                    loaded.Normalize();
+                    return loaded;
+                }
+            }
+        }
+        catch
+        {
+            // Bozuk ayar dosyası: varsayılanlara dön
+        }
+
+        return new AppSettings();
+    }
+
+    public static void Save()
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(FilePath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current));
+        }
+        catch
+        {
+            // Ayar yazılamadı
+        }
+    }
+
+    private void Normalize()
+    {
+        if (string.IsNullOrWhiteSpace(HomeUrl))
+        {
+            HomeUrl = "https://www.google.com";
+        }
+    }
+}

@@ -14,15 +14,15 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Araç çubuğu: Geri, İleri, Yenile, Dur, Ana Sayfa + adres çubuğu -->
+    <!-- Araç çubuğu: Geri, İleri, Yenile, Ana Sayfa + adres çubuğu + menü -->
     <Grid Grid.Row="0" Margin="8,4,8,4" ColumnSpacing="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
       <Button x:Name="BtnGeri" Grid.Column="0"
@@ -40,21 +40,48 @@
               Click="BtnYenile_Click" ToolTipService.ToolTip="Yenile">
         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="16" />
       </Button>
-      <Button x:Name="BtnDur" Grid.Column="3" IsEnabled="False"
-              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
-              Click="BtnDur_Click" ToolTipService.ToolTip="Dur">
-        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE71A;" FontSize="16" />
-      </Button>
-      <Button x:Name="BtnAnaSayfa" Grid.Column="4"
+      <Button x:Name="BtnAnaSayfa" Grid.Column="3"
               Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               Click="BtnAnaSayfa_Click" ToolTipService.ToolTip="Ana Sayfa">
         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE80F;" FontSize="16" />
       </Button>
 
-      <TextBox x:Name="AddressBar" Grid.Column="5" Height="32" Margin="6,0,0,0"
+      <TextBox x:Name="AddressBar" Grid.Column="4" Height="32" Margin="6,0"
                MaxWidth="720" VerticalAlignment="Center" VerticalContentAlignment="Center"
-               CornerRadius="8" FontSize="13" Padding="10,0"
-               PlaceholderText="URL gir..." KeyDown="AddressBar_KeyDown" GotFocus="AddressBar_GotFocus" />
+               CornerRadius="16" FontSize="13" Padding="14,0"
+               PlaceholderText="Ara veya URL yaz..." KeyDown="AddressBar_KeyDown"
+               GotFocus="AddressBar_GotFocus" LostFocus="AddressBar_LostFocus" />
+
+      <Button x:Name="BtnMenu" Grid.Column="5"
+              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
+              ToolTipService.ToolTip="Menü">
+        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE700;" FontSize="16" />
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedRight">
+            <MenuFlyoutItem Text="Uygulama Olarak Aç" Click="MenuAppMode_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="OpenWith" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem Text="Ayarlar" Click="MenuSettings_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="Setting" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem Text="Güncellemeleri Denetle" Click="MenuUpdate_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="Sync" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem Text="Hakkında" Click="MenuAbout_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="Help" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
     </Grid>
 
     <!-- WebView2 -->
