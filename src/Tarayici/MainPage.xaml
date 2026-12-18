@@ -21,7 +21,7 @@
       <Button x:Name="BtnIleri" Content="İleri" Width="56" Height="34" Click="BtnIleri_Click" />
       <Button x:Name="BtnYenile" Content="Yenile" Width="64" Height="34" Click="BtnYenile_Click" />
       <Button x:Name="BtnAnaSayfa" Content="Ana Sayfa" Width="90" Height="34" Click="BtnAnaSayfa_Click" />
-      <TextBox x:Name="AddressBar" Watermark="URL gir..." Margin="8,0,8,0" KeyDown="AddressBar_KeyDown" />
+      <TextBox x:Name="AddressBar" PlaceholderText="URL gir..." Margin="8,0,8,0" KeyDown="AddressBar_KeyDown" />
       <Button x:Name="BtnGit" Content="Çağır" Width="64" Height="34" Click="BtnGit_Click" />
     </StackPanel>
 
