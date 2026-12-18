@@ -34,7 +34,7 @@ public sealed partial class MainPage : Page
 
     private void BtnIleri_Click(object sender, RoutedEventArgs e) => BrowserView.GoForward();
 
-    private void BtnYenile_Click(object sender, RoutedEventArgs e) => BrowserView.Refresh();
+    private void BtnYenile_Click(object sender, RoutedEventArgs e) => BrowserView.Reload();
 
     private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => BrowserView.Source = new Uri(DefaultUrl);
 
