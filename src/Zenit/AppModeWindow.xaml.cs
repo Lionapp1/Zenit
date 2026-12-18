@@ -2,7 +2,7 @@ using System;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
 
-namespace Tarayici;
+namespace Zenit;
 
 /// <summary>
 /// Araç çubuğu olmadan tek bir siteyi gösteren pencere ("uygulama modu").

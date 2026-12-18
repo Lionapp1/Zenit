@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.Core;
 // To learn more about WinUI, the WinUI project structure,
 // and more about our project templates, see: http://aka.ms/winui-project-info.
 
-namespace Tarayici;
+namespace Zenit;
 
 /// <summary>
 /// The main content page displayed inside the application window.
@@ -525,10 +525,10 @@ public sealed partial class MainPage : Page
 
     private async void MenuAbout_Click(object sender, RoutedEventArgs e)
     {
-        await ShowMessageAsync("Tarayıcı",
-            $"Tarayıcı v{UpdateService.CurrentVersion.ToString(3)}\n" +
+        await ShowMessageAsync("Zenit",
+            $"Zenit v{UpdateService.CurrentVersion.ToString(3)}\n" +
             "WebView2 (Chromium) tabanlı masaüstü tarayıcı.\n" +
-            "https://github.com/Lionapp1/Tarayici");
+            "https://github.com/Lionapp1/Zenit");
     }
 
     // ----- Güncelleme -----
@@ -562,7 +562,7 @@ public sealed partial class MainPage : Page
         var dialog = new ContentDialog
         {
             Title = "Güncelleme mevcut",
-            Content = $"Tarayıcı {info.Tag} yayınlandı (şu an v{UpdateService.CurrentVersion.ToString(3)}).\n" +
+            Content = $"Zenit {info.Tag} yayınlandı (şu an v{UpdateService.CurrentVersion.ToString(3)}).\n" +
                       "Şimdi indirilip kurulsun mu? Kurulumdan sonra uygulama yeniden açılacak.",
             PrimaryButtonText = "Güncelle",
             CloseButtonText = "Şimdi Değil",

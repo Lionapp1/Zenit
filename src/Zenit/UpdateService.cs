@@ -5,7 +5,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace Tarayici;
+namespace Zenit;
 
 public sealed record UpdateInfo(Version Version, string Tag, string DownloadUrl);
 
@@ -15,7 +15,7 @@ public sealed record UpdateInfo(Version Version, string Tag, string DownloadUrl)
 /// </summary>
 public static class UpdateService
 {
-    private const string LatestReleaseApi = "https://api.github.com/repos/Lionapp1/Tarayici/releases/latest";
+    private const string LatestReleaseApi = "https://api.github.com/repos/Lionapp1/Zenit/releases/latest";
 
     public static Version CurrentVersion =>
         typeof(UpdateService).Assembly.GetName().Version ?? new Version(1, 0, 0);
@@ -23,7 +23,7 @@ public static class UpdateService
     private static HttpClient CreateHttpClient()
     {
         var http = new HttpClient();
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Tarayici-Updater");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Zenit-Updater");
         return http;
     }
 
@@ -75,7 +75,7 @@ public static class UpdateService
     {
         using var http = CreateHttpClient();
         var bytes = await http.GetByteArrayAsync(info.DownloadUrl);
-        var path = Path.Combine(Path.GetTempPath(), $"Tarayici-Setup-{info.Tag}.exe");
+        var path = Path.Combine(Path.GetTempPath(), $"Zenit-Setup-{info.Tag}.exe");
         await File.WriteAllBytesAsync(path, bytes);
         return path;
     }
@@ -89,7 +89,7 @@ public static class UpdateService
             "start \"\" /wait \"" + setupPath + "\" /SILENT /CLOSEAPPLICATIONS\r\n" +
             (exePath.Length > 0 ? "start \"\" \"" + exePath + "\"\r\n" : string.Empty);
 
-        var scriptPath = Path.Combine(Path.GetTempPath(), "Tarayici-Update.cmd");
+        var scriptPath = Path.Combine(Path.GetTempPath(), "Zenit-Update.cmd");
         File.WriteAllText(scriptPath, script);
 
         Process.Start(new ProcessStartInfo

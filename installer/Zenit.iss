@@ -1,10 +1,10 @@
-; Tarayıcı kurulum betiği (Inno Setup 6)
-; Derleme: ISCC.exe /DMyAppVersion=1.0.0 installer\Tarayici.iss
+; Zenit kurulum betiği (Inno Setup 6)
+; Derleme: ISCC.exe /DMyAppVersion=1.0.0 installer\Zenit.iss
 
-#define MyAppName "Tarayici"
+#define MyAppName "Zenit"
 #define MyAppPublisher "Lionapp1"
-#define MyAppUrl "https://github.com/Lionapp1/Tarayici"
-#define MyAppExeName "Tarayici.exe"
+#define MyAppUrl "https://github.com/Lionapp1/Zenit"
+#define MyAppExeName "Zenit.exe"
 
 #ifndef MyAppVersion
   #define MyAppVersion "1.0.0"
@@ -25,8 +25,8 @@ DisableProgramGroupPage=yes
 DisableWelcomePage=no
 PrivilegesRequired=lowest
 OutputDir=..\installer-output
-OutputBaseFilename=Tarayici-Setup
-SetupIconFile=..\src\Tarayici\Assets\AppIcon.ico
+OutputBaseFilename=Zenit-Setup
+SetupIconFile=..\src\Zenit\Assets\AppIcon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2
 SolidCompression=yes

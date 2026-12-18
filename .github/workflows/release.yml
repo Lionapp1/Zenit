@@ -35,7 +35,7 @@ jobs:
             "0.0.0-ci.${{ github.run_number }}"
           }
           "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          msbuild src/Tarayici/Tarayici.csproj /restore /m `
+          msbuild src/Zenit/Zenit.csproj /restore /m `
             /p:Configuration=Release /p:Platform=x64 `
             /p:RuntimeIdentifier=win-x64 /p:SelfContained=true `
             /p:WindowsAppSDKSelfContained=true /p:WindowsPackageType=None `
@@ -48,11 +48,11 @@ jobs:
         run: |
           Write-Host "publish PRI dosyaları:"
           Get-ChildItem -Path publish -Filter *.pri | Select-Object FullName, Length
-          if (-not (Test-Path "publish\Tarayici.pri")) { throw "Tarayici.pri publish klasöründe yok!" }
+          if (-not (Test-Path "publish\Zenit.pri")) { throw "Zenit.pri publish klasöründe yok!" }
 
       - name: Taşınabilir ZIP
         shell: pwsh
-        run: Compress-Archive -Path publish\* -DestinationPath Tarayici-win-x64.zip -Force
+        run: Compress-Archive -Path publish\* -DestinationPath Zenit-win-x64.zip -Force
 
       - name: Kurulum EXE oluştur
         shell: pwsh
@@ -61,7 +61,7 @@ jobs:
           if (-not (Test-Path $iscc)) {
             choco install innosetup --no-progress -y
           }
-          & $iscc "/DMyAppVersion=$env:VERSION" "installer\Tarayici.iss"
+          & $iscc "/DMyAppVersion=$env:VERSION" "installer\Zenit.iss"
 
       - name: XAML tanılama
         if: failure()
@@ -69,8 +69,8 @@ jobs:
         with:
           name: xaml-diagnostics
           path: |
-            src/Tarayici/obj/**/output.json
-            src/Tarayici/obj/**/input.json
+            src/Zenit/obj/**/output.json
+            src/Zenit/obj/**/input.json
           if-no-files-found: warn
 
       - name: Artefaktları yükle
@@ -78,8 +78,8 @@ jobs:
         with:
           name: release-artifacts
           path: |
-            Tarayici-win-x64.zip
-            installer-output/Tarayici-Setup.exe
+            Zenit-win-x64.zip
+            installer-output/Zenit-Setup.exe
           retention-days: 14
 
       - name: Sürüm yayınla
@@ -87,7 +87,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            Tarayici-win-x64.zip
-            installer-output/Tarayici-Setup.exe
+            Zenit-win-x64.zip
+            installer-output/Zenit-Setup.exe
           generate_release_notes: true
           draft: false

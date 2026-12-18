@@ -1,7 +1,7 @@
 using System;
 using Microsoft.UI.Xaml;
 
-namespace Tarayici;
+namespace Zenit;
 
 /// <summary>
 /// Provides application-specific behavior to supplement the default Application class.

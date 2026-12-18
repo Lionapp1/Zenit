@@ -2,10 +2,10 @@ using System;
 using System.IO;
 using System.Text.Json;
 
-namespace Tarayici;
+namespace Zenit;
 
 /// <summary>
-/// Uygulama ayarları; %LOCALAPPDATA%\Tarayici\settings.json içinde saklanır.
+/// Uygulama ayarları; %LOCALAPPDATA%\Zenit\settings.json içinde saklanır.
 /// </summary>
 public sealed class AppSettings
 {
@@ -19,7 +19,7 @@ public sealed class AppSettings
 
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Tarayici",
+        "Zenit",
         "settings.json");
 
     public static AppSettings Load()
