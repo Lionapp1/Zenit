@@ -13,6 +13,8 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Açık (light) tema**: Uygulama arayüzü ve web içeriği her yerde light tema ile uyumlu.
 - **Sekmeler**: Çoklu sekme (her sekme kendi WebView2'si), sekme ekleme/kapatma, sürükle-bırak sıralama, CTRL+T yeni sekme / CTRL+W sekme kapatma.
 - **Otomatik güncelleme**: GitHub Releases'ten yeni sürümü denetler, kurulum paketini indirir, sessizce kurar ve uygulamayı yeniden açar (Chrome'daki gibi); ayarlardan açılış denetimi kapatılabilir.
+- **Oturum kalıcılığı**: Açık sekmeler kaydedilir ve yeniden açılışta geri yüklenir; girişler, çerezler ve ayarlar güncelleme sonrası da korunur.
+- **Kısayollar**: CTRL+T yeni sekme, CTRL+W sekme kapat, CTRL+L adres çubuğu, CTRL+R yenile.
 - **Maximize açılış**: Ana pencere tam ekran başlar.
 - **Chrome uyumlu kimlik**: Edge kimliği gizlenir; Google gibi siteler "Chrome'a geç" uyarısı göstermez.
 - **Ayarlar kalıcı**: `%LOCALAPPDATA%\Zenit\settings.json`.

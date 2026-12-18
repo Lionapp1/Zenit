@@ -10,6 +10,9 @@ public partial class App : Application
 {
     private Window? _window;
 
+    /// <summary>Ana tarayıcı penceresi (sekme başlığı senkronu için).</summary>
+    public static Window? PrimaryWindow { get; private set; }
+
     public App()
     {
         InitializeComponent();
@@ -28,6 +31,7 @@ public partial class App : Application
 
         _window = new MainWindow();
         _window.Activate();
+        PrimaryWindow = _window;
     }
 
     /// <summary>Komut satırında "--app=URL" varsa URL'yi döner.</summary>

@@ -27,6 +27,8 @@
       <TabView.KeyboardAccelerators>
         <KeyboardAccelerator Key="T" Modifiers="Control" Invoked="NewTabAccelerator_Invoked" />
         <KeyboardAccelerator Key="W" Modifiers="Control" Invoked="CloseTabAccelerator_Invoked" />
+        <KeyboardAccelerator Key="L" Modifiers="Control" Invoked="FocusAddressAccelerator_Invoked" />
+        <KeyboardAccelerator Key="R" Modifiers="Control" Invoked="ReloadAccelerator_Invoked" />
       </TabView.KeyboardAccelerators>
     </TabView>
 

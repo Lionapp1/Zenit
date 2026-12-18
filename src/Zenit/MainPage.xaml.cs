@@ -39,7 +39,7 @@ public sealed partial class MainPage : Page
             }
 
             _started = true;
-            AddTab(AppSettings.Current.HomeUrl);
+            RestoreSession();
             CheckUpdatesOnStartupAsync();
         };
     }
@@ -112,6 +112,8 @@ public sealed partial class MainPage : Page
                     _isLoading = false;
                     SyncBrowserState();
                 }
+
+                SaveSession();
             };
             core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
             core.FaviconChanged += (s, e) => _ = UpdateTabIconAsync(webView, item);
@@ -128,7 +130,7 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private static void UpdateTabHeader(TabViewItem item, string title)
+    private void UpdateTabHeader(TabViewItem item, string title)
     {
         if (item.Header is TextBlock header)
         {
@@ -136,6 +138,74 @@ public sealed partial class MainPage : Page
             header.Text = text;
             ToolTipService.SetToolTip(header, text);
         }
+
+        if (Tabs.SelectedItem == item)
+        {
+            UpdateWindowTitle();
+        }
+    }
+
+    /// <summary>Pencere başlığını (görev çubuğu) aktif sekmeye göre günceller.</summary>
+    private void UpdateWindowTitle()
+    {
+        if (App.PrimaryWindow is not { } window)
+        {
+            return;
+        }
+
+        var title = (Tabs.SelectedItem as TabViewItem)?.Header is TextBlock header ? header.Text : string.Empty;
+        window.Title = string.IsNullOrWhiteSpace(title) || title == "Yeni sekme" ? "Zenit" : $"{title} - Zenit";
+    }
+
+    /// <summary>Açık sekmeleri kaydeder; yeniden açılışta ve güncelleme sonrası geri yüklenir.</summary>
+    private void SaveSession()
+    {
+        var urls = new List<string>();
+        var activeIndex = 0;
+
+        foreach (var obj in Tabs.TabItems)
+        {
+            if (obj is not TabViewItem item || item.Tag is not WebView2 view)
+            {
+                continue;
+            }
+
+            var url = view.CoreWebView2?.Source ?? string.Empty;
+            if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                if (item == Tabs.SelectedItem)
+                {
+                    activeIndex = urls.Count;
+                }
+
+                urls.Add(url);
+            }
+        }
+
+        if (urls.Count > 0)
+        {
+            SessionState.Save(urls, activeIndex);
+        }
+    }
+
+    private void RestoreSession()
+    {
+        var session = SessionState.Load();
+        if (session.Urls.Count > 0)
+        {
+            var count = Math.Min(session.Urls.Count, 10);
+            for (var i = 0; i < count; i++)
+            {
+                AddTab(session.Urls[i]);
+            }
+
+            var index = Math.Clamp(session.ActiveIndex, 0, Tabs.TabItems.Count - 1);
+            Tabs.SelectedItem = Tabs.TabItems[index];
+            return;
+        }
+
+        AddTab(AppSettings.Current.HomeUrl);
     }
 
     /// <summary>Sekme ikonunu sitenin favicon'u ile günceller.</summary>
@@ -310,6 +380,8 @@ public sealed partial class MainPage : Page
         {
             AddTab(AppSettings.Current.HomeUrl);
         }
+
+        SaveSession();
     }
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -325,6 +397,8 @@ public sealed partial class MainPage : Page
 
         _isLoading = false;
         SyncBrowserState();
+        UpdateWindowTitle();
+        SaveSession();
     }
 
     private void NewTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
@@ -341,6 +415,18 @@ public sealed partial class MainPage : Page
         {
             CloseTab(item);
         }
+    }
+
+    private void FocusAddressAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        AddressBar.Focus(FocusState.Programmatic);
+    }
+
+    private void ReloadAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ActiveView?.Reload();
     }
 
     // ----- Araç çubuğu -----
@@ -371,7 +457,8 @@ public sealed partial class MainPage : Page
 
     private void AddressBar_GotFocus(object sender, RoutedEventArgs e)
     {
-        AddressBar.Text = GetCurrentUrl();
+        // Her zaman sade URL görünsün; yazınca tümü değişir
+        AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
         AddressBar.SelectAll();
     }
 
