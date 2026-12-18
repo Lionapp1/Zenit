@@ -14,12 +14,14 @@ namespace Tarayici;
 
 /// <summary>
 /// The main content page displayed inside the application window.
-/// It hosts a WebView2 control with a native toolbar (back/forward/reload/stop/home),
-/// an address bar and an icon-based right-click menu.
+/// It hosts a WebView2 control with a toolbar (back/forward/reload/stop/home),
+/// an address bar and an icon-based, context-aware right-click menu.
 /// </summary>
 public sealed partial class MainPage : Page
 {
     private const string DefaultUrl = "https://www.google.com";
+
+    private bool _isLoading;
 
     public MainPage()
     {
@@ -33,7 +35,16 @@ public sealed partial class MainPage : Page
 
         var core = BrowserView.CoreWebView2;
         core.SourceChanged += (s, e) => SyncBrowserState();
-        core.NavigationCompleted += (s, e) => SyncBrowserState();
+        core.NavigationStarting += (s, e) =>
+        {
+            _isLoading = true;
+            SyncBrowserState();
+        };
+        core.NavigationCompleted += (s, e) =>
+        {
+            _isLoading = false;
+            SyncBrowserState();
+        };
         core.ContextMenuRequested += BrowserView_CoreWebView2_ContextMenuRequested;
 
         BrowserView.Source = new Uri(DefaultUrl);
@@ -50,8 +61,6 @@ public sealed partial class MainPage : Page
     private void BtnDur_Click(object sender, RoutedEventArgs e) => StopWeb();
 
     private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => BrowserView.Source = new Uri(DefaultUrl);
-
-    private void BtnGit_Click(object sender, RoutedEventArgs e) => NavigateTo(AddressBar.Text);
 
     private void AddressBar_KeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -76,15 +85,20 @@ public sealed partial class MainPage : Page
             text = "https://" + text;
         }
 
-        BrowserView.Source = new Uri(text);
+        if (Uri.TryCreate(text, UriKind.Absolute, out var uri))
+        {
+            BrowserView.Source = uri;
+        }
     }
 
-    /// <summary>Adres çubuğunu ve gezinme butonlarını güncel sayfaya göre eşitler.</summary>
+    /// <summary>Adres çubuğunu ve araç çubuğu butonlarını güncel duruma göre eşitler.</summary>
     private void SyncBrowserState()
     {
-        AddressBar.Text = BrowserView.Source?.ToString() ?? string.Empty;
+        AddressBar.Text = BrowserView.CoreWebView2?.Source ?? BrowserView.Source?.ToString() ?? string.Empty;
         BtnGeri.IsEnabled = BrowserView.CanGoBack;
         BtnIleri.IsEnabled = BrowserView.CanGoForward;
+        BtnYenile.IsEnabled = !_isLoading;
+        BtnDur.IsEnabled = _isLoading;
     }
 
     // ----- Dur (çalışmayı durdur) -----
@@ -101,36 +115,94 @@ public sealed partial class MainPage : Page
         }
     }
 
-    // ----- Sağ tık menüsü (ikonlu, tarayıcı stili) -----
+    // ----- Sağ tık menüsü (ikonlu, bağlama göre) -----
 
     private void BrowserView_CoreWebView2_ContextMenuRequested(object sender, CoreWebView2ContextMenuRequestedEventArgs args)
     {
         var deferral = args.GetDeferral();
         args.Handled = true;
 
-        var flyout = BuildContextMenu();
-        flyout.Closed += (s, e) => deferral.Complete();
-
-        var position = args.Location;
-        flyout.ShowAt(BrowserView, new FlyoutShowOptions
+        try
         {
-            Position = new Point(position.X, position.Y),
-            ShowMode = FlyoutShowMode.Standard,
-        });
+            var flyout = BuildContextMenu(args.ContextMenuTarget);
+            flyout.Closed += (s, e) => deferral.Complete();
+
+            var position = args.Location;
+            flyout.ShowAt(BrowserView, new FlyoutShowOptions
+            {
+                Position = new Point(position.X, position.Y),
+                ShowMode = FlyoutShowMode.Standard,
+            });
+        }
+        catch
+        {
+            deferral.Complete();
+        }
     }
 
-    private MenuFlyout BuildContextMenu()
+    private MenuFlyout BuildContextMenu(CoreWebView2ContextMenuTarget target)
     {
         var flyout = new MenuFlyout();
 
-        flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => BrowserView.Reload()));
+        // Gezinme
+        if (_isLoading)
+        {
+            flyout.Items.Add(CreateItem("Durdur", Symbol.Stop, StopWeb));
+        }
+        else
+        {
+            flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => BrowserView.Reload()));
+        }
+
         flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => BrowserView.GoBack(), BrowserView.CanGoBack));
         flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => BrowserView.GoForward(), BrowserView.CanGoForward));
-        flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, () => BrowserView.Source = new Uri(DefaultUrl)));
-        flyout.Items.Add(CreateItem("Dur", Symbol.Stop, StopWeb));
+
+        // Bağlantı
+        if (target.HasLinkUri)
+        {
+            var link = target.LinkUri;
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateItem("Bağlantıyı Aç", Symbol.Link, () => OpenUrl(link)));
+            flyout.Items.Add(CreateItem("Bağlantı Adresini Kopyala", Symbol.Copy, () => CopyText(link)));
+        }
+
+        // Resim / video / ses
+        if (target.HasSourceUri)
+        {
+            var source = target.SourceUri;
+            var (openLabel, copyLabel) = target.Kind switch
+            {
+                CoreWebView2ContextMenuTargetKind.Image => ("Resmi Aç", "Resim Adresini Kopyala"),
+                CoreWebView2ContextMenuTargetKind.Video => ("Videoyu Aç", "Video Adresini Kopyala"),
+                CoreWebView2ContextMenuTargetKind.Audio => ("Sesi Aç", "Ses Adresini Kopyala"),
+                _ => ("Kaynağı Aç", "Kaynak Adresini Kopyala"),
+            };
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(source)));
+            flyout.Items.Add(CreateItem(copyLabel, Symbol.Copy, () => CopyText(source)));
+        }
+
+        // Seçili metin
+        if (target.HasSelection)
+        {
+            var selection = target.SelectionText;
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
+            flyout.Items.Add(CreateItem("Seçimi Ara", Symbol.Find,
+                () => OpenUrl("https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
+        }
+
+        // Metin girişi
+        if (target.IsEditable)
+        {
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, PasteTextAsync));
+        }
+
+        // Her zaman
         flyout.Items.Add(new MenuFlyoutSeparator());
-        flyout.Items.Add(CreateItem("Adresi Kopyala", Symbol.Copy, CopyCurrentUrl));
+        flyout.Items.Add(CreateItem("Sayfa Adresini Kopyala", Symbol.Copy, CopyCurrentUrl));
 
         return flyout;
     }
@@ -147,10 +219,72 @@ public sealed partial class MainPage : Page
         return item;
     }
 
-    private void CopyCurrentUrl()
+    private void OpenUrl(string url)
     {
-        var package = new DataPackage();
-        package.SetText(BrowserView.Source?.ToString() ?? string.Empty);
-        Clipboard.SetContent(package);
+        if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            BrowserView.Source = uri;
+        }
+    }
+
+    private static void CopyText(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        try
+        {
+            var package = new DataPackage();
+            package.SetText(text);
+            Clipboard.SetContent(package);
+        }
+        catch
+        {
+            // Pano erişimi başarısız oldu
+        }
+    }
+
+    private void CopyCurrentUrl() => CopyText(BrowserView.CoreWebView2?.Source ?? BrowserView.Source?.ToString() ?? string.Empty);
+
+    private async void PasteTextAsync()
+    {
+        try
+        {
+            var content = Clipboard.GetContent();
+            if (!content.Contains(StandardDataFormats.Text))
+            {
+                return;
+            }
+
+            var text = await content.GetTextAsync();
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+
+            var literal = System.Text.Json.JsonSerializer.Serialize(text);
+            var script =
+                "(function (t) {" +
+                "  var el = document.activeElement;" +
+                "  if (!el) { return; }" +
+                "  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {" +
+                "    var start = el.selectionStart == null ? el.value.length : el.selectionStart;" +
+                "    var end = el.selectionEnd == null ? start : el.selectionEnd;" +
+                "    el.value = el.value.slice(0, start) + t + el.value.slice(end);" +
+                "    el.selectionStart = el.selectionEnd = start + t.length;" +
+                "    el.dispatchEvent(new Event('input', { bubbles: true }));" +
+                "  } else {" +
+                "    document.execCommand('insertText', false, t);" +
+                "  }" +
+                "})(" + literal + ");";
+
+            await BrowserView.ExecuteScriptAsync(script);
+        }
+        catch
+        {
+            // Yapıştırma başarısız oldu
+        }
     }
 }

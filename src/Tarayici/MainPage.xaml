@@ -14,8 +14,8 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- Araç çubuğu: Geri, İleri, Yenile, Dur, Ana Sayfa, adres çubuğu, Çağır -->
-    <Grid Grid.Row="0" Margin="8,4" ColumnSpacing="4">
+    <!-- Araç çubuğu: Geri, İleri, Yenile, Dur, Ana Sayfa + adres çubuğu -->
+    <Grid Grid.Row="0" Margin="8,4,8,4" ColumnSpacing="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
@@ -23,42 +23,42 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
-      <Button x:Name="BtnGeri" Grid.Column="0" Width="40" Height="34"
+      <Button x:Name="BtnGeri" Grid.Column="0"
+              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               Click="BtnGeri_Click" ToolTipService.ToolTip="Geri">
-        <SymbolIcon Symbol="Back" />
+        <SymbolIcon Symbol="Back" FontSize="16" />
       </Button>
-      <Button x:Name="BtnIleri" Grid.Column="1" Width="40" Height="34"
+      <Button x:Name="BtnIleri" Grid.Column="1"
+              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               Click="BtnIleri_Click" ToolTipService.ToolTip="İleri">
-        <SymbolIcon Symbol="Forward" />
+        <SymbolIcon Symbol="Forward" FontSize="16" />
       </Button>
-      <Button x:Name="BtnYenile" Grid.Column="2" Width="40" Height="34"
+      <Button x:Name="BtnYenile" Grid.Column="2"
+              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               Click="BtnYenile_Click" ToolTipService.ToolTip="Yenile">
-        <SymbolIcon Symbol="Refresh" />
+        <SymbolIcon Symbol="Refresh" FontSize="16" />
       </Button>
-      <Button x:Name="BtnDur" Grid.Column="3" Width="40" Height="34"
+      <Button x:Name="BtnDur" Grid.Column="3" IsEnabled="False"
+              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               Click="BtnDur_Click" ToolTipService.ToolTip="Dur">
-        <SymbolIcon Symbol="Stop" />
+        <SymbolIcon Symbol="Stop" FontSize="16" />
       </Button>
-      <Button x:Name="BtnAnaSayfa" Grid.Column="4" Width="40" Height="34"
+      <Button x:Name="BtnAnaSayfa" Grid.Column="4"
+              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               Click="BtnAnaSayfa_Click" ToolTipService.ToolTip="Ana Sayfa">
-        <SymbolIcon Symbol="Home" />
+        <SymbolIcon Symbol="Home" FontSize="16" />
       </Button>
 
-      <TextBox x:Name="AddressBar" Grid.Column="5" Height="34" Margin="4,0"
+      <TextBox x:Name="AddressBar" Grid.Column="5" Height="32" Margin="6,0,0,0"
+               MaxWidth="720" VerticalAlignment="Center" VerticalContentAlignment="Center"
+               CornerRadius="8" FontSize="13" Padding="10,0"
                PlaceholderText="URL gir..." KeyDown="AddressBar_KeyDown" GotFocus="AddressBar_GotFocus" />
-
-      <Button x:Name="BtnGit" Grid.Column="6" Width="40" Height="34"
-              Click="BtnGit_Click" ToolTipService.ToolTip="Çağır">
-        <SymbolIcon Symbol="Go" />
-      </Button>
     </Grid>
 
     <!-- WebView2 -->
-    <Grid Grid.Row="1">
-      <controls:WebView2 x:Name="BrowserView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-    </Grid>
+    <controls:WebView2 x:Name="BrowserView" Grid.Row="1"
+                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
   </Grid>
 </Page>

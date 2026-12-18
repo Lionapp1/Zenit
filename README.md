@@ -5,9 +5,9 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 ## Özellikler
 
 - **WebView2 kontrolü**: Sayfa render etme, JavaScript, WebView2 event'leri.
-- **Adres çubuğu**: URL girip **Çağır** ile veya Enter'a basarak gezinir; protokolü otomatik eklener ("example.com" → "https://example.com").
-- **İkonlu araç çubuğu**: Dur (çalışmayı durdur), adres çubuğu, Çağır, Geri, İleri, Yenile, Ana Sayfa — hepsi Segoe Fluent/Symbol ikonlarıyla.
-- **Sağ tık menüsü**: WebView2 içinde sağ tıklayınca tarayıcı stili menü (Yenile, Geri, İleri, Ana Sayfa, Dur) oluşur.
+- **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
+- **İkonlu araç çubuğu**: Geri, İleri, Yenile, Dur, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
+- **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala, resim/video/seste kaynağı aç/kopyala, seçili metinde kopyala/ara, metin girişinde yapıştır.
 - **WinUI 3 UI** (Mica backdrop, özelleştirilebilir başlık çubuğu) ve Inno Setup ile kurulabilir bir kurulum paketi.
 
 ## Gereksinimler
