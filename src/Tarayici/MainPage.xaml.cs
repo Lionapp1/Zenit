@@ -18,61 +18,200 @@ namespace Tarayici;
 
 /// <summary>
 /// The main content page displayed inside the application window.
-/// It hosts a WebView2 control with a toolbar (back/forward/reload/home),
-/// an address bar, a hamburger menu (settings, updates, app mode, about)
-/// and an icon-based, context-aware right-click menu.
+/// Each tab hosts its own WebView2; the toolbar, address bar and
+/// right-click menu act on the active tab.
 /// </summary>
 public sealed partial class MainPage : Page
 {
     private bool _isLoading;
+    private bool _started;
 
     public MainPage()
     {
         InitializeComponent();
-        InitializeWebViewAsync();
+        Loaded += (s, e) =>
+        {
+            if (_started)
+            {
+                return;
+            }
+
+            _started = true;
+            AddTab(AppSettings.Current.HomeUrl);
+            CheckUpdatesOnStartupAsync();
+        };
     }
 
-    private async void InitializeWebViewAsync()
+    private WebView2? ActiveView => (Tabs.SelectedItem as TabViewItem)?.Tag as WebView2;
+
+    // ----- Sekmeler -----
+
+    private void AddTab(string url)
     {
-        await BrowserView.EnsureCoreWebView2Async();
-
-        // Her yerde açık (light) tema uyumu
-        BrowserView.DefaultBackgroundColor = Microsoft.UI.Colors.White;
-
-        var core = BrowserView.CoreWebView2;
-        core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
-        core.SourceChanged += (s, e) => SyncBrowserState();
-        core.NavigationStarting += (s, e) =>
+        var webView = new WebView2
         {
-            _isLoading = true;
-            SyncBrowserState();
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
         };
-        core.NavigationCompleted += (s, e) =>
-        {
-            _isLoading = false;
-            SyncBrowserState();
-        };
-        core.ContextMenuRequested += BrowserView_CoreWebView2_ContextMenuRequested;
+        WebViewHost.Children.Add(webView);
 
-        GoHome();
-        CheckUpdatesOnStartupAsync();
+        var header = new TextBlock
+        {
+            Text = "Yeni sekme",
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+
+        var item = new TabViewItem
+        {
+            Header = header,
+            Tag = webView,
+            IsClosable = true,
+        };
+
+        Tabs.TabItems.Add(item);
+        Tabs.SelectedItem = item;
+
+        InitializeTabAsync(webView, item, url);
+    }
+
+    private async void InitializeTabAsync(WebView2 webView, TabViewItem item, string url)
+    {
+        try
+        {
+            await webView.EnsureCoreWebView2Async();
+            if (!WebViewHost.Children.Contains(webView))
+            {
+                return; // sekme bu sırada kapatılmış
+            }
+
+            var core = webView.CoreWebView2;
+            core.SourceChanged += (s, e) =>
+            {
+                if (IsActive(webView))
+                {
+                    SyncBrowserState();
+                }
+            };
+            core.NavigationStarting += (s, e) =>
+            {
+                if (IsActive(webView))
+                {
+                    _isLoading = true;
+                    SyncBrowserState();
+                }
+            };
+            core.NavigationCompleted += (s, e) =>
+            {
+                if (IsActive(webView))
+                {
+                    _isLoading = false;
+                    SyncBrowserState();
+                }
+            };
+            core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
+            core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
+
+            if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                webView.Source = uri;
+            }
+        }
+        catch
+        {
+            // WebView başlatılamadı
+        }
+    }
+
+    private static void UpdateTabHeader(TabViewItem item, string title)
+    {
+        if (item.Header is TextBlock header)
+        {
+            var text = string.IsNullOrWhiteSpace(title) ? "Yeni sekme" : title;
+            header.Text = text;
+            ToolTipService.SetToolTip(header, text);
+        }
+    }
+
+    private bool IsActive(WebView2 webView) => ActiveView == webView;
+
+    private void Tabs_AddTabButtonClick(TabView sender, object args)
+    {
+        AddTab(AppSettings.Current.HomeUrl);
+        AddressBar.Focus(FocusState.Programmatic);
+    }
+
+    private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args) => CloseTab(args.Tab);
+
+    private void CloseTab(TabViewItem item)
+    {
+        if (item.Tag is WebView2 webView)
+        {
+            try
+            {
+                webView.Close();
+            }
+            catch
+            {
+                // zaten kapanmış
+            }
+
+            WebViewHost.Children.Remove(webView);
+        }
+
+        Tabs.TabItems.Remove(item);
+
+        if (Tabs.TabItems.Count == 0)
+        {
+            AddTab(AppSettings.Current.HomeUrl);
+        }
+    }
+
+    private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var active = ActiveView;
+        foreach (var child in WebViewHost.Children)
+        {
+            if (child is WebView2 view)
+            {
+                view.Visibility = view == active ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        _isLoading = false;
+        SyncBrowserState();
+    }
+
+    private void NewTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        AddTab(AppSettings.Current.HomeUrl);
+        AddressBar.Focus(FocusState.Programmatic);
+    }
+
+    private void CloseTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (Tabs.SelectedItem is TabViewItem item)
+        {
+            CloseTab(item);
+        }
     }
 
     // ----- Araç çubuğu -----
 
-    private void BtnGeri_Click(object sender, RoutedEventArgs e) => BrowserView.GoBack();
+    private void BtnGeri_Click(object sender, RoutedEventArgs e) => ActiveView?.GoBack();
 
-    private void BtnIleri_Click(object sender, RoutedEventArgs e) => BrowserView.GoForward();
+    private void BtnIleri_Click(object sender, RoutedEventArgs e) => ActiveView?.GoForward();
 
-    private void BtnYenile_Click(object sender, RoutedEventArgs e) => BrowserView.Reload();
+    private void BtnYenile_Click(object sender, RoutedEventArgs e) => ActiveView?.Reload();
 
     private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => GoHome();
 
     private void GoHome()
     {
-        if (Uri.TryCreate(AppSettings.Current.HomeUrl, UriKind.Absolute, out var uri))
+        if (ActiveView is { } view && Uri.TryCreate(AppSettings.Current.HomeUrl, UriKind.Absolute, out var uri))
         {
-            BrowserView.Source = uri;
+            view.Source = uri;
         }
     }
 
@@ -94,6 +233,12 @@ public sealed partial class MainPage : Page
 
     private void NavigateTo(string urlText)
     {
+        var view = ActiveView;
+        if (view is null)
+        {
+            return;
+        }
+
         var text = (urlText ?? string.Empty).Trim();
         if (text.Length == 0)
         {
@@ -109,15 +254,15 @@ public sealed partial class MainPage : Page
 
             if (Uri.TryCreate(text, UriKind.Absolute, out var uri))
             {
-                BrowserView.Source = uri;
+                view.Source = uri;
             }
         }
         else
         {
-            BrowserView.Source = new Uri("https://www.google.com/search?q=" + Uri.EscapeDataString(text));
+            view.Source = new Uri("https://www.google.com/search?q=" + Uri.EscapeDataString(text));
         }
 
-        BrowserView.Focus(FocusState.Programmatic);
+        view.Focus(FocusState.Programmatic);
     }
 
     private static bool LooksLikeUrl(string text)
@@ -141,18 +286,24 @@ public sealed partial class MainPage : Page
                text.StartsWith("about:", StringComparison.OrdinalIgnoreCase);
     }
 
-    private string GetCurrentUrl() => BrowserView.CoreWebView2?.Source ?? BrowserView.Source?.ToString() ?? string.Empty;
+    private string GetCurrentUrl()
+    {
+        var view = ActiveView;
+        return view?.CoreWebView2?.Source ?? view?.Source?.ToString() ?? string.Empty;
+    }
 
-    /// <summary>Adres çubuğunu ve gezinme butonlarını güncel sayfaya göre eşitler.</summary>
+    /// <summary>Adres çubuğunu ve gezinme butonlarını aktif sekmeye göre eşitler.</summary>
     private void SyncBrowserState()
     {
+        var view = ActiveView;
+
         if (AddressBar.FocusState == FocusState.Unfocused)
         {
             AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
         }
 
-        BtnGeri.IsEnabled = BrowserView.CanGoBack;
-        BtnIleri.IsEnabled = BrowserView.CanGoForward;
+        BtnGeri.IsEnabled = view?.CanGoBack == true;
+        BtnIleri.IsEnabled = view?.CanGoForward == true;
     }
 
     /// <summary>URL'yi adres çubuğunda sade göstermek için protokolü ve sondaki / işaretini gizler.</summary>
@@ -183,6 +334,12 @@ public sealed partial class MainPage : Page
 
     // ----- Üç çizgi menü -----
 
+    private void MenuNewTab_Click(object sender, RoutedEventArgs e)
+    {
+        AddTab(AppSettings.Current.HomeUrl);
+        AddressBar.Focus(FocusState.Programmatic);
+    }
+
     private async void MenuInstallApp_Click(object sender, RoutedEventArgs e)
     {
         var url = GetCurrentUrl();
@@ -191,7 +348,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var defaultName = BrowserView.CoreWebView2?.DocumentTitle;
+        var defaultName = ActiveView?.CoreWebView2?.DocumentTitle;
         if (string.IsNullOrWhiteSpace(defaultName))
         {
             defaultName = uri.Host;
@@ -406,7 +563,7 @@ public sealed partial class MainPage : Page
         {
             Title = "Güncelleme mevcut",
             Content = $"Tarayıcı {info.Tag} yayınlandı (şu an v{UpdateService.CurrentVersion.ToString(3)}).\n" +
-                      "Şimdi indirilip kurulsun mu?",
+                      "Şimdi indirilip kurulsun mu? Kurulumdan sonra uygulama yeniden açılacak.",
             PrimaryButtonText = "Güncelle",
             CloseButtonText = "Şimdi Değil",
             DefaultButton = ContentDialogButton.Primary,
@@ -440,7 +597,7 @@ public sealed partial class MainPage : Page
         }
 
         progressDialog.Hide();
-        UpdateService.RunInstaller(setupPath);
+        UpdateService.InstallAndRestart(setupPath);
         Application.Current.Exit();
     }
 
@@ -466,18 +623,18 @@ public sealed partial class MainPage : Page
 
     // ----- Sağ tık menüsü (ikonlu, bağlama göre) -----
 
-    private void BrowserView_CoreWebView2_ContextMenuRequested(object sender, CoreWebView2ContextMenuRequestedEventArgs args)
+    private void ShowContextMenu(WebView2 webView, CoreWebView2ContextMenuRequestedEventArgs args)
     {
         var deferral = args.GetDeferral();
         args.Handled = true;
 
         try
         {
-            var flyout = BuildContextMenu(args.ContextMenuTarget);
+            var flyout = BuildContextMenu(webView, args.ContextMenuTarget);
             flyout.Closed += (s, e) => deferral.Complete();
 
             var position = args.Location;
-            flyout.ShowAt(BrowserView, new FlyoutShowOptions
+            flyout.ShowAt(webView, new FlyoutShowOptions
             {
                 Position = new Point(position.X, position.Y),
                 ShowMode = FlyoutShowMode.Standard,
@@ -489,22 +646,22 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private MenuFlyout BuildContextMenu(CoreWebView2ContextMenuTarget target)
+    private MenuFlyout BuildContextMenu(WebView2 view, CoreWebView2ContextMenuTarget target)
     {
         var flyout = new MenuFlyout();
 
         // Gezinme
         if (_isLoading)
         {
-            flyout.Items.Add(CreateItem("Durdur", Symbol.Stop, StopWeb));
+            flyout.Items.Add(CreateItem("Durdur", Symbol.Stop, () => StopWeb(view)));
         }
         else
         {
-            flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => BrowserView.Reload()));
+            flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => view.Reload()));
         }
 
-        flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => BrowserView.GoBack(), BrowserView.CanGoBack));
-        flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => BrowserView.GoForward(), BrowserView.CanGoForward));
+        flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => view.GoBack(), view.CanGoBack));
+        flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => view.GoForward(), view.CanGoForward));
         flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, GoHome));
 
         // Bağlantı
@@ -512,7 +669,7 @@ public sealed partial class MainPage : Page
         {
             var link = target.LinkUri;
             flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem("Bağlantıyı Aç", Symbol.Link, () => OpenUrl(link)));
+            flyout.Items.Add(CreateItem("Bağlantıyı Aç", Symbol.Link, () => OpenUrl(view, link)));
             flyout.Items.Add(CreateItem("Bağlantı Adresini Kopyala", Symbol.Copy, () => CopyText(link)));
         }
 
@@ -528,7 +685,7 @@ public sealed partial class MainPage : Page
                 _ => ("Kaynağı Aç", "Kaynak Adresini Kopyala"),
             };
             flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(source)));
+            flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, source)));
             flyout.Items.Add(CreateItem(copyLabel, Symbol.Copy, () => CopyText(source)));
         }
 
@@ -539,19 +696,19 @@ public sealed partial class MainPage : Page
             flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
             flyout.Items.Add(CreateItem("Seçimi Ara", Symbol.Find,
-                () => OpenUrl("https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
+                () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
         }
 
         // Metin girişi
         if (target.IsEditable)
         {
             flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, PasteTextAsync));
+            flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, () => PasteTextAsync(view)));
         }
 
         // Her zaman
         flyout.Items.Add(new MenuFlyoutSeparator());
-        flyout.Items.Add(CreateItem("Sayfa Adresini Kopyala", Symbol.Copy, CopyCurrentUrl));
+        flyout.Items.Add(CreateItem("Sayfa Adresini Kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
 
         return flyout;
     }
@@ -568,11 +725,11 @@ public sealed partial class MainPage : Page
         return item;
     }
 
-    private void OpenUrl(string url)
+    private static void OpenUrl(WebView2 view, string url)
     {
         if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
         {
-            BrowserView.Source = uri;
+            view.Source = uri;
         }
     }
 
@@ -595,15 +752,13 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private void CopyCurrentUrl() => CopyText(GetCurrentUrl());
-
     // ----- Dur (çalışmayı durdur) -----
 
-    private async void StopWeb()
+    private async void StopWeb(WebView2 view)
     {
         try
         {
-            await BrowserView.ExecuteScriptAsync("window.stop();");
+            await view.ExecuteScriptAsync("window.stop();");
         }
         catch
         {
@@ -613,7 +768,7 @@ public sealed partial class MainPage : Page
 
     // ----- Metin yapıştırma (sağ tık menüsü) -----
 
-    private async void PasteTextAsync()
+    private async void PasteTextAsync(WebView2 view)
     {
         try
         {
@@ -645,7 +800,7 @@ public sealed partial class MainPage : Page
                 "  }" +
                 "})(" + literal + ");";
 
-            await BrowserView.ExecuteScriptAsync(script);
+            await view.ExecuteScriptAsync(script);
         }
         catch
         {

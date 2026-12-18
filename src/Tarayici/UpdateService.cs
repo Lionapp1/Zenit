@@ -80,12 +80,24 @@ public static class UpdateService
         return path;
     }
 
-    /// <summary>Kurulumu sessizce başlatır (Inno Setup).</summary>
-    public static void RunInstaller(string setupPath)
+    /// <summary>Kurulumu sessizce çalıştırır, bittiğinde uygulamayı yeniden açar.</summary>
+    public static void InstallAndRestart(string setupPath)
     {
-        Process.Start(new ProcessStartInfo(setupPath, "/SILENT /NOCANCEL")
+        var exePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
+        var script =
+            "@echo off\r\n" +
+            "start \"\" /wait \"" + setupPath + "\" /SILENT /CLOSEAPPLICATIONS\r\n" +
+            (exePath.Length > 0 ? "start \"\" \"" + exePath + "\"\r\n" : string.Empty);
+
+        var scriptPath = Path.Combine(Path.GetTempPath(), "Tarayici-Update.cmd");
+        File.WriteAllText(scriptPath, script);
+
+        Process.Start(new ProcessStartInfo
         {
-            UseShellExecute = true,
+            FileName = "cmd.exe",
+            Arguments = "/c \"" + scriptPath + "\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
         });
     }
 }
