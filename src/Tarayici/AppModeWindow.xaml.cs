@@ -1,5 +1,6 @@
 using System;
 using Microsoft.UI.Xaml;
+using Microsoft.Web.WebView2.Core;
 
 namespace Tarayici;
 
@@ -23,6 +24,11 @@ public sealed partial class AppModeWindow : Window
         try
         {
             await BrowserView.EnsureCoreWebView2Async();
+
+            // Her yerde açık (light) tema uyumu
+            BrowserView.DefaultBackgroundColor = Microsoft.UI.Colors.White;
+            BrowserView.CoreWebView2.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
+
             BrowserView.CoreWebView2.DocumentTitleChanged += (s, e) =>
                 Title = BrowserView.CoreWebView2.DocumentTitle;
             BrowserView.Source = new Uri(url);

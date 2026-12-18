@@ -8,8 +8,9 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
 - **İkonlu araç çubuğu**: Geri, İleri, Yenile, Dur, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
 - **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala, resim/video/seste kaynağı aç/kopyala, seçili metinde kopyala/ara, metin girişinde yapıştır.
-- **Menü (üç çizgi)**: Ayarlar (ana sayfa adresi, açılışta güncelleme denetimi), Güncellemeleri Denetle, Hakkında ve **Uygulama Olarak Aç**.
-- **Uygulama modu**: Bir siteyi araç çubuğu olmadan ayrı pencerede açar (Chrome'un "uygulama olarak yükle" davranışı gibi).
+- **Menü (üç çizgi)**: Ayarlar (ana sayfa adresi, açılışta güncelleme denetimi), Güncellemeleri Denetle, Hakkında ve **Uygulama Olarak Yükle**.
+- **Uygulama olarak yükle**: Bir siteyi masaüstü / Başlat menüsü kısayolu olarak kurar; kısayoldan açınca site araç çubuksuz pencerede açılır (Chrome'un "uygulama olarak yükle" davranışı gibi).
+- **Açık (light) tema**: Uygulama arayüzü ve web içeriği her yerde light tema ile uyumlu.
 - **Otomatik güncelleme**: GitHub Releases'ten yeni sürümü denetler, kurulum paketini indirir ve sessizce kurar (Chrome'daki gibi); ayarlardan açılış denetimi kapatılabilir.
 - **Ayarlar kalıcı**: `%LOCALAPPDATA%\Tarayici\settings.json`.
 - **WinUI 3 UI** (Mica backdrop, özelleştirilebilir başlık çubuğu) ve Inno Setup ile kurulabilir bir kurulum paketi.

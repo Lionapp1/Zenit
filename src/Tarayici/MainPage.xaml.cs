@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -22,8 +24,6 @@ namespace Tarayici;
 /// </summary>
 public sealed partial class MainPage : Page
 {
-    private static readonly List<AppModeWindow> AppWindows = new();
-
     private bool _isLoading;
 
     public MainPage()
@@ -36,7 +36,11 @@ public sealed partial class MainPage : Page
     {
         await BrowserView.EnsureCoreWebView2Async();
 
+        // Her yerde açık (light) tema uyumu
+        BrowserView.DefaultBackgroundColor = Microsoft.UI.Colors.White;
+
         var core = BrowserView.CoreWebView2;
+        core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
         core.SourceChanged += (s, e) => SyncBrowserState();
         core.NavigationStarting += (s, e) =>
         {
@@ -179,7 +183,7 @@ public sealed partial class MainPage : Page
 
     // ----- Üç çizgi menü -----
 
-    private void MenuAppMode_Click(object sender, RoutedEventArgs e)
+    private async void MenuInstallApp_Click(object sender, RoutedEventArgs e)
     {
         var url = GetCurrentUrl();
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
@@ -187,10 +191,110 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var window = new AppModeWindow(uri.ToString());
-        AppWindows.Add(window);
-        window.Closed += (s, args) => AppWindows.Remove(window);
-        window.Activate();
+        var defaultName = BrowserView.CoreWebView2?.DocumentTitle;
+        if (string.IsNullOrWhiteSpace(defaultName))
+        {
+            defaultName = uri.Host;
+        }
+
+        var nameBox = new TextBox { Header = "Uygulama adı", Text = defaultName };
+        var desktopToggle = new ToggleSwitch { Header = "Masaüstüne kısayol ekle", IsOn = true };
+        var startToggle = new ToggleSwitch { Header = "Başlat menüsüne ekle", IsOn = true };
+
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(nameBox);
+        panel.Children.Add(desktopToggle);
+        panel.Children.Add(startToggle);
+
+        var dialog = new ContentDialog
+        {
+            Title = "Uygulama Olarak Yükle",
+            Content = panel,
+            PrimaryButtonText = "Yükle",
+            CloseButtonText = "İptal",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        var name = SanitizeFileName(nameBox.Text.Trim());
+        if (name.Length == 0)
+        {
+            name = uri.Host;
+        }
+
+        var exePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
+        if (exePath.Length == 0)
+        {
+            await ShowMessageAsync("Uygulama Olarak Yükle", "Uygulama yolu bulunamadı.");
+            return;
+        }
+
+        var arguments = "--app=" + uri;
+        var created = new List<string>();
+
+        try
+        {
+            if (desktopToggle.IsOn)
+            {
+                var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".lnk");
+                CreateShortcut(path, exePath, arguments);
+                created.Add("Masaüstü");
+            }
+
+            if (startToggle.IsOn)
+            {
+                var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), name + ".lnk");
+                CreateShortcut(path, exePath, arguments);
+                created.Add("Başlat menüsü");
+            }
+        }
+        catch
+        {
+            await ShowMessageAsync("Uygulama Olarak Yükle", "Kısayol oluşturulamadı.");
+            return;
+        }
+
+        await ShowMessageAsync("Uygulama Yüklendi",
+            $"\"{name}\" yüklendi: {string.Join(", ", created)}\n\n" +
+            "Kısayoldan açınca site araç çubuksuz pencerede açılır.");
+    }
+
+    /// <summary>Windows kısayolu (.lnk) oluşturur (PowerShell + WScript.Shell).</summary>
+    private static void CreateShortcut(string shortcutPath, string targetPath, string arguments)
+    {
+        static string Quote(string value) => "'" + value.Replace("'", "''") + "'";
+
+        var script =
+            "$ws = New-Object -ComObject WScript.Shell; " +
+            "$s = $ws.CreateShortcut(" + Quote(shortcutPath) + "); " +
+            "$s.TargetPath = " + Quote(targetPath) + "; " +
+            "$s.Arguments = " + Quote(arguments) + "; " +
+            "$s.IconLocation = " + Quote(targetPath) + "; " +
+            "$s.Save();";
+
+        var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = "powershell.exe",
+            Arguments = "-NoProfile -NonInteractive -WindowStyle Hidden -Command \"" + script + "\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        });
+        process?.WaitForExit();
+    }
+
+    private static string SanitizeFileName(string name)
+    {
+        foreach (var c in Path.GetInvalidFileNameChars())
+        {
+            name = name.Replace(c, '-');
+        }
+
+        return name.Trim();
     }
 
     private void MenuSettings_Click(object sender, RoutedEventArgs e) => _ = ShowSettingsDialogAsync();

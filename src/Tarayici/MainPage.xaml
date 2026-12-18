@@ -58,9 +58,9 @@
         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE700;" FontSize="16" />
         <Button.Flyout>
           <MenuFlyout Placement="BottomEdgeAlignedRight">
-            <MenuFlyoutItem Text="Uygulama Olarak Aç" Click="MenuAppMode_Click">
+            <MenuFlyoutItem Text="Uygulama Olarak Yükle" Click="MenuInstallApp_Click">
               <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="OpenWith" />
+                <SymbolIcon Symbol="Pin" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
