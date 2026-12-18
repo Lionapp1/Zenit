@@ -31,7 +31,8 @@
     </TabView>
 
     <!-- Araç çubuğu: Geri, İleri, Yenile, Ana Sayfa + adres çubuğu + menü -->
-    <Grid Grid.Row="1" Margin="8,2,8,4" ColumnSpacing="2">
+    <Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{StaticResource ZenitDividerBrush}">
+    <Grid Margin="8,2,8,4" ColumnSpacing="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
@@ -105,6 +106,7 @@
         </Button.Flyout>
       </Button>
     </Grid>
+    </Border>
 
     <!-- Sekmelerin WebView2 alanı -->
     <Grid x:Name="WebViewHost" Grid.Row="2" />

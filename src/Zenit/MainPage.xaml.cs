@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
 using Microsoft.Web.WebView2.Core;
@@ -79,7 +80,7 @@ public sealed partial class MainPage : Page
     {
         try
         {
-            await webView.EnsureCoreWebView2Async();
+            await webView.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
             if (!WebViewHost.Children.Contains(webView))
             {
                 return; // sekme bu sırada kapatılmış
@@ -113,6 +114,7 @@ public sealed partial class MainPage : Page
                 }
             };
             core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
+            core.FaviconChanged += (s, e) => _ = UpdateTabIconAsync(webView, item);
             core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
 
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
@@ -133,6 +135,37 @@ public sealed partial class MainPage : Page
             var text = string.IsNullOrWhiteSpace(title) ? "Yeni sekme" : title;
             header.Text = text;
             ToolTipService.SetToolTip(header, text);
+        }
+    }
+
+    /// <summary>Sekme ikonunu sitenin favicon'u ile günceller.</summary>
+    private static async Task UpdateTabIconAsync(WebView2 webView, TabViewItem item)
+    {
+        try
+        {
+            var core = webView.CoreWebView2;
+            if (core is null)
+            {
+                return;
+            }
+
+            using var stream = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
+            if (stream is null)
+            {
+                return;
+            }
+
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            memory.Position = 0;
+
+            var bitmap = new BitmapImage();
+            await bitmap.SetSourceAsync(memory.AsRandomAccessStream());
+            item.IconSource = new ImageIconSource { ImageSource = bitmap };
+        }
+        catch
+        {
+            // Favicon alınamadı
         }
     }
 

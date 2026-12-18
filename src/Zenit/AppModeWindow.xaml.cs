@@ -23,7 +23,7 @@ public sealed partial class AppModeWindow : Window
     {
         try
         {
-            await BrowserView.EnsureCoreWebView2Async();
+            await BrowserView.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
 
             // Her yerde açık (light) tema uyumu
             BrowserView.DefaultBackgroundColor = Microsoft.UI.Colors.White;

@@ -18,6 +18,16 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Ayarlar kalıcı**: `%LOCALAPPDATA%\Zenit\settings.json`.
 - **WinUI 3 UI** (Mica backdrop, özelleştirilebilir başlık çubuğu) ve Inno Setup ile kurulabilir bir kurulum paketi.
 
+## Kurulum ve Kaldırma
+
+Chrome gibi kullanıcı bazlı kurulur, yönetici izni gerekmez:
+
+- **Kurulum yeri:** `%LOCALAPPDATA%\Programs\Zenit` (kullanıcının kendi klasörü)
+- **Kısayollar:** Başlat menüsü (ve isteğe bağlı masaüstü)
+- **Veriler:** `%LOCALAPPDATA%\Zenit\WebView2` (tarayıcı verisi) ve `%LOCALAPPDATA%\Zenit\settings.json` (ayarlar)
+- **Kaldırma:** Windows Ayarlar > Uygulamalar > Zenit (veya kurulum klasöründeki `unins000.exe`) → uygulama dosyaları ve WebView2 verisi silinir, yalnızca `settings.json` kalır
+- **Not:** Kurulum dosyası kod imzalı olmadığından Windows SmartScreen "Bilinmeyen yayıncı" uyarısı gösterebilir; "Yine de çalıştır" ile devam edilir.
+
 ## Gereksinimler
 
 - Windows 10 (1809) veya üstü / Windows 11

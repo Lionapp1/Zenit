@@ -50,3 +50,7 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{#MyAppName} uygulamasını başlat"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+; WebView2 önbelleği/çerezleri kaldırılır; ayarlar ({localappdata}\Zenit\settings.json) korunur
+Type: filesandordirs; Name: "{localappdata}\Zenit\WebView2"
