@@ -23,6 +23,6 @@ internal static class WebViewEnvironment
             "WebView2");
 
         Directory.CreateDirectory(userDataFolder);
-        return await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+        return await CoreWebView2Environment.CreateAsync(null, userDataFolder, null);
     }
 }

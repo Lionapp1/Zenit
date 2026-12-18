@@ -156,7 +156,11 @@ public sealed partial class MainPage : Page
             }
 
             using var memory = new MemoryStream();
-            await stream.CopyToAsync(memory);
+            using (var netStream = stream.AsStreamForRead())
+            {
+                await netStream.CopyToAsync(memory);
+            }
+
             memory.Position = 0;
 
             var bitmap = new BitmapImage();
