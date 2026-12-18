@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: msbuild kurulum
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Derle ve yayınla
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $env:GITHUB_REF -replace '^refs/tags/v', ''
+          } else {
+            "0.0.0-ci.${{ github.run_number }}"
+          }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          msbuild src/Tarayici/Tarayici.csproj /restore /m `
+            /p:Configuration=Release /p:Platform=x64 `
+            /p:RuntimeIdentifier=win-x64 /p:SelfContained=true `
+            /p:WindowsAppSDKSelfContained=true /p:WindowsPackageType=None `
+            /p:Version=$version `
+            /p:PublishDir="$PWD\publish\" `
+            /t:Publish /v:minimal
+
+      - name: PRI kontrolü
+        shell: pwsh
+        run: |
+          Write-Host "publish PRI dosyaları:"
+          Get-ChildItem -Path publish -Filter *.pri | Select-Object FullName, Length
+          if (-not (Test-Path "publish\Tarayici.pri")) { throw "TasarimLab.pri publish klasöründe yok!" }
+
+      - name: Taşınabilir ZIP
+        shell: pwsh
+        run: Compress-Archive -Path publish\* -DestinationPath Tarayici-win-x64.zip -Force
+
+      - name: Kurulum EXE oluştur
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+          & $iscc "/DMyAppVersion=$env:VERSION" "installer\Tarayici.iss"
+
+      - name: XAML tanılama
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xaml-diagnostics
+          path: |
+            src/TasarimLab/obj/**/output.json
+            src/TasarimLab/obj/**/input.json
+          if-no-files-found: warn
+
+      - name: Artefaktları yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts
+          path: |
+            Tarayici-win-x64.zip
+            installer-output/TasarimLab-Setup.exe
+          retention-days: 14
+
+      - name: Sürüm yayınla
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Tarayici-win-x64.zip
+            installer-output/TasarimLab-Setup.exe
+          generate_release_notes: true
+          draft: false
