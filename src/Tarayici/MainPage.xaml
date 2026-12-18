@@ -12,68 +12,53 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
-      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <!-- Alt çubuk: Dur, adres çubuğu, Çağır, Geri, İleri, Yenile, Ana Sayfa -->
-    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="8,4" Spacing="4">
-      <Button x:Name="BtnDur" Width="48" Height="34" Click="BtnDur_Click">
-        <Button.Content>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <SymbolIcon Symbol="Stop" />
-            <TextBlock Text="Dur" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button.Content>
+    <!-- Araç çubuğu: Geri, İleri, Yenile, Dur, Ana Sayfa, adres çubuğu, Çağır -->
+    <Grid Grid.Row="0" Margin="8,4" ColumnSpacing="4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <Button x:Name="BtnGeri" Grid.Column="0" Width="40" Height="34"
+              Click="BtnGeri_Click" ToolTipService.ToolTip="Geri">
+        <SymbolIcon Symbol="Back" />
       </Button>
-      <TextBox x:Name="AddressBar" PlaceholderText="URL gir..." Margin="8,0,4,0" Width="280" KeyDown="AddressBar_KeyDown" />
-      <Button x:Name="BtnGit" Width="64" Height="34" Click="BtnGit_Click">
-        <Button.Content>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <SymbolIcon Symbol="Go" />
-            <TextBlock Text="Çağır" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button.Content>
+      <Button x:Name="BtnIleri" Grid.Column="1" Width="40" Height="34"
+              Click="BtnIleri_Click" ToolTipService.ToolTip="İleri">
+        <SymbolIcon Symbol="Forward" />
       </Button>
-      <Button x:Name="BtnGeri" Width="56" Height="34" Click="BtnGeri_Click">
-        <Button.Content>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <SymbolIcon Symbol="Back" />
-            <TextBlock Text="Geri" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button.Content>
+      <Button x:Name="BtnYenile" Grid.Column="2" Width="40" Height="34"
+              Click="BtnYenile_Click" ToolTipService.ToolTip="Yenile">
+        <SymbolIcon Symbol="Refresh" />
       </Button>
-      <Button x:Name="BtnIleri" Width="56" Height="34" Click="BtnIleri_Click">
-        <Button.Content>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <SymbolIcon Symbol="Forward" />
-            <TextBlock Text="İleri" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button.Content>
+      <Button x:Name="BtnDur" Grid.Column="3" Width="40" Height="34"
+              Click="BtnDur_Click" ToolTipService.ToolTip="Dur">
+        <SymbolIcon Symbol="Stop" />
       </Button>
-      <Button x:Name="BtnYenile" Width="64" Height="34" Click="BtnYenile_Click">
-        <Button.Content>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <SymbolIcon Symbol="Refresh" />
-            <TextBlock Text="Yenile" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button.Content>
+      <Button x:Name="BtnAnaSayfa" Grid.Column="4" Width="40" Height="34"
+              Click="BtnAnaSayfa_Click" ToolTipService.ToolTip="Ana Sayfa">
+        <SymbolIcon Symbol="Home" />
       </Button>
-      <Button x:Name="BtnAnaSayfa" Width="90" Height="34" Click="BtnAnaSayfa_Click">
-        <Button.Content>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <SymbolIcon Symbol="Home" />
-            <TextBlock Text="Ana Sayfa" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button.Content>
+
+      <TextBox x:Name="AddressBar" Grid.Column="5" Height="34" Margin="4,0"
+               PlaceholderText="URL gir..." KeyDown="AddressBar_KeyDown" GotFocus="AddressBar_GotFocus" />
+
+      <Button x:Name="BtnGit" Grid.Column="6" Width="40" Height="34"
+              Click="BtnGit_Click" ToolTipService.ToolTip="Çağır">
+        <SymbolIcon Symbol="Go" />
       </Button>
-    </StackPanel>
+    </Grid>
 
     <!-- WebView2 -->
     <Grid Grid.Row="1">
       <controls:WebView2 x:Name="BrowserView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
     </Grid>
-
-    <!-- Durum satırı -->
-    <TextBlock Grid.Row="2" Text="Hazır" Margin="8,4,8,4" />
   </Grid>
 </Page>

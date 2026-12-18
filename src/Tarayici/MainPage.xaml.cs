@@ -1,8 +1,10 @@
+using System;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
-using Windows.System;
 using Microsoft.Web.WebView2.Core;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -12,8 +14,8 @@ namespace Tarayici;
 
 /// <summary>
 /// The main content page displayed inside the application window.
-/// It hosts a WebView2 control with a native toolbar (back/forward/reload/home,
-/// stop), an address bar and a status line.
+/// It hosts a WebView2 control with a native toolbar (back/forward/reload/stop/home),
+/// an address bar and an icon-based right-click menu.
 /// </summary>
 public sealed partial class MainPage : Page
 {
@@ -28,21 +30,24 @@ public sealed partial class MainPage : Page
     private async void InitializeWebViewAsync()
     {
         await BrowserView.EnsureCoreWebView2Async();
-        BrowserView.Source = new Uri(DefaultUrl);
 
-        // Sağ tık (bağlam) menüsü: tarayıcı stili öğelerle özelleştirilmiş
-        BrowserView.CoreWebView2.ContextMenuRequested += BrowserView_CoreWebView2_ContextMenuRequested;
+        var core = BrowserView.CoreWebView2;
+        core.SourceChanged += (s, e) => SyncBrowserState();
+        core.NavigationCompleted += (s, e) => SyncBrowserState();
+        core.ContextMenuRequested += BrowserView_CoreWebView2_ContextMenuRequested;
+
+        BrowserView.Source = new Uri(DefaultUrl);
     }
 
-    // ----- Alt çubuk butonları -----
-
-    private void BtnDur_Click(object sender, RoutedEventArgs e) => StopWebAsync();
+    // ----- Araç çubuğu -----
 
     private void BtnGeri_Click(object sender, RoutedEventArgs e) => BrowserView.GoBack();
 
     private void BtnIleri_Click(object sender, RoutedEventArgs e) => BrowserView.GoForward();
 
     private void BtnYenile_Click(object sender, RoutedEventArgs e) => BrowserView.Reload();
+
+    private void BtnDur_Click(object sender, RoutedEventArgs e) => StopWeb();
 
     private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => BrowserView.Source = new Uri(DefaultUrl);
 
@@ -55,6 +60,8 @@ public sealed partial class MainPage : Page
             NavigateTo(AddressBar.Text);
         }
     }
+
+    private void AddressBar_GotFocus(object sender, RoutedEventArgs e) => AddressBar.SelectAll();
 
     private void NavigateTo(string urlText)
     {
@@ -72,13 +79,20 @@ public sealed partial class MainPage : Page
         BrowserView.Source = new Uri(text);
     }
 
+    /// <summary>Adres çubuğunu ve gezinme butonlarını güncel sayfaya göre eşitler.</summary>
+    private void SyncBrowserState()
+    {
+        AddressBar.Text = BrowserView.Source?.ToString() ?? string.Empty;
+        BtnGeri.IsEnabled = BrowserView.CanGoBack;
+        BtnIleri.IsEnabled = BrowserView.CanGoForward;
+    }
+
     // ----- Dur (çalışmayı durdur) -----
 
-    private async void StopWebAsync()
+    private async void StopWeb()
     {
         try
         {
-            // Geçerli bir belge varsa çalışmayı durdurur
             await BrowserView.ExecuteScriptAsync("window.stop();");
         }
         catch
@@ -87,45 +101,56 @@ public sealed partial class MainPage : Page
         }
     }
 
-    // ----- Sağ tık menüsü (tarayıcı stili) -----
+    // ----- Sağ tık menüsü (ikonlu, tarayıcı stili) -----
 
     private void BrowserView_CoreWebView2_ContextMenuRequested(object sender, CoreWebView2ContextMenuRequestedEventArgs args)
     {
-        var menuList = args.MenuItems;
+        var deferral = args.GetDeferral();
+        args.Handled = true;
 
-        // Varsayılan WebView2 öğelerini kaldır
-        for (int i = menuList.Count - 1; i >= 0; i--)
+        var flyout = BuildContextMenu();
+        flyout.Closed += (s, e) => deferral.Complete();
+
+        var position = args.Location;
+        flyout.ShowAt(BrowserView, new FlyoutShowOptions
         {
-            menuList.RemoveAt(i);
-        }
+            Position = new Point(position.X, position.Y),
+            ShowMode = FlyoutShowMode.Standard,
+        });
+    }
 
-        var env = BrowserView.CoreWebView2.Environment;
+    private MenuFlyout BuildContextMenu()
+    {
+        var flyout = new MenuFlyout();
 
-        // Yenile
-        var reloadItem = env.CreateContextMenuItem("Yenile", null, CoreWebView2ContextMenuItemKind.Command);
-        reloadItem.CustomItemSelected += (s, e) => BrowserView.Reload();
-        menuList.Insert(menuList.Count, reloadItem);
+        flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => BrowserView.Reload()));
+        flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => BrowserView.GoBack(), BrowserView.CanGoBack));
+        flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => BrowserView.GoForward(), BrowserView.CanGoForward));
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, () => BrowserView.Source = new Uri(DefaultUrl)));
+        flyout.Items.Add(CreateItem("Dur", Symbol.Stop, StopWeb));
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(CreateItem("Adresi Kopyala", Symbol.Copy, CopyCurrentUrl));
 
-        // Geri
-        var backItem = env.CreateContextMenuItem("Geri", null, CoreWebView2ContextMenuItemKind.Command);
-        backItem.IsEnabled = BrowserView.CanGoBack;
-        backItem.CustomItemSelected += (s, e) => BrowserView.GoBack();
-        menuList.Insert(menuList.Count, backItem);
+        return flyout;
+    }
 
-        // İleri
-        var forwardItem = env.CreateContextMenuItem("İleri", null, CoreWebView2ContextMenuItemKind.Command);
-        forwardItem.IsEnabled = BrowserView.CanGoForward;
-        forwardItem.CustomItemSelected += (s, e) => BrowserView.GoForward();
-        menuList.Insert(menuList.Count, forwardItem);
+    private static MenuFlyoutItem CreateItem(string text, Symbol icon, Action action, bool enabled = true)
+    {
+        var item = new MenuFlyoutItem
+        {
+            Text = text,
+            Icon = new SymbolIcon(icon),
+            IsEnabled = enabled,
+        };
+        item.Click += (s, e) => action();
+        return item;
+    }
 
-        // Ana Sayfa
-        var homeItem = env.CreateContextMenuItem("Ana Sayfa", null, CoreWebView2ContextMenuItemKind.Command);
-        homeItem.CustomItemSelected += (s, e) => BrowserView.Source = new Uri(DefaultUrl);
-        menuList.Insert(menuList.Count, homeItem);
-
-        // Dur
-        var stopItem = env.CreateContextMenuItem("Dur", null, CoreWebView2ContextMenuItemKind.Command);
-        stopItem.CustomItemSelected += (s, e) => StopWebAsync();
-        menuList.Insert(menuList.Count, stopItem);
+    private void CopyCurrentUrl()
+    {
+        var package = new DataPackage();
+        package.SetText(BrowserView.Source?.ToString() ?? string.Empty);
+        Clipboard.SetContent(package);
     }
 }
