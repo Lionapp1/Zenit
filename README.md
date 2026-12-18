@@ -7,13 +7,14 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **WebView2 kontrolü**: Sayfa render etme, JavaScript, WebView2 event'leri.
 - **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
 - **İkonlu araç çubuğu**: Geri, İleri, Yenile, Dur, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
-- **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala, resim/video/seste kaynağı aç/kopyala, seçili metinde kopyala/ara, metin girişinde yapıştır.
+- **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala, resim/video/seste kaynağı aç/kopyala, seçili metinde kopyala/ara, metin girişinde yapıştır. Sağ tıkı engelleyen sitelerde de menü çalışır.
 - **Menü (üç çizgi)**: Ayarlar (ana sayfa adresi, açılışta güncelleme denetimi), Güncellemeleri Denetle, Hakkında ve **Uygulama Olarak Yükle**.
 - **Uygulama olarak yükle**: Bir siteyi masaüstü / Başlat menüsü kısayolu olarak kurar; kısayoldan açınca site araç çubuksuz pencerede açılır (Chrome'un "uygulama olarak yükle" davranışı gibi).
 - **Açık (light) tema**: Uygulama arayüzü ve web içeriği her yerde light tema ile uyumlu.
 - **Sekmeler**: Çoklu sekme (her sekme kendi WebView2'si), sekme ekleme/kapatma, sürükle-bırak sıralama, CTRL+T yeni sekme / CTRL+W sekme kapatma.
 - **Otomatik güncelleme**: GitHub Releases'ten yeni sürümü denetler, kurulum paketini indirir, sessizce kurar ve uygulamayı yeniden açar (Chrome'daki gibi); ayarlardan açılış denetimi kapatılabilir.
 - **Maximize açılış**: Ana pencere tam ekran başlar.
+- **Chrome uyumlu kimlik**: Edge kimliği gizlenir; Google gibi siteler "Chrome'a geç" uyarısı göstermez.
 - **Ayarlar kalıcı**: `%LOCALAPPDATA%\Zenit\settings.json`.
 - **WinUI 3 UI** (Mica backdrop, özelleştirilebilir başlık çubuğu) ve Inno Setup ile kurulabilir bir kurulum paketi.
 

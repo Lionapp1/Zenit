@@ -29,6 +29,14 @@ public sealed partial class AppModeWindow : Window
             BrowserView.DefaultBackgroundColor = Microsoft.UI.Colors.White;
             BrowserView.CoreWebView2.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
 
+            // Edge kimliğini gizle (siteler Chrome gibi davransın)
+            var userAgent = BrowserView.CoreWebView2.Settings.UserAgent;
+            var edgeIndex = userAgent.IndexOf(" Edg/", StringComparison.Ordinal);
+            if (edgeIndex > 0)
+            {
+                BrowserView.CoreWebView2.Settings.UserAgent = userAgent[..edgeIndex];
+            }
+
             BrowserView.CoreWebView2.DocumentTitleChanged += (s, e) =>
                 Title = BrowserView.CoreWebView2.DocumentTitle;
             BrowserView.Source = new Uri(url);

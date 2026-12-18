@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
+using System.Text.Json;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -85,6 +86,9 @@ public sealed partial class MainPage : Page
             }
 
             var core = webView.CoreWebView2;
+            ApplyBrowserIdentity(core);
+            _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
+            core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
             core.SourceChanged += (s, e) =>
             {
                 if (IsActive(webView))
@@ -133,6 +137,111 @@ public sealed partial class MainPage : Page
     }
 
     private bool IsActive(WebView2 webView) => ActiveView == webView;
+
+    // ----- Tarayıcı kimliği ve her yerde sağ tık -----
+
+    /// <summary>Edge kimliğini gizler; siteler Zenit'i Chrome gibi görür (ör. Google'ın "Chrome'a geç" uyarısı çıkmaz).</summary>
+    private static void ApplyBrowserIdentity(CoreWebView2 core)
+    {
+        var userAgent = core.Settings.UserAgent;
+        var edgeIndex = userAgent.IndexOf(" Edg/", StringComparison.Ordinal);
+        if (edgeIndex > 0)
+        {
+            core.Settings.UserAgent = userAgent[..edgeIndex];
+        }
+    }
+
+    /// <summary>Sağ tıkı engelleyen sitelerde de menünün açılabilmesi için sayfaya enjekte edilen betik.</summary>
+    private const string ContextMenuScript =
+        "(function () {" +
+        "  if (window.__zenitContextMenuHooked) { return; }" +
+        "  window.__zenitContextMenuHooked = true;" +
+        "  document.addEventListener('contextmenu', function (e) {" +
+        "    var x = e.clientX, y = e.clientY;" +
+        "    setTimeout(function () {" +
+        "      if (!e.defaultPrevented) { return; }" +
+        "      var el = document.activeElement;" +
+        "      var editable = !!(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable));" +
+        "      var sel = String(window.getSelection ? window.getSelection() : '');" +
+        "      try {" +
+        "        window.chrome.webview.postMessage({ zenitContextMenu: true, x: x, y: y, selection: sel, editable: editable });" +
+        "      } catch (_) {}" +
+        "    }, 0);" +
+        "  }, true);" +
+        "})();";
+
+    private void OnWebMessage(WebView2 webView, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(args.WebMessageAsJson);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("zenitContextMenu", out _))
+            {
+                return;
+            }
+
+            var x = root.TryGetProperty("x", out var xEl) ? xEl.GetDouble() : 0;
+            var y = root.TryGetProperty("y", out var yEl) ? yEl.GetDouble() : 0;
+            var selection = root.TryGetProperty("selection", out var selEl) ? selEl.GetString() ?? string.Empty : string.Empty;
+            var editable = root.TryGetProperty("editable", out var edEl) && edEl.GetBoolean();
+
+            ShowFallbackContextMenu(webView, x, y, selection, editable);
+        }
+        catch
+        {
+            // Site kendi mesajlarını gönderiyor olabilir
+        }
+    }
+
+    /// <summary>Sayfa kendi sağ tık menüsünü engellediğinde Zenit menüsünü gösterir.</summary>
+    private void ShowFallbackContextMenu(WebView2 view, double x, double y, string selection, bool editable)
+    {
+        var flyout = new MenuFlyout();
+
+        if (_isLoading)
+        {
+            flyout.Items.Add(CreateItem("Durdur", Symbol.Stop, () => StopWeb(view)));
+        }
+        else
+        {
+            flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => view.Reload()));
+        }
+
+        flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => view.GoBack(), view.CanGoBack));
+        flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => view.GoForward(), view.CanGoForward));
+        flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, GoHome));
+
+        if (!string.IsNullOrEmpty(selection))
+        {
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
+            flyout.Items.Add(CreateItem("Seçimi Ara", Symbol.Find,
+                () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
+        }
+
+        if (editable)
+        {
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, () => PasteTextAsync(view)));
+        }
+
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(CreateItem("Sayfa Adresini Kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
+
+        try
+        {
+            flyout.ShowAt(view, new FlyoutShowOptions
+            {
+                Position = new Point(x, y),
+                ShowMode = FlyoutShowMode.Standard,
+            });
+        }
+        catch
+        {
+            // Menü açılamadı
+        }
+    }
 
     private void Tabs_AddTabButtonClick(TabView sender, object args)
     {
@@ -358,14 +467,20 @@ public sealed partial class MainPage : Page
         var desktopToggle = new ToggleSwitch { Header = "Masaüstüne kısayol ekle", IsOn = true };
         var startToggle = new ToggleSwitch { Header = "Başlat menüsüne ekle", IsOn = true };
 
-        var panel = new StackPanel { Spacing = 12 };
+        var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Bu site, kendi penceresinde açılan bir uygulama gibi yüklenir.",
+            Style = CaptionStyle,
+            Margin = new Thickness(0, 0, 0, 8),
+        });
         panel.Children.Add(nameBox);
         panel.Children.Add(desktopToggle);
         panel.Children.Add(startToggle);
 
         var dialog = new ContentDialog
         {
-            Title = "Uygulama Olarak Yükle",
+            Title = "Uygulama olarak yükle",
             Content = panel,
             PrimaryButtonText = "Yükle",
             CloseButtonText = "İptal",
@@ -462,16 +577,32 @@ public sealed partial class MainPage : Page
         {
             Header = "Ana sayfa adresi",
             Text = AppSettings.Current.HomeUrl,
+            PlaceholderText = "https://www.google.com",
         };
         var updateToggle = new ToggleSwitch
         {
             Header = "Açılışta güncellemeleri denetle",
             IsOn = AppSettings.Current.CheckUpdatesOnStartup,
+            OnContent = "Açık",
+            OffContent = "Kapalı",
         };
 
-        var panel = new StackPanel { Spacing = 12 };
+        var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
+        panel.Children.Add(new TextBlock { Text = "GÖZATMA", Style = SectionStyle });
         panel.Children.Add(homeBox);
+        panel.Children.Add(new TextBlock { Text = "GÜNCELLEMELER", Style = SectionStyle, Margin = new Thickness(0, 16, 0, 4) });
         panel.Children.Add(updateToggle);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Yeni sürümler GitHub üzerinden indirilir; kurulumdan sonra Zenit yeniden başlar.",
+            Style = CaptionStyle,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"Zenit v{UpdateService.CurrentVersion.ToString(3)}",
+            Style = CaptionStyle,
+            Margin = new Thickness(0, 16, 0, 0),
+        });
 
         var dialog = new ContentDialog
         {
@@ -503,6 +634,14 @@ public sealed partial class MainPage : Page
         AppSettings.Save();
     }
 
+    private static Style SectionStyle => (Style)Application.Current.Resources["ZenitSectionHeaderStyle"];
+
+    private static Style CaptionStyle => (Style)Application.Current.Resources["ZenitCaptionStyle"];
+
+    private static Style TitleStyle => (Style)Application.Current.Resources["ZenitTitleStyle"];
+
+    private static Style SubtitleStyle => (Style)Application.Current.Resources["ZenitSubtitleStyle"];
+
     private async void MenuUpdate_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -525,10 +664,51 @@ public sealed partial class MainPage : Page
 
     private async void MenuAbout_Click(object sender, RoutedEventArgs e)
     {
-        await ShowMessageAsync("Zenit",
-            $"Zenit v{UpdateService.CurrentVersion.ToString(3)}\n" +
-            "WebView2 (Chromium) tabanlı masaüstü tarayıcı.\n" +
-            "https://github.com/Lionapp1/Zenit");
+        var logo = new FontIcon
+        {
+            Glyph = "\uE734",
+            FontSize = 30,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitAccentBrush"],
+        };
+
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        header.Children.Add(logo);
+        header.Children.Add(new TextBlock
+        {
+            Text = "Zenit",
+            Style = TitleStyle,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        var panel = new StackPanel { Spacing = 6, MinWidth = 320 };
+        panel.Children.Add(header);
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"Sürüm v{UpdateService.CurrentVersion.ToString(3)}",
+            Style = CaptionStyle,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Chromium (WebView2) tabanlı, hızlı ve sade masaüstü tarayıcı.",
+            Style = SubtitleStyle,
+            Margin = new Thickness(0, 8, 0, 4),
+        });
+        panel.Children.Add(new HyperlinkButton
+        {
+            Content = "github.com/Lionapp1/Zenit",
+            NavigateUri = new Uri("https://github.com/Lionapp1/Zenit"),
+            Padding = new Thickness(0),
+        });
+
+        var dialog = new ContentDialog
+        {
+            Title = "Hakkında",
+            Content = panel,
+            CloseButtonText = "Kapat",
+            XamlRoot = XamlRoot,
+        };
+
+        await dialog.ShowAsync();
     }
 
     // ----- Güncelleme -----
@@ -559,13 +739,30 @@ public sealed partial class MainPage : Page
 
     private async Task ShowUpdateDialogAsync(UpdateInfo info)
     {
+        var infoPanel = new StackPanel { Spacing = 6 };
+        infoPanel.Children.Add(new TextBlock
+        {
+            Text = $"Zenit {info.Tag} hazır",
+            Style = SubtitleStyle,
+        });
+        infoPanel.Children.Add(new TextBlock
+        {
+            Text = $"Şu anki sürüm: v{UpdateService.CurrentVersion.ToString(3)}",
+            Style = CaptionStyle,
+        });
+        infoPanel.Children.Add(new TextBlock
+        {
+            Text = "Güncelleme indirilip kurulacak; ardından Zenit otomatik olarak yeniden açılacak.",
+            Style = CaptionStyle,
+            Margin = new Thickness(0, 8, 0, 0),
+        });
+
         var dialog = new ContentDialog
         {
-            Title = "Güncelleme mevcut",
-            Content = $"Zenit {info.Tag} yayınlandı (şu an v{UpdateService.CurrentVersion.ToString(3)}).\n" +
-                      "Şimdi indirilip kurulsun mu? Kurulumdan sonra uygulama yeniden açılacak.",
-            PrimaryButtonText = "Güncelle",
-            CloseButtonText = "Şimdi Değil",
+            Title = "Güncelleme hazır",
+            Content = infoPanel,
+            PrimaryButtonText = "Güncelle ve Yeniden Başlat",
+            CloseButtonText = "Daha Sonra",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
@@ -575,10 +772,18 @@ public sealed partial class MainPage : Page
             return;
         }
 
+        var progressPanel = new StackPanel { Spacing = 10 };
+        progressPanel.Children.Add(new ProgressBar { IsIndeterminate = true });
+        progressPanel.Children.Add(new TextBlock
+        {
+            Text = "İndirme bitince Zenit kapanıp yeniden açılacak.",
+            Style = CaptionStyle,
+        });
+
         var progressDialog = new ContentDialog
         {
-            Title = "Güncelleme indiriliyor...",
-            Content = new ProgressBar { IsIndeterminate = true },
+            Title = "Güncelleme indiriliyor",
+            Content = progressPanel,
             XamlRoot = XamlRoot,
         };
 
