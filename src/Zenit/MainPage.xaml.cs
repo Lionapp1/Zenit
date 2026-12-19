@@ -111,6 +111,11 @@ public sealed partial class MainPage : Page
             };
             core.NavigationCompleted += (s, e) =>
             {
+                if (!e.IsSuccess)
+                {
+                    _ = ShowMessageAsync("Sayfa Yüklensemedi", "Geçersiz URL veya ağ hatası.");
+                }
+
                 if (IsActive(webView))
                 {
                     _isLoading = false;
@@ -118,11 +123,6 @@ public sealed partial class MainPage : Page
                 }
 
                 SaveSession();
-            };
-            core.NavigationFailed += (s, e) =>
-            {
-                var url = e.Uri?.ToString() ?? "(bilinen URL)";
-                _ = ShowMessageAsync("Sayfa Yüklensemedi", $"{url} yüklenemedi.");
             };
             core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
             core.FaviconChanged += (s, e) => _ = UpdateTabIconAsync(webView, item);
