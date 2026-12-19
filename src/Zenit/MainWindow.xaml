@@ -9,7 +9,7 @@
     mc:Ignorable="d"
     Title="Zenit">
     <Window.SystemBackdrop>
-        <MicaBackdrop />
+        <DesktopAcrylicBackdrop />
     </Window.SystemBackdrop>
 
     <Grid>

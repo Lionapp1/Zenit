@@ -88,6 +88,10 @@ public sealed partial class MainPage : Page
 
             var core = webView.CoreWebView2;
             ApplyBrowserIdentity(core);
+            foreach (var extensionScript in ExtensionService.GetEnabledScripts())
+            {
+                _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
+            }
             _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
             core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
             core.SourceChanged += (s, e) =>
@@ -721,6 +725,32 @@ public sealed partial class MainPage : Page
             Text = "Yeni sürümler GitHub üzerinden indirilir; kurulumdan sonra Zenit yeniden başlar.",
             Style = CaptionStyle,
         });
+
+        var extensionToggles = new List<(string Id, ToggleSwitch Toggle)>();
+        var extensions = ExtensionService.Discover();
+        if (extensions.Count > 0)
+        {
+            panel.Children.Add(new TextBlock { Text = "EKLENTİLER", Style = SectionStyle, Margin = new Thickness(0, 16, 0, 4) });
+            foreach (var extension in extensions)
+            {
+                var toggle = new ToggleSwitch
+                {
+                    Header = extension.Name,
+                    IsOn = ExtensionService.IsEnabled(extension.Id),
+                    OnContent = "Açık",
+                    OffContent = "Kapalı",
+                };
+                extensionToggles.Add((extension.Id, toggle));
+                panel.Children.Add(toggle);
+            }
+
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Değişiklikler sayfa yenilendikten veya yeni sekme açıldıktan sonra uygulanır.",
+                Style = CaptionStyle,
+            });
+        }
+
         panel.Children.Add(new TextBlock
         {
             Text = $"Zenit v{UpdateService.CurrentVersion.ToString(3)}",
@@ -731,7 +761,7 @@ public sealed partial class MainPage : Page
         var dialog = new ContentDialog
         {
             Title = "Ayarlar",
-            Content = panel,
+            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
             PrimaryButtonText = "Kaydet",
             CloseButtonText = "İptal",
             DefaultButton = ContentDialogButton.Primary,
@@ -755,6 +785,11 @@ public sealed partial class MainPage : Page
         }
 
         AppSettings.Current.CheckUpdatesOnStartup = updateToggle.IsOn;
+        foreach (var (id, toggle) in extensionToggles)
+        {
+            AppSettings.Current.Extensions[id] = toggle.IsOn;
+        }
+
         AppSettings.Save();
     }
 

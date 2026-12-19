@@ -37,6 +37,11 @@ public sealed partial class AppModeWindow : Window
                 BrowserView.CoreWebView2.Settings.UserAgent = userAgent[..edgeIndex];
             }
 
+            foreach (var extensionScript in ExtensionService.GetEnabledScripts())
+            {
+                _ = BrowserView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
+            }
+
             BrowserView.CoreWebView2.DocumentTitleChanged += (s, e) =>
                 Title = BrowserView.CoreWebView2.DocumentTitle;
             BrowserView.Source = new Uri(url);

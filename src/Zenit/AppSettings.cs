@@ -17,6 +17,9 @@ public sealed class AppSettings
 
     public bool CheckUpdatesOnStartup { get; set; } = true;
 
+    /// <summary>Eklenti kimliği → açık/kapalı durumu.</summary>
+    public System.Collections.Generic.Dictionary<string, bool> Extensions { get; set; } = new();
+
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Zenit",
