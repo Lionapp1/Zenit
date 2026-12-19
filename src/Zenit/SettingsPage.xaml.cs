@@ -10,6 +10,7 @@ public sealed partial class SettingsPage : Page
     {
         InitializeComponent();
         Load();
+        SectionsList.SelectedIndex = 0;
     }
 
     private void Load()
@@ -38,6 +39,32 @@ public sealed partial class SettingsPage : Page
                 Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"]
             });
         }
+    }
+
+    private void SectionsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SectionsList.SelectedItem is not ListViewItem item)
+        {
+            return;
+        }
+
+        SavedText.Text = string.Empty;
+        var tag = item.Tag as string ?? "home";
+
+        HomeSection.Visibility = tag == "home" ? Visibility.Visible : Visibility.Collapsed;
+        UpdatesSection.Visibility = tag == "updates" ? Visibility.Visible : Visibility.Collapsed;
+        ExtensionsSection.Visibility = tag == "extensions" ? Visibility.Visible : Visibility.Collapsed;
+        ShortcutsSection.Visibility = tag == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
+        AboutSection.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
+
+        (SectionTitle.Text, SectionSubtitle.Text) = tag switch
+        {
+            "updates" => ("Güncellemeler", "Zenit güncellemelerini denetleme"),
+            "extensions" => ("Eklentiler", "Yerleşik eklentileri yönetin"),
+            "shortcuts" => ("Kısayollar", "Klavye kısayolları"),
+            "about" => ("Hakkında", "Sürüm ve proje bilgisi"),
+            _ => ("Başlangıç", "Ana sayfa ve açılış davranışı"),
+        };
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)

@@ -5,33 +5,47 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="980" Margin="28,20,28,28" Spacing="10">
+    <StackPanel MaxWidth="860" HorizontalAlignment="Center" Margin="28,20,28,28" Spacing="10">
       <StackPanel Spacing="4">
         <TextBlock Text="Hakkında" FontSize="30" FontWeight="SemiBold" />
-        <TextBlock Text="Zenit hakkında bilgiler." 
+        <TextBlock Text="Zenit hakkında bilgiler."
                    Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
       </StackPanel>
 
-      <Expander IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" CornerRadius="14" Padding="0">
-        <Expander.Header>
-          <StackPanel Orientation="Horizontal" Spacing="12" Padding="4,8">
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+        <StackPanel Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="12">
             <FontIcon Glyph="&#xE946;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" />
-            <StackPanel>
-              <TextBlock Text="Zenit" FontWeight="SemiBold" />
-              <TextBlock Text="Sürüm ve proje bilgisi" FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-            </StackPanel>
+            <TextBlock Text="Zenit" FontWeight="SemiBold" VerticalAlignment="Center" />
           </StackPanel>
-        </Expander.Header>
-        <StackPanel Padding="16,6,16,16" Spacing="10">
           <Border Background="#EEF4FF" CornerRadius="999" Padding="10,4" HorizontalAlignment="Left">
             <TextBlock x:Name="VersionText" Foreground="#2457B2" FontSize="12" />
           </Border>
-          <TextBlock Text="Zenit, WebView2 (Chromium) tabanlı hızlı ve sade bir masaüstü tarayıcıdır." 
+          <TextBlock Text="Zenit, WebView2 (Chromium) tabanlı hızlı ve sade bir masaüstü tarayıcıdır."
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
           <HyperlinkButton Content="github.com/Lionapp1/Zenit" NavigateUri="https://github.com/Lionapp1/Zenit" Padding="0" />
         </StackPanel>
-      </Expander>
+      </Border>
+
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+        <Grid ColumnSpacing="16" RowSpacing="10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="140" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Text="Motor" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="1" Text="WebView2 (Chromium)" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+          <TextBlock Grid.Row="1" Text="Platform" FontWeight="SemiBold" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Text="Windows 10 / 11 (x64)" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+          <TextBlock Grid.Row="2" Text="Geliştirici" FontWeight="SemiBold" />
+          <TextBlock Grid.Row="2" Grid.Column="1" Text="Lionapp1" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+        </Grid>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </Page>

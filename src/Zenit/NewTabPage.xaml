@@ -5,17 +5,17 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="980" Margin="28,20,28,28" Spacing="10" VerticalAlignment="Top">
+    <StackPanel MaxWidth="860" HorizontalAlignment="Center" Margin="28,24,28,28" Spacing="12">
       <StackPanel Spacing="6" Margin="0,4,0,4">
-        <TextBlock Text="Zenit" FontSize="36" FontWeight="SemiBold" />
+        <TextBlock Text="Zenit" FontSize="34" FontWeight="SemiBold" />
         <TextBlock Text="Hızlı, sade ve modern gezinme." FontSize="14"
                    Foreground="{StaticResource ZenitSecondaryTextBrush}" />
       </StackPanel>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="16">
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
         <StackPanel Spacing="12">
           <TextBlock Text="HIZLI ERİŞİM" Style="{StaticResource ZenitSectionHeaderStyle}" />
-          <TextBlock Text="Adres çubuğuna bir URL yazın veya arama yapın." 
+          <TextBlock Text="Adres çubuğuna bir URL yazın veya arama yapın."
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Google" Click="OpenGoogle_Click" />
@@ -26,10 +26,10 @@
         </StackPanel>
       </Border>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="16">
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
         <StackPanel Spacing="8">
           <TextBlock Text="İPUCU" Style="{StaticResource ZenitSectionHeaderStyle}" />
-          <TextBlock Text="Sağ tık menüsü bağlama göre değişir: bağlantı, resim/video veya seçili metin üzerinde farklı seçenekler görürsünüz." 
+          <TextBlock Text="Sağ tık menüsü bağlama göre değişir: bağlantı, resim/video veya seçili metin üzerinde farklı seçenekler görürsünüz."
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
