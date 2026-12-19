@@ -375,50 +375,43 @@ public sealed partial class MainPage : Page
     private void ShowFallbackContextMenu(WebView2 view, double x, double y, string selection, bool editable, string mediaUrl = "", string mediaKind = "")
     {
         var flyout = new MenuFlyout();
-
-        if (_isLoading)
-        {
-            flyout.Items.Add(CreateItem("Durdur", Symbol.Stop, () => StopWeb(view)));
-        }
-        else
-        {
-            flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => view.Reload()));
-        }
-
-        flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => view.GoBack(), view.CanGoBack));
-        flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => view.GoForward(), view.CanGoForward));
-        flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, GoHome));
+        var hasContextAction = false;
 
         if (!string.IsNullOrWhiteSpace(mediaUrl))
         {
             var (openLabel, downloadLabel) = mediaKind switch
             {
-                "video" => ("Videoyu Aç", "Videoyu İndir"),
-                "audio" => ("Sesi Aç", "Sesi İndir"),
-                _ => ("Resmi Aç", "Resmi İndir"),
+                "video" => ("Videoyu aç", "Videoyu indir"),
+                "audio" => ("Sesi aç", "Sesi indir"),
+                _ => ("Resmi aç", "Resmi indir"),
             };
-            flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, mediaUrl)));
+            flyout.Items.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(mediaUrl)));
             flyout.Items.Add(CreateItem(downloadLabel, Symbol.Download, () => DownloadMediaAsync(view, mediaUrl)));
-            flyout.Items.Add(CreateItem("Medya Adresini Kopyala", Symbol.Copy, () => CopyText(mediaUrl)));
+            flyout.Items.Add(CreateItem("Medya adresini kopyala", Symbol.Copy, () => CopyText(mediaUrl)));
+            hasContextAction = true;
         }
 
         if (!string.IsNullOrEmpty(selection))
         {
-            flyout.Items.Add(new MenuFlyoutSeparator());
+            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
-            flyout.Items.Add(CreateItem("Seçimi Ara", Symbol.Find,
+            flyout.Items.Add(CreateItem("Seçimi \"Google\"da ara", Symbol.Find,
                 () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
+            hasContextAction = true;
         }
 
         if (editable)
         {
-            flyout.Items.Add(new MenuFlyoutSeparator());
+            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, () => PasteTextAsync(view)));
+            flyout.Items.Add(CreateItem("Tümünü seç", Symbol.SelectAll, () => SelectAllAsync(view)));
+            hasContextAction = true;
         }
 
-        flyout.Items.Add(new MenuFlyoutSeparator());
-        flyout.Items.Add(CreateItem("Sayfa Adresini Kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
+        if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(CreateItem("Sayfa adresini kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
+        flyout.Items.Add(CreateItem("Yazdır", Symbol.Print, () => PrintPageAsync(view)));
 
         try
         {
@@ -1390,29 +1383,16 @@ public sealed partial class MainPage : Page
     private MenuFlyout BuildContextMenu(WebView2 view, CoreWebView2ContextMenuTarget target)
     {
         var flyout = new MenuFlyout();
-
-        // Gezinme
-        if (_isLoading)
-        {
-            flyout.Items.Add(CreateItem("Durdur", Symbol.Stop, () => StopWeb(view)));
-        }
-        else
-        {
-            flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => view.Reload()));
-        }
-
-        flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => view.GoBack(), view.CanGoBack));
-        flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => view.GoForward(), view.CanGoForward));
-        flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, GoHome));
+        var hasContextAction = false;
 
         // Bağlantı
         if (target.HasLinkUri)
         {
             var link = target.LinkUri;
-            flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem("Bağlantıyı Aç", Symbol.Link, () => OpenUrl(view, link)));
-            flyout.Items.Add(CreateItem("Bağlantıyı Yeni Sekmeye Aç", Symbol.Link, () => AddTab(link)));
-            flyout.Items.Add(CreateItem("Bağlantı Adresini Kopyala", Symbol.Copy, () => CopyText(link)));
+            flyout.Items.Add(CreateItem("Bağlantıyı aç", Symbol.Link, () => OpenUrl(view, link)));
+            flyout.Items.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(link)));
+            flyout.Items.Add(CreateItem("Bağlantı adresini kopyala", Symbol.Copy, () => CopyText(link)));
+            hasContextAction = true;
         }
 
         // Resim / video / ses
@@ -1421,38 +1401,44 @@ public sealed partial class MainPage : Page
             var source = target.SourceUri;
             var (openLabel, copyLabel, downloadLabel) = target.Kind switch
             {
-                CoreWebView2ContextMenuTargetKind.Image => ("Resmi Aç", "Resim Adresini Kopyala", "Resmi İndir"),
-                CoreWebView2ContextMenuTargetKind.Video => ("Videoyu Aç", "Video Adresini Kopyala", "Videoyu İndir"),
-                CoreWebView2ContextMenuTargetKind.Audio => ("Sesi Aç", "Ses Adresini Kopyala", "Sesi İndir"),
-                _ => ("Kaynağı Aç", "Kaynak Adresini Kopyala", "Medyayı İndir"),
+                CoreWebView2ContextMenuTargetKind.Image => ("Resmi aç", "Resim adresini kopyala", "Resmi indir"),
+                CoreWebView2ContextMenuTargetKind.Video => ("Videoyu aç", "Video adresini kopyala", "Videoyu indir"),
+                CoreWebView2ContextMenuTargetKind.Audio => ("Sesi aç", "Ses adresini kopyala", "Sesi indir"),
+                _ => ("Kaynağı aç", "Kaynak adresini kopyala", "Medyayı indir"),
             };
-            flyout.Items.Add(new MenuFlyoutSeparator());
+
+            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, source)));
-            flyout.Items.Add(CreateItem("Yeni Sekmede Aç", Symbol.NewWindow, () => AddTab(source)));
+            flyout.Items.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(source)));
             flyout.Items.Add(CreateItem(downloadLabel, Symbol.Download, () => DownloadMediaAsync(view, source)));
             flyout.Items.Add(CreateItem(copyLabel, Symbol.Copy, () => CopyText(source)));
+            hasContextAction = true;
         }
 
         // Seçili metin
         if (target.HasSelection)
         {
             var selection = target.SelectionText;
-            flyout.Items.Add(new MenuFlyoutSeparator());
+            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
-            flyout.Items.Add(CreateItem("Seçimi Ara", Symbol.Find,
+            flyout.Items.Add(CreateItem("Seçimi \"Google\"da ara", Symbol.Find,
                 () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
+            hasContextAction = true;
         }
 
         // Metin girişi
         if (target.IsEditable)
         {
-            flyout.Items.Add(new MenuFlyoutSeparator());
+            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, () => PasteTextAsync(view)));
+            flyout.Items.Add(CreateItem("Tümünü seç", Symbol.SelectAll, () => SelectAllAsync(view)));
+            hasContextAction = true;
         }
 
-        // Her zaman
-        flyout.Items.Add(new MenuFlyoutSeparator());
-        flyout.Items.Add(CreateItem("Sayfa Adresini Kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
+        // Sayfa (her zaman, ama sade)
+        if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(CreateItem("Sayfa adresini kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
+        flyout.Items.Add(CreateItem("Yazdır", Symbol.Print, () => PrintPageAsync(view)));
 
         return flyout;
     }
@@ -1585,7 +1571,7 @@ public sealed partial class MainPage : Page
         }
     }
 
-    // ----- Metin yapıştırma (sağ tık menüsü) -----
+    // ----- Metin yapıştırma / seçme (sağ tık menüsü) -----
 
     private async void PasteTextAsync(WebView2 view)
     {
@@ -1625,5 +1611,23 @@ public sealed partial class MainPage : Page
         {
             // Yapıştırma başarısız oldu
         }
+    }
+
+    private async void SelectAllAsync(WebView2 view)
+    {
+        try
+        {
+            await view.ExecuteScriptAsync("document.execCommand('selectAll');");
+        }
+        catch { }
+    }
+
+    private async void PrintPageAsync(WebView2 view)
+    {
+        try
+        {
+            await view.ExecuteScriptAsync("window.print();");
+        }
+        catch { }
     }
 }
