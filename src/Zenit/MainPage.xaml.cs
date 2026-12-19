@@ -54,7 +54,13 @@ public sealed partial class MainPage : Page
 
     // ----- Sekmeler -----
 
-    private void AddTab(string url)
+    private void AddTab(string url) => AddTab(url, activate: true);
+
+    /// <summary>
+    /// Yeni sekme ekler. activate=false ise sekme arka planda eklenir ve
+    /// WebView2 ancak ilk kez seçildiğinde başlatılır (açılış hızı/bellek).
+    /// </summary>
+    private void AddTab(string url, bool activate)
     {
         var webView = new WebView2
         {
@@ -74,7 +80,7 @@ public sealed partial class MainPage : Page
             MaxWidth = 150,
         };
 
-        var entry = new TabEntry { WebView = webView };
+        var entry = new TabEntry { WebView = webView, PendingUrl = url };
 
         var item = new TabViewItem
         {
@@ -82,11 +88,29 @@ public sealed partial class MainPage : Page
             Tag = entry,
             IsClosable = true,
         };
+        entry.Tab = item;
 
         Tabs.TabItems.Add(item);
-        Tabs.SelectedItem = item;
 
-        InitializeTabAsync(entry, item, url);
+        if (activate)
+        {
+            Tabs.SelectedItem = item;
+            EnsureTabInitialized(entry);
+        }
+    }
+
+    /// <summary>WebView2'yi (gerekirse) başlatır; arka plan sekmeleri tembel başlar.</summary>
+    private void EnsureTabInitialized(TabEntry entry)
+    {
+        if (entry.Initialized)
+        {
+            return;
+        }
+
+        entry.Initialized = true;
+        var url = entry.PendingUrl ?? AppSettings.Current.HomeUrl;
+        entry.PendingUrl = null;
+        InitializeTabAsync(entry, entry.Tab, url);
     }
 
     private async void InitializeTabAsync(TabEntry entry, TabViewItem item, string url)
@@ -228,7 +252,11 @@ public sealed partial class MainPage : Page
                 continue;
             }
 
-            var url = entry.WebView.CoreWebView2?.Source ?? string.Empty;
+            var url = entry.WebView.CoreWebView2?.Source;
+            if (string.IsNullOrEmpty(url))
+            {
+                url = entry.PendingUrl ?? string.Empty;
+            }
 
             if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                 url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
@@ -276,7 +304,7 @@ public sealed partial class MainPage : Page
             var count = Math.Min(urls.Count, 10);
             for (var i = 0; i < count; i++)
             {
-                AddTab(urls[i]);
+                AddTab(urls[i], activate: false);
             }
 
             var index = Math.Clamp(session.ActiveIndex, 0, Tabs.TabItems.Count - 1);
@@ -530,6 +558,12 @@ public sealed partial class MainPage : Page
                 hostGrid.Visibility = ReferenceEquals(entry, active) ? Visibility.Visible : Visibility.Collapsed;
             }
 
+            var isActive = ReferenceEquals(entry, active);
+            if (isActive)
+            {
+                EnsureTabInitialized(entry);
+            }
+
             var core = entry.WebView.CoreWebView2;
             if (core is null)
             {
@@ -538,15 +572,22 @@ public sealed partial class MainPage : Page
 
             try
             {
-                if (ReferenceEquals(entry, active))
+                if (isActive)
                 {
                     core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
-                    core.Resume();
+                    if (entry.Suspended)
+                    {
+                        core.Resume();
+                        entry.Suspended = false;
+                    }
                 }
                 else
                 {
                     core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
-                    await core.TrySuspendAsync();
+                    if (!entry.Suspended)
+                    {
+                        entry.Suspended = await core.TrySuspendAsync();
+                    }
                 }
             }
             catch
@@ -671,8 +712,15 @@ public sealed partial class MainPage : Page
 
     private string GetCurrentUrl()
     {
+        var entry = ActiveEntry;
         var view = ActiveView;
-        return view?.CoreWebView2?.Source ?? view?.Source?.ToString() ?? string.Empty;
+        var url = view?.CoreWebView2?.Source;
+        if (string.IsNullOrEmpty(url))
+        {
+            url = entry?.PendingUrl;
+        }
+
+        return url ?? view?.Source?.ToString() ?? string.Empty;
     }
 
     private static bool IsInternalUrl(string? url)

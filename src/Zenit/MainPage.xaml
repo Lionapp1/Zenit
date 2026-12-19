@@ -17,6 +17,7 @@
 
     <!-- Sekme çubuğu -->
     <TabView x:Name="Tabs" Grid.Row="0" Margin="0,0,0,0" Padding="6,4,0,0"
+             KeyboardAcceleratorPlacementMode="Hidden"
              Background="{StaticResource ZenitGlassBrush}"
              IsAddTabButtonVisible="True"
              TabWidthMode="SizeToContent"
@@ -142,7 +143,8 @@
     <Grid x:Name="WebViewHost" Grid.Row="2" />
 
     <!-- Dahili sayfa katmanı: zenit:// sayfaları açılır pencere olarak -->
-    <Grid x:Name="InternalOverlay" Grid.Row="2" Visibility="Collapsed" SizeChanged="InternalOverlay_SizeChanged">
+    <Grid x:Name="InternalOverlay" Grid.Row="2" Visibility="Collapsed" SizeChanged="InternalOverlay_SizeChanged"
+          KeyboardAcceleratorPlacementMode="Hidden">
       <Grid.KeyboardAccelerators>
         <KeyboardAccelerator Key="Escape" Invoked="InternalCloseAccelerator_Invoked" />
       </Grid.KeyboardAccelerators>
