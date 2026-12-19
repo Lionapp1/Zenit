@@ -459,7 +459,12 @@ public sealed partial class MainPage : Page
                         break;
                     case "clearDownloads":
                         DownloadStore.Clear();
-                        if (_internalUrls.TryGetValue(webView, out var durl) && InternalPageName(durl) == "downloads") NavigateInternal(webView, "zenit://downloads");
+                        var de = FindEntryByWebView(webView);
+                        if (de is not null && de.InternalUrl == "zenit://downloads")
+                        {
+                            var t = FindTabByEntry(de);
+                            if (t is not null) NavigateInternal(de, t, "zenit://downloads");
+                        }
                         break;
                     case "openProfileFolder":
                         OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
@@ -648,7 +653,7 @@ public sealed partial class MainPage : Page
 
     private void AddressBar_LostFocus(object sender, RoutedEventArgs e) => SyncBrowserState();
 
-    public void NavigateTo(string urlText)
+    public async void NavigateTo(string urlText)
     {
         var entry = ActiveEntry;
         var view = ActiveView;
@@ -672,24 +677,43 @@ public sealed partial class MainPage : Page
 
         ShowWebView(entry);
 
+        Uri? targetUri = null;
         if (LooksLikeUrl(text))
         {
-            if (!text.Contains("://"))
-            {
-                text = "https://" + text;
-            }
-
-            if (Uri.TryCreate(text, UriKind.Absolute, out var uri))
-            {
-                view.Source = uri;
-            }
+            if (!text.Contains("://")) text = "https://" + text;
+            Uri.TryCreate(text, UriKind.Absolute, out targetUri);
         }
         else
         {
-            view.Source = new Uri("https://www.google.com/search?q=" + Uri.EscapeDataString(text));
+            targetUri = new Uri("https://www.google.com/search?q=" + Uri.EscapeDataString(text));
         }
 
-        view.Focus(FocusState.Programmatic);
+        if (targetUri is null) return;
+
+        try
+        {
+            if (view.CoreWebView2 is null)
+            {
+                await view.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
+                var core = view.CoreWebView2;
+                ApplyBrowserIdentity(core);
+                _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
+                foreach (var extensionScript in ExtensionService.GetEnabledScripts()) _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
+                _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
+                core.WebMessageReceived += (s, e) => OnWebMessage(view, e);
+                core.SourceChanged += (s, e) => { if (IsActive(view)) SyncBrowserState(); };
+                core.NavigationStarting += (s, e) => { if (IsActive(view)) { _isLoading = true; SyncBrowserState(); } };
+                core.NavigationCompleted += (s, e) => { if (IsActive(view)) { _isLoading = false; SyncBrowserState(); } SaveSession(); };
+                core.DocumentTitleChanged += (s, e) => { var item = Tabs.SelectedItem as TabViewItem; if (item is not null) UpdateTabHeader(item, core.DocumentTitle); };
+                core.FaviconChanged += (s, e) => { var item = Tabs.SelectedItem as TabViewItem; if (item is not null) _ = UpdateTabIconAsync(view, item); };
+                core.ContextMenuRequested += (s, args) => ShowContextMenu(view, args);
+                core.NewWindowRequested += (s, e) => { if (!string.IsNullOrWhiteSpace(e.Uri)) { e.Handled = true; var deferral = e.GetDeferral(); try { DispatcherQueue.TryEnqueue(() => { AddTab(e.Uri); deferral.Complete(); }); } catch { deferral.Complete(); } } };
+                core.DownloadStarting += (s, e) => { var op = e.DownloadOperation; void SavePath(){ var pth = op.ResultFilePath; if (!string.IsNullOrWhiteSpace(pth)) DownloadStore.Add(pth); } if (!string.IsNullOrWhiteSpace(e.ResultFilePath)) DownloadStore.Add(e.ResultFilePath); op.StateChanged += (s2,e2) => SavePath(); SavePath(); };
+            }
+            view.Source = targetUri;
+            view.Focus(FocusState.Programmatic);
+        }
+        catch { }
     }
 
     private static bool LooksLikeUrl(string text)
@@ -1130,6 +1154,16 @@ public sealed partial class MainPage : Page
     private static string GetDownloadsFolder()
     {
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+
+    private static void OpenFolderInExplorer(string folderPath)
+    {
+        try
+        {
+            if (Directory.Exists(folderPath))
+                Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = "\"" + folderPath + "\"", UseShellExecute = true });
+        }
+        catch { }
     }
 
     /// <summary>Profil: aktif tarayıcı profilini ve verilerini gösterir.</summary>
