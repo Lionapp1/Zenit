@@ -27,6 +27,7 @@ public sealed partial class MainPage : Page
 {
     private bool _isLoading;
     private bool _started;
+    private int _sessionSavePending;
 
     public MainPage()
     {
