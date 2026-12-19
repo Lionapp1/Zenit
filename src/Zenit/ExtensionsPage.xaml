@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Zenit.ExtensionsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#F6F7F9">
+  <ScrollViewer>
+    <StackPanel MaxWidth="920" Margin="28,24,28,40" Spacing="14">
+      <TextBlock Text="Eklentiler" FontSize="28" FontWeight="SemiBold" />
+      <TextBlock Text="Tarayıcınızı eklentilerle güçlendirin." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="YÜKLÜ EKLENTİLER" Style="{StaticResource ZenitSectionHeaderStyle}" />
+          <StackPanel x:Name="ExtensionsPanel" Spacing="6" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" />
+            <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+          </StackPanel>
+          <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." Foreground="{StaticResource ZenitSecondaryTextBrush}" FontSize="12" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

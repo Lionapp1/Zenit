@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Zenit.NewTabPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#F6F7F9">
+  <ScrollViewer>
+    <StackPanel MaxWidth="920" Margin="28,24,28,40" Spacing="14">
+      <TextBlock Text="Yeni Sekme" FontSize="28" FontWeight="SemiBold" />
+      <TextBlock Text="Hızlı ve sade gezinme." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="BAŞLANGIÇ" Style="{StaticResource ZenitSectionHeaderStyle}" />
+          <TextBlock Text="Adres çubuğuna bir URL yazın veya arama yapın." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Google" Click="OpenGoogle_Click" />
+            <Button Content="YouTube" Click="OpenYouTube_Click" />
+            <Button Content="Instagram" Click="OpenInstagram_Click" />
+            <Button Content="X" Click="OpenX_Click" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

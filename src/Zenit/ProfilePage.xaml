@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Zenit.ProfilePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#F6F7F9">
+  <ScrollViewer>
+    <StackPanel MaxWidth="920" Margin="28,24,28,40" Spacing="14">
+      <TextBlock Text="Profil" FontSize="28" FontWeight="SemiBold" />
+      <TextBlock Text="Tarayıcı profiliniz ve verileriniz." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="YEREL PROFİL" Style="{StaticResource ZenitSectionHeaderStyle}" />
+          <TextBlock Text="Profil klasörü" />
+          <TextBlock x:Name="ProfilePathText" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+          <TextBlock Text="İndirilenler klasörü" Margin="0,8,0,0" />
+          <TextBlock x:Name="DownloadsPathText" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+            <Button Content="Profil klasörünü aç" Click="OpenProfile_Click" />
+            <Button Content="İndirilenler klasörünü aç" Click="OpenDownloads_Click" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="HESAP" Style="{StaticResource ZenitSectionHeaderStyle}" />
+          <TextBlock Text="Google hesabınıza giriş yaptıysanız sitelerde oturumunuz bu profilde saklanır." Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+          <Button Content="Google hesabını yönet" Click="OpenGoogle_Click" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</Page>

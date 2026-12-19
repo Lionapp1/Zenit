@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="Zenit.DownloadsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#F6F7F9">
+  <ScrollViewer>
+    <StackPanel MaxWidth="920" Margin="28,24,28,40" Spacing="14">
+      <TextBlock Text="İndirilenler" FontSize="28" FontWeight="SemiBold" />
+      <TextBlock Text="İndirdiğiniz dosyalar burada listelenir." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+        <StackPanel Spacing="10">
+          <TextBlock Text="DOSYALAR" Style="{StaticResource ZenitSectionHeaderStyle}" />
+          <ListView x:Name="DownloadsList" Height="340" SelectionMode="Single" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Seçili dosyayı aç" Click="OpenFile_Click" />
+            <Button Content="Klasörü aç" Click="OpenFolder_Click" />
+            <Button Content="Yenile" Click="Refresh_Click" />
+            <Button Content="Listeyi temizle" Click="Clear_Click" />
+          </StackPanel>
+          <TextBlock x:Name="FolderText" Foreground="{StaticResource ZenitSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</Page>
