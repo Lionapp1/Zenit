@@ -5,14 +5,14 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="980" Margin="32,28,32,48" Spacing="14">
+    <StackPanel MaxWidth="980" Margin="28,20,28,28" Spacing="10">
       <StackPanel Spacing="4">
         <TextBlock Text="İndirilenler" FontSize="30" FontWeight="SemiBold" />
         <TextBlock Text="İndirdiğiniz dosyalar ve devam eden indirmeler." 
                    Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
       </StackPanel>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="16">
         <StackPanel Spacing="12">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <FontIcon Glyph="&#xE896;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" />

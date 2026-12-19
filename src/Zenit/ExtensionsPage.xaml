@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="980" Margin="32,28,32,48" Spacing="14">
+    <StackPanel MaxWidth="980" Margin="28,20,28,28" Spacing="10">
       <StackPanel Spacing="4">
         <TextBlock Text="Eklentiler" FontSize="30" FontWeight="SemiBold" />
         <TextBlock Text="Tarayıcınızı yerleşik eklentilerle güçlendirin." 
@@ -23,14 +23,14 @@
             </StackPanel>
           </StackPanel>
         </Expander.Header>
-        <StackPanel Padding="20,8,20,20" Spacing="10">
+        <StackPanel Padding="16,6,16,16" Spacing="10">
           <StackPanel x:Name="ExtensionsPanel" Spacing="8" />
           <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." FontSize="12"
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
         </StackPanel>
       </Expander>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="16">
         <StackPanel Orientation="Horizontal" Spacing="12">
           <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
           <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />

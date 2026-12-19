@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="980" Margin="32,28,32,48" Spacing="14">
+    <StackPanel MaxWidth="980" Margin="28,20,28,28" Spacing="10">
       <StackPanel Spacing="4">
         <TextBlock Text="Profil" FontSize="30" FontWeight="SemiBold" />
         <TextBlock Text="Tarayıcı profiliniz ve yerel verileriniz." 
@@ -23,7 +23,7 @@
             </StackPanel>
           </StackPanel>
         </Expander.Header>
-        <StackPanel Padding="20,8,20,20" Spacing="10">
+        <StackPanel Padding="16,6,16,16" Spacing="10">
           <TextBlock Text="Profil klasörü" FontWeight="SemiBold" />
           <TextBlock x:Name="ProfilePathText" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
           <TextBlock Text="İndirilenler klasörü" FontWeight="SemiBold" Margin="0,8,0,0" />
@@ -46,7 +46,7 @@
             </StackPanel>
           </StackPanel>
         </Expander.Header>
-        <StackPanel Padding="20,8,20,20" Spacing="10">
+        <StackPanel Padding="16,6,16,16" Spacing="10">
           <TextBlock Text="Google hesabınıza giriş yaptıysanız sitelerde oturumunuz bu profilde saklanır." 
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
           <Button Content="Google hesabını yönet" Click="OpenGoogle_Click" HorizontalAlignment="Left" />

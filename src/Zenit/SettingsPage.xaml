@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="980" Margin="32,28,32,48" Spacing="14">
+    <StackPanel MaxWidth="980" Margin="28,20,28,28" Spacing="10">
       <StackPanel Spacing="4">
         <TextBlock Text="Ayarlar" FontSize="30" FontWeight="SemiBold" />
         <TextBlock Text="Zenit'i kendinize göre ayarlayın. Değişiklikler kaydedildikten sonra uygulanır." 
@@ -23,7 +23,7 @@
             </StackPanel>
           </StackPanel>
         </Expander.Header>
-        <StackPanel Padding="20,8,20,20" Spacing="12">
+        <StackPanel Padding="16,6,16,16" Spacing="10">
           <TextBlock Text="Ana sayfa adresi" FontWeight="SemiBold" />
           <TextBox x:Name="HomeUrlBox" PlaceholderText="https://www.google.com" />
           <TextBlock Text="Yeni sekme ve ana sayfa düğmesi bu adresi kullanır." FontSize="12"
@@ -42,7 +42,7 @@
             </StackPanel>
           </StackPanel>
         </Expander.Header>
-        <StackPanel Padding="20,8,20,20" Spacing="10">
+        <StackPanel Padding="16,6,16,16" Spacing="10">
           <ToggleSwitch x:Name="UpdatesToggle" Header="Başlangıçta güncellemeleri denetle" OnContent="Açık" OffContent="Kapalı" />
           <TextBlock Text="Açıkken Zenit yeni sürümü kontrol eder ve size bildirir." FontSize="12"
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
@@ -60,7 +60,7 @@
             </StackPanel>
           </StackPanel>
         </Expander.Header>
-        <StackPanel Padding="20,8,20,20" Spacing="10">
+        <StackPanel Padding="16,6,16,16" Spacing="10">
           <TextBlock Text="Eklentiler sayfalarda otomatik çalışır. Kapatıp açtıktan sonra yeni sekme/yüklemede uygulanır." 
                      FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
           <StackPanel x:Name="ExtensionsPanel" Spacing="8" />
@@ -78,7 +78,7 @@
             </StackPanel>
           </StackPanel>
         </Expander.Header>
-        <StackPanel Padding="20,8,20,20" Spacing="8">
+        <StackPanel Padding="16,6,16,16" Spacing="8">
           <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <TextBlock Text="Ctrl + T" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="Yeni sekme" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
@@ -109,7 +109,7 @@
             </StackPanel>
           </StackPanel>
         </Expander.Header>
-        <StackPanel Padding="20,8,20,20" Spacing="10">
+        <StackPanel Padding="16,6,16,16" Spacing="10">
           <TextBlock x:Name="VersionText" />
           <TextBlock Text="Zenit, WebView2 (Chromium) tabanlı modern bir masaüstü tarayıcıdır." 
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
@@ -117,7 +117,7 @@
         </StackPanel>
       </Expander>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="16">
         <StackPanel Orientation="Horizontal" Spacing="12">
           <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
           <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
