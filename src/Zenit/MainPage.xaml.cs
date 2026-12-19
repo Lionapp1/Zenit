@@ -696,6 +696,7 @@ public sealed partial class MainPage : Page
             {
                 await view.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
                 var core = view.CoreWebView2;
+                if (core is null) return;
                 ApplyBrowserIdentity(core);
                 _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
                 foreach (var extensionScript in ExtensionService.GetEnabledScripts()) _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
@@ -882,6 +883,62 @@ public sealed partial class MainPage : Page
     {
         AddTab(AppSettings.Current.HomeUrl);
         AddressBar.Focus(FocusState.Programmatic);
+    }
+
+    private void BtnGeri_Click(object sender, RoutedEventArgs e)
+    {
+        var view = ActiveView;
+        if (view?.CanGoBack == true) view.GoBack();
+    }
+
+    private void BtnIleri_Click(object sender, RoutedEventArgs e)
+    {
+        var view = ActiveView;
+        if (view?.CanGoForward == true) view.GoForward();
+    }
+
+    private void BtnYenile_Click(object sender, RoutedEventArgs e)
+    {
+        var view = ActiveView;
+        if (view is null) return;
+        if (_isLoading) view.CoreWebView2?.Stop();
+        else view.Reload();
+    }
+
+    private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => GoHome();
+
+    private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateTabVisibilityAndSuspension();
+        _isLoading = false;
+        SyncBrowserState();
+        UpdateWindowTitle();
+        SaveSession();
+    }
+
+    private void NewTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        OpenNewTab();
+    }
+
+    private void CloseTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (Tabs.SelectedItem is TabViewItem item) CloseTab(item);
+    }
+
+    private void FocusAddressAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        AddressBar.Focus(FocusState.Programmatic);
+        AddressBar.SelectAll();
+    }
+
+    private void ReloadAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ActiveView?.Reload();
     }
 
     private async void MenuInstallApp_Click(object sender, RoutedEventArgs e)
