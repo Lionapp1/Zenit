@@ -62,15 +62,8 @@ public sealed partial class MainPage : Page
             VerticalAlignment = VerticalAlignment.Stretch,
             Visibility = Visibility.Collapsed,
         };
-        var nativeFrame = new Frame
-        {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Stretch,
-            Visibility = Visibility.Collapsed,
-        };
         var host = new Grid();
         host.Children.Add(webView);
-        host.Children.Add(nativeFrame);
         WebViewHost.Children.Add(host);
 
         var header = new TextBlock
@@ -82,7 +75,7 @@ public sealed partial class MainPage : Page
             MaxWidth = 150,
         };
 
-        var entry = new TabEntry { WebView = webView, NativeFrame = nativeFrame };
+        var entry = new TabEntry { WebView = webView };
 
         var item = new TabViewItem
         {
@@ -94,15 +87,7 @@ public sealed partial class MainPage : Page
         Tabs.TabItems.Add(item);
         Tabs.SelectedItem = item;
 
-        if (IsInternalUrl(url))
-        {
-            NavigateInternal(entry, item, url);
-            UpdateTabVisibilityAndSuspension();
-        }
-        else
-        {
-            InitializeTabAsync(entry, item, url);
-        }
+        InitializeTabAsync(entry, item, url);
     }
 
     private async void InitializeTabAsync(TabEntry entry, TabViewItem item, string url)
@@ -127,11 +112,6 @@ public sealed partial class MainPage : Page
             core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
             core.SourceChanged += (s, e) =>
             {
-                var src = webView.CoreWebView2?.Source ?? string.Empty;
-                if (!string.IsNullOrEmpty(src) && !src.StartsWith("about:blank", StringComparison.OrdinalIgnoreCase))
-                {
-                    entry.InternalUrl = null;
-                }
                 if (IsActive(webView))
                 {
                     SyncBrowserState();
@@ -147,11 +127,6 @@ public sealed partial class MainPage : Page
             };
             core.NavigationCompleted += (s, e) =>
             {
-                if (!e.IsSuccess)
-                {
-                    // dahili sayfa değilse sessiz geçme
-                }
-
                 if (IsActive(webView))
                 {
                     _isLoading = false;
@@ -207,7 +182,6 @@ public sealed partial class MainPage : Page
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
             {
                 webView.Source = uri;
-                ShowWebView(entry);
             }
         }
         catch
@@ -256,12 +230,9 @@ public sealed partial class MainPage : Page
                 continue;
             }
 
-            string url = !string.IsNullOrEmpty(entry.InternalUrl)
-                ? entry.InternalUrl
-                : (entry.WebView.CoreWebView2?.Source ?? string.Empty);
+            var url = entry.WebView.CoreWebView2?.Source ?? string.Empty;
 
-            if (IsInternalUrl(url) ||
-                url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                 url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
                 if (Tabs.SelectedItem is TabViewItem selectedTab && selectedTab == item)
@@ -301,12 +272,13 @@ public sealed partial class MainPage : Page
     private void RestoreSession()
     {
         var session = SessionState.Load();
-        if (session.Urls.Count > 0)
+        var urls = session.Urls.Where(u => !IsInternalUrl(u)).ToList();
+        if (urls.Count > 0)
         {
-            var count = Math.Min(session.Urls.Count, 10);
+            var count = Math.Min(urls.Count, 10);
             for (var i = 0; i < count; i++)
             {
-                AddTab(session.Urls[i]);
+                AddTab(urls[i]);
             }
 
             var index = Math.Clamp(session.ActiveIndex, 0, Tabs.TabItems.Count - 1);
@@ -449,45 +421,6 @@ public sealed partial class MainPage : Page
                 return;
             }
 
-            if (root.TryGetProperty("type", out var typeEl))
-            {
-                var type = typeEl.GetString() ?? string.Empty;
-                switch (type)
-                {
-                    case "openDownloadsFolder":
-                        OpenFolderInExplorer(GetDownloadsFolder());
-                        break;
-                    case "clearDownloads":
-                        DownloadStore.Clear();
-                        var de = FindEntryByWebView(webView);
-                        if (de is not null && de.InternalUrl == "zenit://downloads")
-                        {
-                            var t = FindTabByEntry(de);
-                            if (t is not null) NavigateInternal(de, t, "zenit://downloads");
-                        }
-                        break;
-                    case "openProfileFolder":
-                        OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
-                        break;
-                    case "openUrl":
-                        var url = root.TryGetProperty("url", out var u) ? u.GetString() ?? string.Empty : string.Empty;
-                        if (!string.IsNullOrWhiteSpace(url)) NavigateTo(url);
-                        break;
-                    case "saveSettings":
-                        if (root.TryGetProperty("homeUrl", out var h)) AppSettings.Current.HomeUrl = h.GetString() ?? AppSettings.Current.HomeUrl;
-                        if (root.TryGetProperty("checkUpdates", out var c)) AppSettings.Current.CheckUpdatesOnStartup = c.GetBoolean();
-                        if (root.TryGetProperty("extensions", out var exts) && exts.ValueKind == JsonValueKind.Object)
-                        {
-                            foreach (var prop in exts.EnumerateObject())
-                            {
-                                if (prop.Value.ValueKind == JsonValueKind.True || prop.Value.ValueKind == JsonValueKind.False)
-                                    AppSettings.Current.Extensions[prop.Name] = prop.Value.GetBoolean();
-                            }
-                        }
-                        AppSettings.Save();
-                        break;
-                }
-            }
         }
         catch
         {
@@ -607,7 +540,7 @@ public sealed partial class MainPage : Page
 
             try
             {
-                if (ReferenceEquals(entry, active) && !entry.IsInternal)
+                if (ReferenceEquals(entry, active))
                 {
                     core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
                     core.Resume();
@@ -627,6 +560,7 @@ public sealed partial class MainPage : Page
 
     private void GoHome()
     {
+        CloseInternalSheet();
         if (ActiveView is { } view && Uri.TryCreate(AppSettings.Current.HomeUrl, UriKind.Absolute, out var uri))
         {
             view.Source = uri;
@@ -670,12 +604,11 @@ public sealed partial class MainPage : Page
 
         if (IsInternalUrl(text))
         {
-            var item = Tabs.SelectedItem as TabViewItem;
-            if (item is not null) NavigateInternal(entry, item, text);
+            OpenInternalSheet(text);
             return;
         }
 
-        ShowWebView(entry);
+        CloseInternalSheet();
 
         Uri? targetUri = null;
         if (LooksLikeUrl(text))
@@ -740,12 +673,6 @@ public sealed partial class MainPage : Page
 
     private string GetCurrentUrl()
     {
-        var entry = ActiveEntry;
-        if (entry is not null && !string.IsNullOrEmpty(entry.InternalUrl))
-        {
-            return entry.InternalUrl;
-        }
-
         var view = ActiveView;
         return view?.CoreWebView2?.Source ?? view?.Source?.ToString() ?? string.Empty;
     }
@@ -761,71 +688,85 @@ public sealed partial class MainPage : Page
         return (q >= 0 ? rest[..q] : rest).Trim().ToLowerInvariant();
     }
 
-    private void NavigateInternal(WebView2 view, string url)
-    {
-        var entry = FindEntryByWebView(view);
-        if (entry is null) return;
-        var item = FindTabByEntry(entry);
-        if (item is null) return;
-        NavigateInternal(entry, item, url);
-    }
-
-    private void NavigateInternal(TabEntry entry, TabViewItem item, string url)
+    /// <summary>zenit:// sayfasını içerik alanının üzerinde açılır pencere (sheet) olarak açar.</summary>
+    private void OpenInternalSheet(string url)
     {
         var name = InternalPageName(url);
-        entry.InternalUrl = "zenit://" + (string.IsNullOrEmpty(name) ? "newtab" : name);
-        ShowNative(entry, name);
-        UpdateTabHeader(item, InternalTitle(name));
-        SyncBrowserState();
-        UpdateWindowTitle();
-        SaveSession();
+        if (string.IsNullOrEmpty(name))
+        {
+            name = "newtab";
+        }
+
+        SizeInternalSheet();
+        InternalFrame.Navigate(PageTypeFor(name));
+        InternalOverlay.Visibility = Visibility.Visible;
+        InternalCloseButton.Focus(FocusState.Programmatic);
+
+        var display = "zenit://" + name;
+        AddressBar.Text = display;
+        ToolTipService.SetToolTip(AddressBar, display);
     }
 
-    private static string InternalTitle(string name) => name switch
+    /// <summary>Açık sheet'i kapatır ve adres çubuğunu aktif sekmeye geri döndürür.</summary>
+    private void CloseInternalSheet()
     {
-        "settings" or "ayarlar" => "Ayarlar",
-        "downloads" or "indirilenler" => "İndirilenler",
-        "profile" or "profil" => "Profil",
-        "extensions" or "uzantilar" or "eklentiler" => "Eklentiler",
-        "about" or "hakkinda" => "Hakkında",
-        _ => "Yeni Sekme",
+        if (InternalOverlay.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        InternalOverlay.Visibility = Visibility.Collapsed;
+
+        if (AddressBar.FocusState == FocusState.Unfocused && InternalOverlay.Visibility != Visibility.Visible)
+        {
+            var fullUrl = GetCurrentUrl();
+            AddressBar.Text = FormatUrlForDisplay(fullUrl);
+            AddressBar.TextAlignment = TextAlignment.Center;
+            AddressBar.HorizontalContentAlignment = HorizontalAlignment.Center;
+            ToolTipService.SetToolTip(AddressBar, fullUrl);
+        }
+    }
+
+    private static Type PageTypeFor(string name) => name switch
+    {
+        "settings" or "ayarlar" => typeof(SettingsPage),
+        "downloads" or "indirilenler" => typeof(DownloadsPage),
+        "profile" or "profil" => typeof(ProfilePage),
+        "extensions" or "uzantilar" or "eklentiler" => typeof(ExtensionsPage),
+        "about" or "hakkinda" => typeof(AboutPage),
+        _ => typeof(NewTabPage),
     };
 
-    private void ShowNative(TabEntry entry, string name)
+    /// <summary>Sheet boyutunu pencereye göre ayarlar (küçük pencerede de taşmaz).</summary>
+    private void SizeInternalSheet()
     {
-        entry.WebView.Visibility = Visibility.Collapsed;
-        entry.NativeFrame.Visibility = Visibility.Visible;
-        Type pageType = name switch
+        var w = WebViewHost.ActualWidth;
+        var h = WebViewHost.ActualHeight;
+        if (w <= 0 || h <= 0)
         {
-            "settings" or "ayarlar" => typeof(SettingsPage),
-            "downloads" or "indirilenler" => typeof(DownloadsPage),
-            "profile" or "profil" => typeof(ProfilePage),
-            "extensions" or "uzantilar" or "eklentiler" => typeof(ExtensionsPage),
-            "about" or "hakkinda" => typeof(AboutPage),
-            _ => typeof(NewTabPage),
-        };
-        entry.NativeFrame.Navigate(pageType);
+            return;
+        }
+
+        InternalSheet.Width = Math.Min(w, Math.Min(940, Math.Max(280, w - 96)));
+        InternalSheet.Height = Math.Min(h, Math.Min(680, Math.Max(220, h - 80)));
     }
 
-    private void ShowWebView(TabEntry entry)
+    private void InternalClose_Click(object sender, RoutedEventArgs e) => CloseInternalSheet();
+
+    private void InternalBackdrop_Tapped(object sender, TappedRoutedEventArgs e) => CloseInternalSheet();
+
+    private void InternalCloseAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        entry.InternalUrl = null;
-        entry.NativeFrame.Visibility = Visibility.Collapsed;
-        entry.WebView.Visibility = Visibility.Visible;
+        args.Handled = true;
+        CloseInternalSheet();
     }
 
-    private TabEntry? FindEntryByWebView(WebView2 view)
+    private void InternalOverlay_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        foreach (var obj in Tabs.TabItems)
-            if (obj is TabViewItem item && item.Tag is TabEntry entry && entry.WebView == view) return entry;
-        return null;
-    }
-
-    private TabViewItem? FindTabByEntry(TabEntry entry)
-    {
-        foreach (var obj in Tabs.TabItems)
-            if (obj is TabViewItem item && item.Tag is TabEntry e && ReferenceEquals(e, entry)) return item;
-        return null;
+        if (InternalOverlay.Visibility == Visibility.Visible)
+        {
+            SizeInternalSheet();
+        }
     }
 
     /// <summary>Adres çubuğunu ve gezinme butonlarını aktif sekmeye göre eşitler.</summary>
@@ -833,7 +774,7 @@ public sealed partial class MainPage : Page
     {
         var view = ActiveView;
 
-        if (AddressBar.FocusState == FocusState.Unfocused)
+        if (AddressBar.FocusState == FocusState.Unfocused && InternalOverlay.Visibility != Visibility.Visible)
         {
             var fullUrl = GetCurrentUrl();
             AddressBar.Text = FormatUrlForDisplay(fullUrl);
@@ -909,6 +850,7 @@ public sealed partial class MainPage : Page
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        CloseInternalSheet();
         UpdateTabVisibilityAndSuspension();
         _isLoading = false;
         SyncBrowserState();
@@ -1086,319 +1028,6 @@ public sealed partial class MainPage : Page
     private void MenuDownloads_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://downloads");
 
     private void MenuProfile_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://profile");
-
-    /// <summary>İndirilenler: kaydedilen + Downloads klasöründeki dosyaları listeler ve klasörü açma seçeneği sunar.</summary>
-    private async Task ShowDownloadsDialogAsync()
-    {
-        var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
-        var items = GetDownloadPaths();
-        panel.Children.Add(new TextBlock
-        {
-            Text = items.Count == 0
-                ? "Henüz indirme yok. Bir dosya indirdiğinizde burada görünecek."
-                : $"Toplam {items.Count} öğe",
-            Style = CaptionStyle,
-            TextWrapping = TextWrapping.Wrap,
-        });
-
-        var list = new ListView
-        {
-            ItemsSource = items,
-            Height = 300,
-            SelectionMode = ListViewSelectionMode.Single,
-        };
-        panel.Children.Add(list);
-
-        var openFileButton = new Button { Content = "Seçili dosyayı aç", Margin = new Thickness(0, 8, 0, 0) };
-        openFileButton.Click += (s, e) =>
-        {
-            if (list.SelectedItem is not string selected) return;
-            var path = selected.Contains("  —  ") ? selected[(selected.LastIndexOf("  —  ") + 5)..] : selected;
-            try
-            {
-                if (File.Exists(path))
-                {
-                    Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
-                }
-                else
-                {
-                    OpenFolderInExplorer(GetDownloadsFolder());
-                }
-            }
-            catch { }
-        };
-        panel.Children.Add(openFileButton);
-
-        var openButton = new Button { Content = "İndirilenler klasörünü aç", Margin = new Thickness(0, 4, 0, 0) };
-        openButton.Click += (s, e) => OpenFolderInExplorer(GetDownloadsFolder());
-        panel.Children.Add(openButton);
-
-        var refreshButton = new Button { Content = "Yenile", Margin = new Thickness(0, 4, 0, 0) };
-        refreshButton.Click += (s, e) => RefreshDownloadsList(list);
-        panel.Children.Add(refreshButton);
-
-        var dialog = new ContentDialog
-        {
-            Title = "İndirilenler",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
-            CloseButtonText = "Kapat",
-            XamlRoot = XamlRoot,
-        };
-
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
-        {
-            return;
-        }
-    }
-
-    /// <summary>İndirilenlerin güncel listesini listeye atar.</summary>
-    private void RefreshDownloadsList(ListView list)
-    {
-        list.ItemsSource = new List<string>(GetDownloadPaths());
-    }
-
-    /// <summary>Tüm bilinen indirilen dosya yolları (DownloadStore + Downloads klasörü).</summary>
-    private static List<string> GetDownloadPaths()
-    {
-        var files = new List<string>();
-
-        foreach (var path in DownloadStore.GetPaths())
-        {
-            if (!string.IsNullOrWhiteSpace(path) && !files.Contains(path))
-            {
-                files.Add(path);
-            }
-        }
-
-        var downloadsDir = GetDownloadsFolder();
-        if (Directory.Exists(downloadsDir))
-        {
-            try
-            {
-                var dirFiles = new List<string>(Directory.GetFiles(downloadsDir));
-                dirFiles.Sort((a, b) => File.GetLastWriteTimeUtc(b).CompareTo(File.GetLastWriteTimeUtc(a)));
-                foreach (var file in dirFiles)
-                {
-                    if (!files.Contains(file))
-                    {
-                        files.Add(file);
-                    }
-                }
-            }
-            catch { }
-        }
-
-        // Görüntü için durum etiketi ekle
-        var display = new List<string>();
-        foreach (var path in files)
-        {
-            var name = Path.GetFileName(path);
-            if (string.IsNullOrWhiteSpace(name)) name = path;
-            var status = "";
-            if (path.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase))
-            {
-                status = " (İndiriliyor...)";
-            }
-            else if (!File.Exists(path))
-            {
-                status = " (Bulunamadı)";
-            }
-            display.Add(name + status + "  —  " + path);
-        }
-
-        return display;
-    }
-
-    private static string GetDownloadsFolder()
-    {
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-    }
-
-    private static void OpenFolderInExplorer(string folderPath)
-    {
-        try
-        {
-            if (Directory.Exists(folderPath))
-                Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = "\"" + folderPath + "\"", UseShellExecute = true });
-        }
-        catch { }
-    }
-
-    /// <summary>Profil: aktif tarayıcı profilini ve verilerini gösterir.</summary>
-    private async Task ShowProfileDialogAsync()
-    {
-        var panel = new StackPanel { Spacing = 8, MinWidth = 380 };
-
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Yerel Profil",
-            FontSize = 20,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Bu profilde oturum açtığınız siteler (Google, Instagram, X vb.), çerezler ve geçmiş bu cihazda saklanır.",
-            Style = CaptionStyle,
-            TextWrapping = TextWrapping.Wrap,
-        });
-
-        panel.Children.Add(new TextBlock { Text = "Profil klasörü", Style = SectionStyle, Margin = new Thickness(0, 8, 0, 0) });
-        panel.Children.Add(new TextBlock
-        {
-            Text = WebViewEnvironment.UserDataFolder,
-            Style = CaptionStyle,
-            TextWrapping = TextWrapping.Wrap,
-        });
-
-        panel.Children.Add(new TextBlock { Text = "İndirilenler klasörü", Style = SectionStyle, Margin = new Thickness(0, 8, 0, 0) });
-        panel.Children.Add(new TextBlock
-        {
-            Text = GetDownloadsFolder(),
-            Style = CaptionStyle,
-            TextWrapping = TextWrapping.Wrap,
-        });
-
-        // Profil klasöründeki üst düzey içerik
-        var profileEntries = new List<string>();
-        if (Directory.Exists(WebViewEnvironment.UserDataFolder))
-        {
-            try
-            {
-                foreach (var entry in Directory.GetFileSystemEntries(WebViewEnvironment.UserDataFolder))
-                {
-                    profileEntries.Add(Path.GetFileName(entry));
-                }
-            }
-            catch { }
-        }
-
-        if (profileEntries.Count > 0)
-        {
-            panel.Children.Add(new TextBlock { Text = "Profil verileri", Style = SectionStyle, Margin = new Thickness(0, 8, 0, 0) });
-            panel.Children.Add(new ListView
-            {
-                ItemsSource = profileEntries,
-                Height = 140,
-                SelectionMode = ListViewSelectionMode.None,
-            });
-        }
-
-        var openProfile = new Button { Content = "Profil klasörünü aç", Margin = new Thickness(0, 8, 0, 0) };
-        openProfile.Click += (s, e) => OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
-        panel.Children.Add(openProfile);
-
-        var openDownloads = new Button { Content = "İndirilenler klasörünü aç", Margin = new Thickness(0, 4, 0, 0) };
-        openDownloads.Click += (s, e) => OpenFolderInExplorer(GetDownloadsFolder());
-        panel.Children.Add(openDownloads);
-
-        var openAccounts = new Button { Content = "Google hesabını yönet", Margin = new Thickness(0, 4, 0, 0) };
-        openAccounts.Click += (s, e) => { AddTab("https://myaccount.google.com/"); };
-        panel.Children.Add(openAccounts);
-
-        var dialog = new ContentDialog
-        {
-            Title = "Profil",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
-            CloseButtonText = "Kapat",
-            XamlRoot = XamlRoot,
-        };
-
-        await dialog.ShowAsync();
-    }
-
-    private async Task ShowSettingsDialogAsync()
-    {
-        var homeBox = new TextBox
-        {
-            Header = "Ana sayfa adresi",
-            Text = AppSettings.Current.HomeUrl,
-            PlaceholderText = "https://www.google.com",
-        };
-        var updateToggle = new ToggleSwitch
-        {
-            Header = "Açılışta güncellemeleri denetle",
-            IsOn = AppSettings.Current.CheckUpdatesOnStartup,
-            OnContent = "Açık",
-            OffContent = "Kapalı",
-        };
-
-        var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
-        panel.Children.Add(new TextBlock { Text = "GÖZATMA", Style = SectionStyle });
-        panel.Children.Add(homeBox);
-        panel.Children.Add(new TextBlock { Text = "GÜNCELLEMELER", Style = SectionStyle, Margin = new Thickness(0, 16, 0, 4) });
-        panel.Children.Add(updateToggle);
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Yeni sürümler GitHub üzerinden indirilir; kurulumdan sonra Zenit yeniden başlar.",
-            Style = CaptionStyle,
-        });
-
-        var extensionToggles = new List<(string Id, ToggleSwitch Toggle)>();
-        var extensions = ExtensionService.Discover();
-        if (extensions.Count > 0)
-        {
-            panel.Children.Add(new TextBlock { Text = "EKLENTİLER", Style = SectionStyle, Margin = new Thickness(0, 16, 0, 4) });
-            foreach (var extension in extensions)
-            {
-                var toggle = new ToggleSwitch
-                {
-                    Header = extension.Name,
-                    IsOn = ExtensionService.IsEnabled(extension.Id),
-                    OnContent = "Açık",
-                    OffContent = "Kapalı",
-                };
-                extensionToggles.Add((extension.Id, toggle));
-                panel.Children.Add(toggle);
-            }
-
-            panel.Children.Add(new TextBlock
-            {
-                Text = "Değişiklikler sayfa yenilendikten veya yeni sekme açıldıktan sonra uygulanır.",
-                Style = CaptionStyle,
-            });
-        }
-
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"Zenit v{UpdateService.CurrentVersion.ToString(3)}",
-            Style = CaptionStyle,
-            Margin = new Thickness(0, 16, 0, 0),
-        });
-
-        var dialog = new ContentDialog
-        {
-            Title = "Ayarlar",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
-            PrimaryButtonText = "Kaydet",
-            CloseButtonText = "İptal",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = XamlRoot,
-        };
-
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
-        {
-            return;
-        }
-
-        var url = homeBox.Text.Trim();
-        if (url.Length > 0)
-        {
-            if (!url.Contains("://"))
-            {
-                url = "https://" + url;
-            }
-
-            AppSettings.Current.HomeUrl = url;
-        }
-
-        AppSettings.Current.CheckUpdatesOnStartup = updateToggle.IsOn;
-        foreach (var (id, toggle) in extensionToggles)
-        {
-            AppSettings.Current.Extensions[id] = toggle.IsOn;
-        }
-
-        AppSettings.Save();
-    }
 
     private static Style SectionStyle => (Style)Application.Current.Resources["ZenitSectionHeaderStyle"];
 

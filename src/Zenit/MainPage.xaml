@@ -140,5 +140,34 @@
 
     <!-- Sekmelerin WebView2 alanı -->
     <Grid x:Name="WebViewHost" Grid.Row="2" />
+
+    <!-- Dahili sayfa katmanı: zenit:// sayfaları açılır pencere olarak -->
+    <Grid x:Name="InternalOverlay" Grid.Row="2" Visibility="Collapsed" SizeChanged="InternalOverlay_SizeChanged">
+      <Grid.KeyboardAccelerators>
+        <KeyboardAccelerator Key="Escape" Invoked="InternalCloseAccelerator_Invoked" />
+      </Grid.KeyboardAccelerators>
+
+      <Border Background="#4D000000" Tapped="InternalBackdrop_Tapped" />
+
+      <Border x:Name="InternalSheet"
+              HorizontalAlignment="Center" VerticalAlignment="Center"
+              Background="#F6F7F9"
+              BorderBrush="#E3E5E8" BorderThickness="1"
+              CornerRadius="16">
+        <Grid>
+          <Frame x:Name="InternalFrame" />
+          <Button x:Name="InternalCloseButton"
+                  Width="32" Height="32" Padding="0"
+                  HorizontalAlignment="Right" VerticalAlignment="Top"
+                  Margin="0,14,14,0"
+                  Background="Transparent" BorderThickness="0" CornerRadius="16"
+                  UseSystemFocusVisuals="False"
+                  ToolTipService.ToolTip="Kapat"
+                  Click="InternalClose_Click">
+            <FontIcon Glyph="&#xE711;" FontSize="12" />
+          </Button>
+        </Grid>
+      </Border>
+    </Grid>
   </Grid>
 </Page>
