@@ -60,7 +60,6 @@ public sealed partial class MainPage : Page
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
-            Visibility = Visibility.Collapsed,
         };
         var host = new Grid();
         host.Children.Add(webView);
