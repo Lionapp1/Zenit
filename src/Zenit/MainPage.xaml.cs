@@ -390,19 +390,54 @@ public sealed partial class MainPage : Page
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        var active = ActiveView;
-        foreach (var child in WebViewHost.Children)
-        {
-            if (child is WebView2 view)
-            {
-                view.Visibility = view == active ? Visibility.Visible : Visibility.Collapsed;
-            }
-        }
+        UpdateTabVisibilityAndSuspension();
 
         _isLoading = false;
         SyncBrowserState();
         UpdateWindowTitle();
         SaveSession();
+    }
+
+    /// <summary>
+    /// Aktif sekmeyi gösteririr; arka plandaki sekmeleri düşük bellek hedefine
+    /// alıp askıya alır (bellek ve CPU kullanımı belirgin düşer).
+    /// </summary>
+    private async void UpdateTabVisibilityAndSuspension()
+    {
+        var active = ActiveView;
+        foreach (var child in WebViewHost.Children)
+        {
+            if (child is not WebView2 view)
+            {
+                continue;
+            }
+
+            view.Visibility = view == active ? Visibility.Visible : Visibility.Collapsed;
+
+            var core = view.CoreWebView2;
+            if (core is null)
+            {
+                continue;
+            }
+
+            try
+            {
+                if (view == active)
+                {
+                    core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+                    core.Resume();
+                }
+                else
+                {
+                    core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                    await core.TrySuspendAsync();
+                }
+            }
+            catch
+            {
+                // Askıya alınamadı (indirme, iletişim kutusu vb. açık olabilir)
+            }
+        }
     }
 
     private void NewTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)

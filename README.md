@@ -14,6 +14,7 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Eklenti sistemi**: Userscript tabanlı eklentiler (`Extensions\<ad>\manifest.json` + betik). Kurulu gelen **YouTube Reklam Engelleyici**; Ayarlar'dan açılıp kapatılabilir. Kullanıcı eklentileri `%LOCALAPPDATA%\Zenit\Extensions` klasörüne eklenir.
 - **Sekmeler**: Çoklu sekme (her sekme kendi WebView2'si), sekme ekleme/kapatma, sürükle-bırak sıralama, CTRL+T yeni sekme / CTRL+W sekme kapatma.
 - **Otomatik güncelleme**: GitHub Releases'ten yeni sürümü denetler, kurulum paketini indirir, sessizce kurar ve uygulamayı yeniden açar (Chrome'daki gibi); ayarlardan açılış denetimi kapatılabilir.
+- **Bellek tasarrufu**: Arka plandaki sekmeler askıya alınır (MemoryUsageTargetLevel = Low + TrySuspend), böylece bellek ve CPU kullanımı düşer; sekmeye dönünce otomatik devam eder.
 - **Oturum kalıcılığı**: Açık sekmeler kaydedilir ve yeniden açılışta geri yüklenir; girişler, çerezler ve ayarlar güncelleme sonrası da korunur.
 - **Kısayollar**: CTRL+T yeni sekme, CTRL+W sekme kapat, CTRL+L adres çubuğu, CTRL+R yenile.
 - **Maximize açılış**: Ana pencere tam ekran başlar.
