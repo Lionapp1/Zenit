@@ -777,50 +777,30 @@ public sealed partial class MainPage : Page
 
     private void MenuProfile_Click(object sender, RoutedEventArgs e) => _ = ShowProfileDialogAsync();
 
-    /// <summary>İndirilenler: Downloads klasöründeki dosyaları listeler ve klasörü açma seçeneği sunar.</summary>
+    /// <summary>İndirilenler: kaydedilen + Downloads klasöründeki dosyaları listeler ve klasörü açma seçeneği sunar.</summary>
     private async Task ShowDownloadsDialogAsync()
     {
-        var downloadsDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        var files = new List<string>();
-
-        // WebView2 DownloadStarting eventiyle kaydedilen dosyalar (indirme başladığı anda görünür)
-        foreach (var path in DownloadStore.GetPaths())
-        {
-            if (!files.Contains(path))
-            {
-                files.Add(path);
-            }
-        }
-
-        // Downloads klasöründeki mevcut dosyalar
-        if (Directory.Exists(downloadsDir))
-        {
-            foreach (var file in Directory.GetFiles(downloadsDir))
-            {
-                if (!file.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase) && !files.Contains(file))
-                {
-                    files.Add(file);
-                }
-            }
-        }
-
         var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
         panel.Children.Add(new TextBlock
         {
-            Text = $"İndirilenler ({files.Count})",
+            Text = $"İndirilenler ({CountDownloads()})",
             Style = CaptionStyle,
         });
 
         var list = new ListView
         {
-            ItemsSource = new List<string>(files),
+            ItemsSource = new List<string>(GetDownloadPaths()),
             Height = 260,
         };
         panel.Children.Add(list);
 
         var openButton = new Button { Content = "Klasörde aç", Margin = new Thickness(0, 8, 0, 0) };
-        openButton.Click += (s, e) => OpenFolderInExplorer(downloadsDir);
+        openButton.Click += (s, e) => OpenFolderInExplorer(GetDownloadsFolder());
         panel.Children.Add(openButton);
+
+        var refreshButton = new Button { Content = "Yenile", Margin = new Thickness(0, 4, 0, 0) };
+        refreshButton.Click += (s, e) => RefreshDownloadsList(list);
+        panel.Children.Add(refreshButton);
 
         var dialog = new ContentDialog
         {
@@ -836,6 +816,50 @@ public sealed partial class MainPage : Page
         {
             return;
         }
+    }
+
+    /// <summary>İndirilenlerin güncel listesini listeye atar.</summary>
+    private void RefreshDownloadsList(ListView list)
+    {
+        list.ItemsSource = new List<string>(GetDownloadPaths());
+    }
+
+    /// <summary>Tüm bilinen indirilen dosya yolları (DownloadStore + Downloads klasörü).</summary>
+    private static List<string> GetDownloadPaths()
+    {
+        var files = new List<string>();
+
+        foreach (var path in DownloadStore.GetPaths())
+        {
+            if (!files.Contains(path))
+            {
+                files.Add(path);
+            }
+        }
+
+        var downloadsDir = GetDownloadsFolder();
+        if (Directory.Exists(downloadsDir))
+        {
+            foreach (var file in Directory.GetFiles(downloadsDir))
+            {
+                if (!files.Contains(file))
+                {
+                    files.Add(file);
+                }
+            }
+        }
+
+        return files;
+    }
+
+    private static int CountDownloads()
+    {
+        return GetDownloadPaths().Count;
+    }
+
+    private static string GetDownloadsFolder()
+    {
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
     }
 
     /// <summary>Profil: WebView2 kullanıcı veri klasörünü gösterir ve açma seçeneği sunar.</summary>

@@ -8,7 +8,7 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
 - **İkonlu araç çubuğu**: Geri, İleri, Yenile, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
 - **Adres çubuğu ipucu**: Adres çubuğunda üzerine gelince tam URL (https:// dahil) tooltip olarak gösterilir; gösterim her zaman sade (protokol ve son / gizlenir).
-- **İndirilenler**: Menüden "İndirilenler" seçilirse; WebView2 `DownloadStarting` eventiyle kaydedilen dosyalar (indirme başladığı anda) ve Downloads klasöründeki dosyalar listelenir, "Klasörde aç" ile klasör açılır.
+- **İndirilenler**: Menüden "İndirilenler" seçilirse; WebView2 `DownloadStarting` eventiyle kaydedilen dosyalar (indirme başladığı anda) ve Downloads klasöründeki dosyalar (yazılım sırasında olan `.crdownload` dahil) listelenir; "Yenile" ile güncellenir, "Klasörde aç" ile klasör açılır.
 - **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü, altındaki profil içeriği ve "Klasörü aç" ile klasör açılır.
 - **Hata bildirimleri**: Geçersiz URL / DNS hatası gibi durumda "Sayfa Yüklensemedi" mesajı gösterilir; WebView2 başlatılamasa bilgi verilir.
 - **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü (profil) gösterilir, "Klasörü aç" ile klasör açılır.
