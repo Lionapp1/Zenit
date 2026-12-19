@@ -86,7 +86,7 @@
       <Button x:Name="BtnMenu" Grid.Column="5"
               Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               ToolTipService.ToolTip="Menü">
-        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE700;" FontSize="16" />
+        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE712;" FontSize="16" />
         <Button.Flyout>
           <MenuFlyout Placement="BottomEdgeAlignedRight">
             <MenuFlyoutItem Text="Yeni Sekme" Click="MenuNewTab_Click">

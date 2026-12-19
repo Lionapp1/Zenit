@@ -28,6 +28,7 @@ public sealed partial class MainPage : Page
     private bool _isLoading;
     private bool _started;
     private int _sessionSavePending;
+    private readonly System.Collections.Generic.Dictionary<WebView2, string> _internalUrls = new();
 
     public MainPage()
     {
@@ -101,6 +102,11 @@ public sealed partial class MainPage : Page
             core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
             core.SourceChanged += (s, e) =>
             {
+                var src = webView.CoreWebView2?.Source ?? string.Empty;
+                if (!string.IsNullOrEmpty(src) && !src.StartsWith("about:blank", StringComparison.OrdinalIgnoreCase))
+                {
+                    _internalUrls.Remove(webView);
+                }
                 if (IsActive(webView))
                 {
                     SyncBrowserState();
@@ -397,19 +403,54 @@ public sealed partial class MainPage : Page
         {
             using var doc = JsonDocument.Parse(args.WebMessageAsJson);
             var root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("zenitContextMenu", out _))
+            if (root.ValueKind != JsonValueKind.Object)
             {
                 return;
             }
 
-            var x = root.TryGetProperty("x", out var xEl) ? xEl.GetDouble() : 0;
-            var y = root.TryGetProperty("y", out var yEl) ? yEl.GetDouble() : 0;
-            var selection = root.TryGetProperty("selection", out var selEl) ? selEl.GetString() ?? string.Empty : string.Empty;
-            var editable = root.TryGetProperty("editable", out var edEl) && edEl.GetBoolean();
-            var mediaUrl = root.TryGetProperty("mediaUrl", out var mu) ? mu.GetString() ?? string.Empty : string.Empty;
-            var mediaKind = root.TryGetProperty("mediaKind", out var mk) ? mk.GetString() ?? string.Empty : string.Empty;
+            if (root.TryGetProperty("zenitContextMenu", out _))
+            {
+                var x = root.TryGetProperty("x", out var xEl) ? xEl.GetDouble() : 0;
+                var y = root.TryGetProperty("y", out var yEl) ? yEl.GetDouble() : 0;
+                var selection = root.TryGetProperty("selection", out var selEl) ? selEl.GetString() ?? string.Empty : string.Empty;
+                var editable = root.TryGetProperty("editable", out var edEl) && edEl.GetBoolean();
+                var mediaUrl = root.TryGetProperty("mediaUrl", out var mu) ? mu.GetString() ?? string.Empty : string.Empty;
+                var mediaKind = root.TryGetProperty("mediaKind", out var mk) ? mk.GetString() ?? string.Empty : string.Empty;
 
-            ShowFallbackContextMenu(webView, x, y, selection, editable, mediaUrl, mediaKind);
+                ShowFallbackContextMenu(webView, x, y, selection, editable, mediaUrl, mediaKind);
+                return;
+            }
+
+            if (root.TryGetProperty("type", out var typeEl))
+            {
+                var type = typeEl.GetString() ?? string.Empty;
+                switch (type)
+                {
+                    case "openDownloadsFolder":
+                        OpenFolderInExplorer(GetDownloadsFolder());
+                        break;
+                    case "openProfileFolder":
+                        OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
+                        break;
+                    case "openUrl":
+                        var url = root.TryGetProperty("url", out var u) ? u.GetString() ?? string.Empty : string.Empty;
+                        if (!string.IsNullOrWhiteSpace(url)) NavigateTo(url);
+                        break;
+                    case "saveSettings":
+                        if (root.TryGetProperty("homeUrl", out var h)) AppSettings.Current.HomeUrl = h.GetString() ?? AppSettings.Current.HomeUrl;
+                        if (root.TryGetProperty("checkUpdates", out var c)) AppSettings.Current.CheckUpdatesOnStartup = c.GetBoolean();
+                        if (root.TryGetProperty("extensions", out var exts) && exts.ValueKind == JsonValueKind.Object)
+                        {
+                            foreach (var prop in exts.EnumerateObject())
+                            {
+                                if (prop.Value.ValueKind == JsonValueKind.True || prop.Value.ValueKind == JsonValueKind.False)
+                                    AppSettings.Current.Extensions[prop.Name] = prop.Value.GetBoolean();
+                            }
+                        }
+                        AppSettings.Save();
+                        break;
+                }
+            }
         }
         catch
         {
@@ -663,6 +704,13 @@ public sealed partial class MainPage : Page
             return;
         }
 
+        if (IsInternalUrl(text))
+        {
+            NavigateInternal(view, text);
+            view.Focus(FocusState.Programmatic);
+            return;
+        }
+
         if (LooksLikeUrl(text))
         {
             if (!text.Contains("://"))
@@ -672,11 +720,13 @@ public sealed partial class MainPage : Page
 
             if (Uri.TryCreate(text, UriKind.Absolute, out var uri))
             {
+                _internalUrls.Remove(view);
                 view.Source = uri;
             }
         }
         else
         {
+            _internalUrls.Remove(view);
             view.Source = new Uri("https://www.google.com/search?q=" + Uri.EscapeDataString(text));
         }
 
@@ -707,7 +757,219 @@ public sealed partial class MainPage : Page
     private string GetCurrentUrl()
     {
         var view = ActiveView;
+        if (view is not null && _internalUrls.TryGetValue(view, out var internalUrl))
+        {
+            return internalUrl;
+        }
+
         return view?.CoreWebView2?.Source ?? view?.Source?.ToString() ?? string.Empty;
+    }
+
+    private static bool IsInternalUrl(string? url)
+        => !string.IsNullOrWhiteSpace(url) && url.StartsWith("zenit://", StringComparison.OrdinalIgnoreCase);
+
+    private static string InternalPageName(string url)
+    {
+        if (!IsInternalUrl(url)) return string.Empty;
+        var rest = url["zenit://".Length..];
+        var q = rest.IndexOfAny(new[] { '?', '#', '/' });
+        return (q >= 0 ? rest[..q] : rest).Trim().ToLowerInvariant();
+    }
+
+    private void NavigateInternal(WebView2 view, string url)
+    {
+        var name = InternalPageName(url);
+        _internalUrls[view] = "zenit://" + (string.IsNullOrEmpty(name) ? "newtab" : name);
+        var html = BuildInternalPageHtml(name);
+        view.NavigateToString(html);
+        SyncBrowserState();
+        UpdateWindowTitle();
+    }
+
+    private string BuildInternalPageHtml(string name)
+    {
+        var title = name switch
+        {
+            "settings" or "ayarlar" => "Ayarlar",
+            "downloads" or "indirilenler" => "İndirilenler",
+            "profile" or "profil" => "Profil",
+            "about" or "hakkinda" => "Hakkında",
+            _ => "Yeni Sekme",
+        };
+
+        var body = name switch
+        {
+            "settings" or "ayarlar" => BuildSettingsHtml(),
+            "downloads" or "indirilenler" => BuildDownloadsHtml(),
+            "profile" or "profil" => BuildProfileHtml(),
+            "about" or "hakkinda" => BuildAboutHtml(),
+            _ => BuildNewTabHtml(),
+        };
+
+        return $$"""
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{System.Net.WebUtility.HtmlEncode(title)}} - Zenit</title>
+<style>
+:root{--bg:#f6f7f9;--card:#ffffff;--text:#1f2937;--muted:#6b7280;--line:#e6e8ec;--accent:#2b7fff;}
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);}
+.wrap{max-width:920px;margin:28px auto;padding:0 20px;}
+h1{font-size:28px;margin:0 0 6px 0;font-weight:650;}
+.sub{color:var(--muted);margin:0 0 20px 0;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px;margin:14px 0;box-shadow:0 1px 2px rgba(0,0,0,.03);}
+.card h2{font-size:13px;letter-spacing:.02em;color:var(--muted);margin:0 0 12px 0;text-transform:uppercase;}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #f0f1f3;}
+.row:first-of-type{border-top:none;padding-top:0}
+.muted{color:var(--muted);font-size:13px;}
+.btn{background:#fff;border:1px solid var(--line);color:var(--text);padding:9px 14px;border-radius:10px;cursor:pointer;font-size:13px;}
+.btn:hover{background:#f8f9fb}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff;color:var(--text);}
+.list{list-style:none;padding:0;margin:0;}
+.list li{padding:10px 0;border-top:1px solid #f0f1f3;font-size:13px;word-break:break-all;}
+.list li:first-child{border-top:none}
+a{color:var(--accent);text-decoration:none}
+.small{font-size:12px;color:var(--muted)}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#eef4ff;color:#2457b2;font-size:12px;}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>{{System.Net.WebUtility.HtmlEncode(title)}}</h1>
+    {{body}}
+  </div>
+</body>
+</html>
+""";
+    }
+
+    private string BuildSettingsHtml()
+    {
+        var home = System.Net.WebUtility.HtmlEncode(AppSettings.Current.HomeUrl);
+        var check = AppSettings.Current.CheckUpdatesOnStartup ? "checked" : "";
+        var extRows = new System.Text.StringBuilder();
+        foreach (var ext in ExtensionService.Discover())
+        {
+            var enabled = ExtensionService.IsEnabled(ext.Id) ? "checked" : "";
+            var id = System.Net.WebUtility.HtmlEncode(ext.Id);
+            var name = System.Net.WebUtility.HtmlEncode(ext.Name);
+            extRows.Append($$"""<div class="row"><div><div>{{name}}</div><div class="muted">{{id}}</div></div><label class="small"><input type="checkbox" data-ext="{{id}}" {{enabled}}> Açık</label></div>""");
+        }
+        if (extRows.Length == 0) extRows.Append("<div class='muted'>Yüklü eklenti yok.</div>");
+
+        return $$"""
+<p class="sub">Zenit'i kendinize göre ayarlayın.</p>
+<div class="card">
+  <h2>Görünüm ve başlangıç</h2>
+  <div class="muted" style="margin-bottom:8px">Ana sayfa adresi</div>
+  <input type="text" id="homeUrl" value="{{home}}">
+  <div style="margin-top:14px" class="row"><div><div>Başlangıçta güncellemeleri denetle</div><div class="muted">Yeni sürüm çıktığında bildirim gösterilir</div></div><label class="small"><input type="checkbox" id="checkUpdates" {{check}}> Açık</label></div>
+  <div style="margin-top:14px"><button class="btn primary" onclick="saveSettings()">Kaydet</button> <span id="saved" class="small"></span></div>
+</div>
+<div class="card">
+  <h2>Eklentiler</h2>
+  {{extRows}}
+  <p class="muted" style="margin-top:12px">Değişiklikler yeni sekme/yüklemede uygulanır.</p>
+</div>
+<div class="card">
+  <h2>Kısayollar</h2>
+  <div class="muted">Ctrl+T yeni sekme · Ctrl+W kapat · Ctrl+L adres çubuğu · Ctrl+R yenile</div>
+</div>
+<script>
+function saveSettings(){
+  const homeUrl = document.getElementById('homeUrl').value;
+  const checkUpdates = document.getElementById('checkUpdates').checked;
+  const exts = {};
+  document.querySelectorAll('[data-ext]').forEach(el=>exts[el.getAttribute('data-ext')] = el.checked);
+  window.chrome.webview.postMessage({type:'saveSettings', homeUrl, checkUpdates, extensions: exts});
+  document.getElementById('saved').textContent = 'Kaydedildi.';
+  setTimeout(()=>document.getElementById('saved').textContent='', 1500);
+}
+</script>
+""";
+    }
+
+    private string BuildDownloadsHtml()
+    {
+        var items = GetDownloadPaths().Take(100).ToList();
+        var rows = new System.Text.StringBuilder();
+        foreach (var item in items)
+        {
+            var enc = System.Net.WebUtility.HtmlEncode(item);
+            rows.Append($"<li>{enc}</li>");
+        }
+        if (rows.Length == 0) rows.Append("<li class='muted'>Henüz indirme yok. Bir dosya indirdiğinizde burada görünecek.</li>");
+        var folder = System.Net.WebUtility.HtmlEncode(GetDownloadsFolder());
+        return $$"""
+<p class="sub">İndirdiğiniz dosyalar burada listelenir.</p>
+<div class="card">
+  <h2>Dosyalar</h2>
+  <ul class="list">{{rows}}</ul>
+  <div style="margin-top:14px">
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'openDownloadsFolder'})">Klasörü aç</button>
+    <button class="btn" onclick="location.reload()">Yenile</button>
+  </div>
+  <p class="muted" style="margin-top:10px">Klasör: {{folder}}</p>
+</div>
+""";
+    }
+
+    private string BuildProfileHtml()
+    {
+        var profile = System.Net.WebUtility.HtmlEncode(WebViewEnvironment.UserDataFolder);
+        var downloads = System.Net.WebUtility.HtmlEncode(GetDownloadsFolder());
+        return $$"""
+<p class="sub">Tarayıcı profiliniz ve verileriniz.</p>
+<div class="card">
+  <h2>Yerel profil</h2>
+  <div class="row"><div><div>Profil klasörü</div><div class="muted">{{profile}}</div></div></div>
+  <div class="row"><div><div>İndirilenler klasörü</div><div class="muted">{{downloads}}</div></div></div>
+  <div style="margin-top:14px">
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'openProfileFolder'})">Profil klasörünü aç</button>
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'openDownloadsFolder'})">İndirilenler klasörünü aç</button>
+  </div>
+</div>
+<div class="card">
+  <h2>Hesap</h2>
+  <p class="muted">Google hesabınıza giriş yaptıysanız sitelerde oturumunuz bu profilde saklanır.</p>
+  <button class="btn" onclick="window.chrome.webview.postMessage({type:'openUrl', url:'https://myaccount.google.com/'})">Google hesabını yönet</button>
+</div>
+""";
+    }
+
+    private string BuildAboutHtml()
+    {
+        var ver = System.Net.WebUtility.HtmlEncode(UpdateService.CurrentVersion.ToString(3));
+        return $$"""
+<p class="sub">Hızlı, sade ve modern masaüstü tarayıcı.</p>
+<div class="card">
+  <h2>Zenit</h2>
+  <p><span class="pill">Sürüm v{{ver}}</span></p>
+  <p class="muted">Chromium (WebView2) tabanlı. Sekmeler, yerleşik eklentiler, indirmeler ve modern arayüz.</p>
+  <p><a href="#" onclick="window.chrome.webview.postMessage({type:'openUrl', url:'https://github.com/Lionapp1/Zenit'}); return false;">github.com/Lionapp1/Zenit</a></p>
+</div>
+""";
+    }
+
+    private string BuildNewTabHtml()
+    {
+        return """
+<p class="sub">Hızlı ve sade gezinme.</p>
+<div class="card">
+  <h2>Başlangıç</h2>
+  <p class="muted">Adres çubuğuna bir URL yazın veya arama yapın.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'openUrl', url:'https://www.google.com'})">Google</button>
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'openUrl', url:'https://www.youtube.com'})">YouTube</button>
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'openUrl', url:'https://www.instagram.com'})">Instagram</button>
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'openUrl', url:'https://x.com'})">X</button>
+  </div>
+</div>
+""";
     }
 
     /// <summary>Adres çubuğunu ve gezinme butonlarını aktif sekmeye göre eşitler.</summary>
@@ -734,6 +996,11 @@ public sealed partial class MainPage : Page
         if (string.IsNullOrEmpty(url))
         {
             return string.Empty;
+        }
+
+        if (IsInternalUrl(url))
+        {
+            return url;
         }
 
         var text = url;
@@ -900,11 +1167,11 @@ public sealed partial class MainPage : Page
         return name.Trim();
     }
 
-    private void MenuSettings_Click(object sender, RoutedEventArgs e) => _ = ShowSettingsDialogAsync();
+    private void MenuSettings_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://settings");
 
-    private void MenuDownloads_Click(object sender, RoutedEventArgs e) => _ = ShowDownloadsDialogAsync();
+    private void MenuDownloads_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://downloads");
 
-    private void MenuProfile_Click(object sender, RoutedEventArgs e) => _ = ShowProfileDialogAsync();
+    private void MenuProfile_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://profile");
 
     /// <summary>İndirilenler: kaydedilen + Downloads klasöründeki dosyaları listeler ve klasörü açma seçeneği sunar.</summary>
     private async Task ShowDownloadsDialogAsync()
@@ -1237,54 +1504,7 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private async void MenuAbout_Click(object sender, RoutedEventArgs e)
-    {
-        var logo = new FontIcon
-        {
-            Glyph = "\uE734",
-            FontSize = 30,
-            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitAccentBrush"],
-        };
-
-        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        header.Children.Add(logo);
-        header.Children.Add(new TextBlock
-        {
-            Text = "Zenit",
-            Style = TitleStyle,
-            VerticalAlignment = VerticalAlignment.Center,
-        });
-
-        var panel = new StackPanel { Spacing = 6, MinWidth = 320 };
-        panel.Children.Add(header);
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"Sürüm v{UpdateService.CurrentVersion.ToString(3)}",
-            Style = CaptionStyle,
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Chromium (WebView2) tabanlı, hızlı ve sade masaüstü tarayıcı.",
-            Style = SubtitleStyle,
-            Margin = new Thickness(0, 8, 0, 4),
-        });
-        panel.Children.Add(new HyperlinkButton
-        {
-            Content = "github.com/Lionapp1/Zenit",
-            NavigateUri = new Uri("https://github.com/Lionapp1/Zenit"),
-            Padding = new Thickness(0),
-        });
-
-        var dialog = new ContentDialog
-        {
-            Title = "Hakkında",
-            Content = panel,
-            CloseButtonText = "Kapat",
-            XamlRoot = XamlRoot,
-        };
-
-        await dialog.ShowAsync();
-    }
+    private void MenuAbout_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://about");
 
     // ----- Güncelleme -----
 
