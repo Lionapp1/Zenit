@@ -919,7 +919,8 @@ public sealed partial class MainPage : Page
     private void NewTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        OpenNewTab();
+        AddTab(AppSettings.Current.HomeUrl);
+        AddressBar.Focus(FocusState.Programmatic);
     }
 
     private void CloseTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
