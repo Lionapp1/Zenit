@@ -195,7 +195,6 @@ public sealed partial class MainPage : Page
         {
             var text = string.IsNullOrWhiteSpace(title) ? "Yeni sekme" : title;
             header.Text = text;
-            ToolTipService.SetToolTip(header, text);
         }
 
         if (Tabs.SelectedItem is TabViewItem selectedTab && selectedTab == item)
@@ -580,7 +579,6 @@ public sealed partial class MainPage : Page
         AddressBar.TextAlignment = TextAlignment.Left;
         AddressBar.HorizontalContentAlignment = HorizontalAlignment.Left;
         AddressBar.Text = GetCurrentUrl();
-        ToolTipService.SetToolTip(AddressBar, GetCurrentUrl());
         AddressBar.SelectAll();
     }
 
@@ -605,7 +603,6 @@ public sealed partial class MainPage : Page
         {
             OpenInternalSheet(text);
             AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
-            ToolTipService.SetToolTip(AddressBar, GetCurrentUrl());
             return;
         }
 
@@ -711,6 +708,7 @@ public sealed partial class MainPage : Page
         SizeInternalSheet();
         InternalFrame.Navigate(PageTypeFor(name));
         InternalOverlay.Visibility = Visibility.Visible;
+        WebViewHost.IsHitTestVisible = false;
         InternalCloseButton.Focus(FocusState.Programmatic);
     }
 
@@ -723,6 +721,7 @@ public sealed partial class MainPage : Page
         }
 
         InternalOverlay.Visibility = Visibility.Collapsed;
+        WebViewHost.IsHitTestVisible = true;
     }
 
     private static Type PageTypeFor(string name) => name switch
@@ -778,7 +777,6 @@ public sealed partial class MainPage : Page
             AddressBar.Text = FormatUrlForDisplay(fullUrl);
             AddressBar.TextAlignment = TextAlignment.Center;
             AddressBar.HorizontalContentAlignment = HorizontalAlignment.Center;
-            ToolTipService.SetToolTip(AddressBar, fullUrl);
         }
 
         BtnGeri.IsEnabled = view?.CanGoBack == true;
