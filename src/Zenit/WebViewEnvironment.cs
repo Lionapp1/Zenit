@@ -15,13 +15,15 @@ internal static class WebViewEnvironment
 
     public static Task<CoreWebView2Environment> GetAsync() => _environmentTask ??= CreateAsync();
 
+    /// <summary>WebView2 kullanıcı veri klasörü (tarayıcı profili).</summary>
+    public static string UserDataFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Zenit",
+        "WebView2");
+
     private static async Task<CoreWebView2Environment> CreateAsync()
     {
-        var userDataFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Zenit",
-            "WebView2");
-
+        var userDataFolder = UserDataFolder;
         Directory.CreateDirectory(userDataFolder);
         return await CoreWebView2Environment.CreateWithOptionsAsync(null, userDataFolder, null);
     }

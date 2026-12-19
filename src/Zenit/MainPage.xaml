@@ -44,6 +44,8 @@
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
       <Button x:Name="BtnGeri" Grid.Column="0"
@@ -108,6 +110,17 @@
             </MenuFlyoutItem>
           </MenuFlyout>
         </Button.Flyout>
+      </Button>
+
+      <Button x:Name="BtnIndirilenler" Grid.Column="6"
+              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
+              Click="BtnIndirilenler_Click" ToolTipService.ToolTip="İndirilenler">
+        <SymbolIcon Symbol="Download" />
+      </Button>
+      <Button x:Name="BtnProfil" Grid.Column="7"
+              Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
+              Click="BtnProfil_Click" ToolTipService.ToolTip="Profil">
+        <SymbolIcon Symbol="Folder" />
       </Button>
     </Grid>
     </Border>

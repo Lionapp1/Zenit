@@ -478,6 +478,41 @@ public sealed partial class MainPage : Page
 
     private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => GoHome();
 
+    private void BtnIndirilenler_Click(object sender, RoutedEventArgs e)
+    {
+        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        OpenFolderInExplorer(downloads);
+    }
+
+    private void BtnProfil_Click(object sender, RoutedEventArgs e)
+    {
+        OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
+    }
+
+    private static void OpenFolderInExplorer(string folderPath)
+    {
+        if (!Directory.Exists(folderPath))
+        {
+            return;
+        }
+
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "explorer.exe",
+            Arguments = "\"" + folderPath + "\"",
+            UseShellExecute = true,
+        };
+
+        try
+        {
+            Process.Start(startInfo);
+        }
+        catch
+        {
+            // Explorer açılamadı
+        }
+    }
+
     private void GoHome()
     {
         if (ActiveView is { } view && Uri.TryCreate(AppSettings.Current.HomeUrl, UriKind.Absolute, out var uri))
@@ -498,6 +533,7 @@ public sealed partial class MainPage : Page
     {
         // Her zaman sade URL görünsün; yazınca tümü değişir
         AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
+        ToolTipService.SetToolTip(AddressBar, GetCurrentUrl());
         AddressBar.SelectAll();
     }
 
@@ -571,7 +607,9 @@ public sealed partial class MainPage : Page
 
         if (AddressBar.FocusState == FocusState.Unfocused)
         {
-            AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
+            var fullUrl = GetCurrentUrl();
+            AddressBar.Text = FormatUrlForDisplay(fullUrl);
+            ToolTipService.SetToolTip(AddressBar, fullUrl);
         }
 
         BtnGeri.IsEnabled = view?.CanGoBack == true;
