@@ -11,12 +11,7 @@
     </Grid.RowDefinitions>
 
     <ScrollViewer>
-      <StackPanel MaxWidth="780" HorizontalAlignment="Center" Margin="28,24,28,24" Spacing="20">
-
-        <StackPanel Spacing="4">
-          <TextBlock Text="Ayarlar" FontSize="30" FontWeight="SemiBold" />
-          <TextBlock Text="Zenit'i kendinize göre ayarlayın." Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-        </StackPanel>
+      <StackPanel Margin="20,16,20,20" Spacing="20">
 
         <!-- GENEL -->
         <StackPanel Spacing="8">
@@ -136,7 +131,7 @@
 
     <!-- Kaydet çubuğu -->
     <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,1,0,0" Padding="0,8">
-      <Grid MaxWidth="780" Margin="28,0">
+      <Grid Margin="20,0">
         <StackPanel Orientation="Horizontal" Spacing="12">
           <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
           <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />

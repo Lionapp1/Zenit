@@ -5,25 +5,19 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="780" Margin="28,24,28,24" Spacing="20">
-      <StackPanel Spacing="4">
-        <TextBlock Text="Eklentiler" FontSize="30" FontWeight="SemiBold" />
-        <TextBlock Text="Tarayıcınızı yerleşik eklentilerle güçlendirin."
-                   Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-      </StackPanel>
+    <StackPanel Margin="20,16,20,20" Spacing="12">
+
+      <StackPanel x:Name="ExtensionsPanel" Spacing="10" />
 
       <Border Style="{StaticResource ZenitCardStyle}">
-        <StackPanel>
-          <StackPanel x:Name="ExtensionsPanel" />
-          <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
-          <StackPanel Padding="16" Orientation="Horizontal" Spacing="12">
-            <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
-            <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-          </StackPanel>
+        <StackPanel Padding="16" Orientation="Horizontal" Spacing="10">
+          <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
+          <Button Content="Eklenti klasörünü aç" Click="OpenFolder_Click" />
+          <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
         </StackPanel>
       </Border>
 
-      <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." Style="{StaticResource ZenitCaptionStyle}" Margin="6,0,0,0" />
+      <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." Style="{StaticResource ZenitCaptionStyle}" Margin="4,0,0,0" />
     </StackPanel>
   </ScrollViewer>
 </Page>

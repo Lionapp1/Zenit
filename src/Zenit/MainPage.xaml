@@ -147,25 +147,44 @@
         <KeyboardAccelerator Key="Escape" Invoked="InternalCloseAccelerator_Invoked" />
       </Grid.KeyboardAccelerators>
 
-      <Border Background="#4D000000" Tapped="InternalBackdrop_Tapped" />
+      <Border Background="#59000000" Tapped="InternalBackdrop_Tapped" />
 
       <Border x:Name="InternalSheet"
               HorizontalAlignment="Center" VerticalAlignment="Center"
               Background="#F6F7F9"
               BorderBrush="#E3E5E8" BorderThickness="1"
-              CornerRadius="16">
+              CornerRadius="18">
         <Grid>
-          <Frame x:Name="InternalFrame" />
-          <Button x:Name="InternalCloseButton"
-                  Width="32" Height="32" Padding="0"
-                  HorizontalAlignment="Right" VerticalAlignment="Top"
-                  Margin="0,14,14,0"
-                  Background="Transparent" BorderThickness="0" CornerRadius="16"
-                  UseSystemFocusVisuals="False"
-                  ToolTipService.ToolTip="Kapat"
-                  Click="InternalClose_Click">
-            <FontIcon Glyph="&#xE711;" FontSize="12" />
-          </Button>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+
+          <!-- Modal başlığı -->
+          <Grid Grid.Row="0" Padding="20,14,14,12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock x:Name="InternalTitleText" FontSize="20" FontWeight="SemiBold" />
+              <TextBlock x:Name="InternalSubtitleText" FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+            </StackPanel>
+            <Button x:Name="InternalCloseButton" Grid.Column="1"
+                    Width="32" Height="32" Padding="0"
+                    VerticalAlignment="Top"
+                    Background="Transparent" BorderThickness="0" CornerRadius="16"
+                    UseSystemFocusVisuals="False"
+                    ToolTipService.ToolTip="Kapat"
+                    Click="InternalClose_Click">
+              <FontIcon Glyph="&#xE711;" FontSize="12" />
+            </Button>
+          </Grid>
+
+          <Border Grid.Row="1" Height="1" Background="{StaticResource ZenitDividerBrush}" />
+
+          <Frame x:Name="InternalFrame" Grid.Row="2" />
         </Grid>
       </Border>
     </Grid>

@@ -604,6 +604,8 @@ public sealed partial class MainPage : Page
         if (IsInternalUrl(text))
         {
             OpenInternalSheet(text);
+            AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
+            ToolTipService.SetToolTip(AddressBar, GetCurrentUrl());
             return;
         }
 
@@ -696,14 +698,20 @@ public sealed partial class MainPage : Page
             name = "newtab";
         }
 
+        (InternalTitleText.Text, InternalSubtitleText.Text) = name switch
+        {
+            "settings" or "ayarlar" => ("Ayarlar", "Zenit'i kendinize göre ayarlayın"),
+            "downloads" or "indirilenler" => ("İndirilenler", "İndirdiğiniz dosyalar ve devam eden indirmeler"),
+            "profile" or "profil" => ("Profil", "Tarayıcı profiliniz ve yerel verileriniz"),
+            "extensions" or "uzantilar" or "eklentiler" => ("Eklentiler", "Yerleşik eklentileri yönetin"),
+            "about" or "hakkinda" => ("Hakkında", "Sürüm ve proje bilgisi"),
+            _ => ("Yeni Sekme", "Hızlı ve sade gezinme"),
+        };
+
         SizeInternalSheet();
         InternalFrame.Navigate(PageTypeFor(name));
         InternalOverlay.Visibility = Visibility.Visible;
         InternalCloseButton.Focus(FocusState.Programmatic);
-
-        var display = "zenit://" + name;
-        AddressBar.Text = display;
-        ToolTipService.SetToolTip(AddressBar, display);
     }
 
     /// <summary>Açık sheet'i kapatır ve adres çubuğunu aktif sekmeye geri döndürür.</summary>
@@ -715,15 +723,6 @@ public sealed partial class MainPage : Page
         }
 
         InternalOverlay.Visibility = Visibility.Collapsed;
-
-        if (AddressBar.FocusState == FocusState.Unfocused && InternalOverlay.Visibility != Visibility.Visible)
-        {
-            var fullUrl = GetCurrentUrl();
-            AddressBar.Text = FormatUrlForDisplay(fullUrl);
-            AddressBar.TextAlignment = TextAlignment.Center;
-            AddressBar.HorizontalContentAlignment = HorizontalAlignment.Center;
-            ToolTipService.SetToolTip(AddressBar, fullUrl);
-        }
     }
 
     private static Type PageTypeFor(string name) => name switch
@@ -773,7 +772,7 @@ public sealed partial class MainPage : Page
     {
         var view = ActiveView;
 
-        if (AddressBar.FocusState == FocusState.Unfocused && InternalOverlay.Visibility != Visibility.Visible)
+        if (AddressBar.FocusState == FocusState.Unfocused)
         {
             var fullUrl = GetCurrentUrl();
             AddressBar.Text = FormatUrlForDisplay(fullUrl);

@@ -13,7 +13,7 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Hata bildirimleri**: Geçersiz URL / DNS hatası gibi durumda "Sayfa Yüklensemedi" mesajı gösterilir; WebView2 başlatılamasa bilgi verilir.
 - **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü (profil) gösterilir, "Klasörü aç" ile klasör açılır.
 - **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala/yeni sekmeye aç; resim/video/seste aç / yeni sekmede aç / **indir** / adresi kopyala; seçili metinde kopyala/ara; metin girişinde yapıştır. Sağ tıkı engelleyen sitelerde de (medya algılama dahil) çalışır.
-- **Menü (üç çizgi)**: Ayarlar (ana sayfa adresi, açılışta güncelleme denetimi), Güncellemeleri Denetle, Hakkında ve **Uygulama Olarak Yükle**.
+- **Menü (üç nokta)**: Ayarlar, Eklentiler, İndirilenler, Profil, Hakkında dahili sayfaları **modal pencere** olarak açılır; ayrıca Güncellemeleri Denetle ve **Uygulama Olarak Yükle**.
 - **Uygulama olarak yükle**: Bir siteyi masaüstü / Başlat menüsü kısayolu olarak kurar; kısayoldan açınca site araç çubuksuz pencerede açılır (Chrome'un "uygulama olarak yükle" davranışı gibi).
 - **Açık (light) tema**: Uygulama arayüzü ve web içeriği her yerde light tema ile uyumlu; üst bar macOS tarzı buzlu cam (akrilik).
 - **Eklenti sistemi**: Userscript tabanlı eklentiler (`Extensions\<ad>\manifest.json` + betik). Kurulu gelen **YouTube Reklam Engelleyici**; Ayarlar'dan açılıp kapatılabilir. Kullanıcı eklentileri `%LOCALAPPDATA%\Zenit\Extensions` klasörüne eklenir.

@@ -5,54 +5,73 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="780" Margin="28,24,28,24" Spacing="20">
-      <StackPanel Spacing="4">
-        <TextBlock Text="Profil" FontSize="30" FontWeight="SemiBold" />
-        <TextBlock Text="Tarayıcı profiliniz ve yerel verileriniz."
-                   Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-      </StackPanel>
+    <StackPanel Margin="20,16,20,20" Spacing="12">
 
-      <StackPanel Spacing="8">
-        <TextBlock Text="YEREL PROFİL" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
-        <Border Style="{StaticResource ZenitCardStyle}">
-          <StackPanel>
-            <Grid Padding="16">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Profil klasörü" FontWeight="SemiBold" />
-                <TextBlock x:Name="ProfilePathText" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-              </StackPanel>
-            </Grid>
-            <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
-            <Grid Padding="16">
-              <StackPanel Spacing="4">
-                <TextBlock Text="İndirilenler klasörü" FontWeight="SemiBold" />
-                <TextBlock x:Name="DownloadsPathText" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-              </StackPanel>
-            </Grid>
-            <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
-            <StackPanel Padding="16" Orientation="Horizontal" Spacing="8">
-              <Button Content="Profil klasörünü aç" Click="OpenProfile_Click" />
-              <Button Content="İndirilenler klasörünü aç" Click="OpenDownloads_Click" />
+      <!-- Profil başlığı -->
+      <Border Style="{StaticResource ZenitCardStyle}">
+        <StackPanel Padding="20" Spacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="14">
+            <Border Width="56" Height="56" CornerRadius="28" Background="#EEF4FF">
+              <FontIcon Glyph="&#xE77B;" FontSize="24" Foreground="{StaticResource ZenitAccentBrush}" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Yerel Profil" FontSize="18" FontWeight="SemiBold" />
+              <TextBlock Text="Oturumlar, çerezler ve geçmiş bu cihazda saklanır."
+                         Foreground="{StaticResource ZenitSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
             </StackPanel>
           </StackPanel>
-        </Border>
-      </StackPanel>
+        </StackPanel>
+      </Border>
 
-      <StackPanel Spacing="8">
-        <TextBlock Text="HESAP" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
-        <Border Style="{StaticResource ZenitCardStyle}">
-          <StackPanel>
-            <Grid Padding="16">
-              <TextBlock Text="Google hesabınıza giriş yaptıysanız sitelerde oturumunuz bu profilde saklanır."
-                         Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-            </Grid>
-            <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
-            <StackPanel Padding="16">
-              <Button Content="Google hesabını yönet" Click="OpenGoogle_Click" HorizontalAlignment="Left" />
+      <!-- Klasörler -->
+      <Border Style="{StaticResource ZenitCardStyle}">
+        <StackPanel>
+          <Grid Padding="16" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon Glyph="&#xE8B7;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Text="Profil klasörü" FontWeight="SemiBold" />
+              <TextBlock x:Name="ProfilePathText" FontSize="12" TextTrimming="CharacterEllipsis"
+                         Foreground="{StaticResource ZenitSecondaryTextBrush}" />
             </StackPanel>
+            <Button Grid.Column="2" Content="Aç" Click="OpenProfile_Click" VerticalAlignment="Center" />
+          </Grid>
+
+          <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+          <Grid Padding="16" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon Glyph="&#xE896;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Text="İndirilenler klasörü" FontWeight="SemiBold" />
+              <TextBlock x:Name="DownloadsPathText" FontSize="12" TextTrimming="CharacterEllipsis"
+                         Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+            </StackPanel>
+            <Button Grid.Column="2" Content="Aç" Click="OpenDownloads_Click" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Hesap -->
+      <Border Style="{StaticResource ZenitCardStyle}">
+        <StackPanel Padding="16" Spacing="10">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <FontIcon Glyph="&#xE8D4;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="Google Hesabı" FontWeight="SemiBold" VerticalAlignment="Center" />
           </StackPanel>
-        </Border>
-      </StackPanel>
+          <TextBlock Text="Google hesabınıza giriş yaptıysanız sitelerde oturumunuz bu profilde saklanır."
+                     Foreground="{StaticResource ZenitSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+          <Button Content="Google hesabını yönet" Click="OpenGoogle_Click" HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </Page>

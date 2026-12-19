@@ -5,13 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="780" Margin="28,36,28,28" Spacing="20">
-      <StackPanel Spacing="6">
-        <TextBlock Text="Zenit" FontSize="38" FontWeight="SemiBold" />
-        <TextBlock Text="Hızlı, sade ve modern gezinme." FontSize="14"
-                   Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-      </StackPanel>
-
+    <StackPanel Margin="20,16,20,20" Spacing="12">
       <Border Style="{StaticResource ZenitCardStyle}">
         <StackPanel Padding="18" Spacing="12">
           <TextBlock Text="HIZLI ERİŞİM" Style="{StaticResource ZenitSectionHeaderStyle}" />
