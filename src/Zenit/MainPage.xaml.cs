@@ -61,6 +61,9 @@ public sealed partial class MainPage : Page
         {
             Text = "Yeni sekme",
             TextTrimming = TextTrimming.CharacterEllipsis,
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            MaxWidth = 150,
         };
 
         var item = new TabViewItem
@@ -597,8 +600,10 @@ public sealed partial class MainPage : Page
 
     private void AddressBar_GotFocus(object sender, RoutedEventArgs e)
     {
-        // Her zaman sade URL görünsün; yazınca tümü değişir
-        AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
+        // Düzenlerken sola hizala, tam URL'yi göster ve seç
+        AddressBar.TextAlignment = TextAlignment.Left;
+        AddressBar.HorizontalContentAlignment = HorizontalAlignment.Left;
+        AddressBar.Text = GetCurrentUrl();
         ToolTipService.SetToolTip(AddressBar, GetCurrentUrl());
         AddressBar.SelectAll();
     }
@@ -675,6 +680,8 @@ public sealed partial class MainPage : Page
         {
             var fullUrl = GetCurrentUrl();
             AddressBar.Text = FormatUrlForDisplay(fullUrl);
+            AddressBar.TextAlignment = TextAlignment.Center;
+            AddressBar.HorizontalContentAlignment = HorizontalAlignment.Center;
             ToolTipService.SetToolTip(AddressBar, fullUrl);
         }
 
@@ -721,6 +728,7 @@ public sealed partial class MainPage : Page
         var url = GetCurrentUrl();
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
         {
+            await ShowMessageAsync("Uygulama Olarak Yükle", "Bu sayfa yüklenemiyor veya geçerli bir adres değil.");
             return;
         }
 
@@ -730,17 +738,28 @@ public sealed partial class MainPage : Page
             defaultName = uri.Host;
         }
 
-        var nameBox = new TextBox { Header = "Uygulama adı", Text = defaultName };
-        var desktopToggle = new ToggleSwitch { Header = "Masaüstüne kısayol ekle", IsOn = true };
-        var startToggle = new ToggleSwitch { Header = "Başlat menüsüne ekle", IsOn = true };
+        var nameBox = new TextBox { Header = "Uygulama adı", Text = defaultName, PlaceholderText = "Örn. Instagram" };
+        var desktopToggle = new ToggleSwitch { Header = "Masaüstüne kısayol ekle", IsOn = true, OnContent = "Açık", OffContent = "Kapalı" };
+        var startToggle = new ToggleSwitch { Header = "Başlat menüsüne ekle", IsOn = true, OnContent = "Açık", OffContent = "Kapalı" };
 
-        var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
+        var panel = new StackPanel { Spacing = 8, MinWidth = 380 };
         panel.Children.Add(new TextBlock
         {
-            Text = "Bu site, kendi penceresinde açılan bir uygulama gibi yüklenir.",
-            Style = CaptionStyle,
-            Margin = new Thickness(0, 0, 0, 8),
+            Text = "Bu siteyi ayrı bir uygulama gibi kullanın",
+            FontSize = 20,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap,
         });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Zenit, siteyi araç çubuksuz kendi penceresinde açar. Sosyal medya ve sık kullandığınız siteler için idealdir.",
+            Style = CaptionStyle,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 4),
+        });
+        panel.Children.Add(new TextBlock { Text = "Site", Style = SectionStyle });
+        panel.Children.Add(new TextBlock { Text = uri.Host, FontSize = 14, Opacity = 0.9 });
+        panel.Children.Add(new TextBlock { Text = FormatUrlForDisplay(uri.ToString()), Style = CaptionStyle, TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(nameBox);
         panel.Children.Add(desktopToggle);
         panel.Children.Add(startToggle);
@@ -748,14 +767,24 @@ public sealed partial class MainPage : Page
         var dialog = new ContentDialog
         {
             Title = "Uygulama olarak yükle",
-            Content = panel,
+            Content = new ScrollViewer { Content = panel, MaxHeight = 440 },
             PrimaryButtonText = "Yükle",
-            CloseButtonText = "İptal",
+            CloseButtonText = "Vazgeç",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
 
-        await dialog.ShowAsync();
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        if (!desktopToggle.IsOn && !startToggle.IsOn)
+        {
+            await ShowMessageAsync("Uygulama Olarak Yükle", "En az bir konum seçin (Masaüstü veya Başlat menüsü).");
+            return;
+        }
 
         var name = SanitizeFileName(nameBox.Text.Trim());
         if (name.Length == 0)
@@ -795,9 +824,8 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        await ShowMessageAsync("Uygulama Yüklendi",
-            $"\"{name}\" yüklendi: {string.Join(", ", created)}\n\n" +
-            "Kısayoldan açınca site araç çubuksuz pencerede açılır.");
+        await ShowMessageAsync("Uygulama yüklendi",
+            $"\"{name}\" hazır.\n\nKonum: {string.Join(", ", created)}\n\nKısayoldan açıldığında site kendi penceresinde, araç çubuksuz açılır.");
     }
 
     /// <summary>Windows kısayolu (.lnk) oluşturur (PowerShell + WScript.Shell).</summary>

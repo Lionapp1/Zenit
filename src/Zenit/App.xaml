@@ -17,7 +17,9 @@
             <SolidColorBrush x:Key="ZenitDividerBrush" Color="#E8EAED" />
 
             <!-- macOS tarzı buzlu cam üst bar -->
-            <AcrylicBrush x:Key="ZenitGlassBrush" TintColor="White" TintOpacity="0.45" FallbackColor="#F3F4F6" />
+            <AcrylicBrush x:Key="ZenitGlassBrush" TintColor="#F7F8FA" TintOpacity="0.55" FallbackColor="#F2F3F5" />
+            <SolidColorBrush x:Key="ZenitSurfaceBrush" Color="#F7F8FA" />
+            <SolidColorBrush x:Key="ZenitAddressBarBrush" Color="#FFFFFF" />
 
             <Style x:Key="ZenitSectionHeaderStyle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="12" />

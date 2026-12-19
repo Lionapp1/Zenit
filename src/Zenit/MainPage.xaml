@@ -16,15 +16,19 @@
     </Grid.RowDefinitions>
 
     <!-- Sekme çubuğu -->
-    <TabView x:Name="Tabs" Grid.Row="0" Margin="4,2,0,0"
+    <TabView x:Name="Tabs" Grid.Row="0" Margin="0,0,0,0" Padding="6,4,0,0"
              Background="{StaticResource ZenitGlassBrush}"
              IsAddTabButtonVisible="True"
-             TabWidthMode="Compact"
+             TabWidthMode="SizeToContent"
              CanReorderTabs="True"
              CanDragTabs="True"
              AddTabButtonClick="Tabs_AddTabButtonClick"
              TabCloseRequested="Tabs_TabCloseRequested"
              SelectionChanged="Tabs_SelectionChanged">
+      <TabView.Resources>
+        <x:Double x:Key="TabViewItemMaxWidth">180</x:Double>
+        <x:Double x:Key="TabViewItemMinWidth">72</x:Double>
+      </TabView.Resources>
       <TabView.KeyboardAccelerators>
         <KeyboardAccelerator Key="T" Modifiers="Control" Invoked="NewTabAccelerator_Invoked" />
         <KeyboardAccelerator Key="W" Modifiers="Control" Invoked="CloseTabAccelerator_Invoked" />
@@ -67,11 +71,17 @@
         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE80F;" FontSize="16" />
       </Button>
 
-      <TextBox x:Name="AddressBar" Grid.Column="4" Height="32" Margin="6,0"
-               MaxWidth="720" VerticalAlignment="Center" VerticalContentAlignment="Center"
-               CornerRadius="16" FontSize="13" Padding="14,0"
-               PlaceholderText="Ara veya URL yaz..." KeyDown="AddressBar_KeyDown"
-               GotFocus="AddressBar_GotFocus" LostFocus="AddressBar_LostFocus" />
+      <Grid Grid.Column="4" Margin="12,0" HorizontalAlignment="Stretch">
+        <TextBox x:Name="AddressBar" Height="34" MaxWidth="760" MinWidth="260"
+                 HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                 VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                 TextAlignment="Center"
+                 CornerRadius="17" FontSize="13" Padding="16,0"
+                 BorderThickness="1" BorderBrush="#DADCE0"
+                 Background="{StaticResource ZenitAddressBarBrush}"
+                 PlaceholderText="Ara veya URL yaz..." KeyDown="AddressBar_KeyDown"
+                 GotFocus="AddressBar_GotFocus" LostFocus="AddressBar_LostFocus" />
+      </Grid>
 
       <Button x:Name="BtnMenu" Grid.Column="5"
               Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
