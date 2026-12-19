@@ -20,6 +20,19 @@
             <AcrylicBrush x:Key="ZenitGlassBrush" TintColor="#F7F8FA" TintOpacity="0.55" FallbackColor="#F2F3F5" />
             <SolidColorBrush x:Key="ZenitSurfaceBrush" Color="#F7F8FA" />
             <SolidColorBrush x:Key="ZenitAddressBarBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ZenitRowDividerBrush" Color="#F0F1F3" />
+
+            <Style x:Key="ZenitCardStyle" TargetType="Border">
+                <Setter Property="Background" Value="White" />
+                <Setter Property="BorderBrush" Value="{StaticResource ZenitDividerBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="16" />
+            </Style>
+
+            <Style x:Key="ZenitKbdStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="Consolas" />
+                <Setter Property="FontSize" Value="11" />
+            </Style>
 
             <Style x:Key="ZenitSectionHeaderStyle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="12" />

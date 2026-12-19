@@ -5,139 +5,143 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <Grid>
-    <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="236" />
-      <ColumnDefinition Width="*" />
-    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
 
-    <!-- Sol gezinme -->
-    <Border Grid.Column="0" Background="#FFFFFF" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,0,1,0">
-      <StackPanel Padding="12,20,12,12" Spacing="2">
-        <TextBlock Text="Ayarlar" FontSize="22" FontWeight="SemiBold" Margin="10,0,0,12" />
-        <ListView x:Name="SectionsList" SelectionChanged="SectionsList_SelectionChanged" SelectionMode="Single">
-          <ListViewItem Tag="home" MinHeight="40" Padding="10,8">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <FontIcon Glyph="&#xE80F;" FontSize="16" />
-              <TextBlock Text="Başlangıç" />
-            </StackPanel>
-          </ListViewItem>
-          <ListViewItem Tag="updates" MinHeight="40" Padding="10,8">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <FontIcon Glyph="&#xE895;" FontSize="16" />
-              <TextBlock Text="Güncellemeler" />
-            </StackPanel>
-          </ListViewItem>
-          <ListViewItem Tag="extensions" MinHeight="40" Padding="10,8">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <FontIcon Glyph="&#xEA86;" FontSize="16" />
-              <TextBlock Text="Eklentiler" />
-            </StackPanel>
-          </ListViewItem>
-          <ListViewItem Tag="shortcuts" MinHeight="40" Padding="10,8">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <FontIcon Glyph="&#xE92E;" FontSize="16" />
-              <TextBlock Text="Kısayollar" />
-            </StackPanel>
-          </ListViewItem>
-          <ListViewItem Tag="about" MinHeight="40" Padding="10,8">
-            <StackPanel Orientation="Horizontal" Spacing="12">
-              <FontIcon Glyph="&#xE946;" FontSize="16" />
-              <TextBlock Text="Hakkında" />
-            </StackPanel>
-          </ListViewItem>
-        </ListView>
-      </StackPanel>
-    </Border>
+    <ScrollViewer>
+      <StackPanel MaxWidth="780" HorizontalAlignment="Center" Margin="28,24,28,24" Spacing="20">
 
-    <!-- Sağ içerik -->
-    <Grid Grid.Column="1">
-      <Grid.RowDefinitions>
-        <RowDefinition Height="Auto" />
-        <RowDefinition Height="*" />
-        <RowDefinition Height="Auto" />
-      </Grid.RowDefinitions>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Ayarlar" FontSize="30" FontWeight="SemiBold" />
+          <TextBlock Text="Zenit'i kendinize göre ayarlayın." Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+        </StackPanel>
 
-      <StackPanel Grid.Row="0" Margin="28,24,28,6" Spacing="2">
-        <TextBlock x:Name="SectionTitle" FontSize="26" FontWeight="SemiBold" />
-        <TextBlock x:Name="SectionSubtitle" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-      </StackPanel>
+        <!-- GENEL -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="GENEL" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
+          <Border Style="{StaticResource ZenitCardStyle}">
+            <StackPanel>
+              <Grid Padding="16">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Ana sayfa adresi" FontWeight="SemiBold" />
+                  <TextBlock Text="Yeni sekme ve ana sayfa düğmesi bu adresi kullanır." Style="{StaticResource ZenitCaptionStyle}" />
+                  <TextBox x:Name="HomeUrlBox" PlaceholderText="https://www.google.com" Margin="0,4,0,0" />
+                </StackPanel>
+              </Grid>
 
-      <ScrollViewer Grid.Row="1" Padding="28,8,28,12">
-        <StackPanel Spacing="12">
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 
-          <!-- Başlangıç -->
-          <Border x:Name="HomeSection" Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-            <StackPanel Spacing="10">
-              <TextBlock Text="Ana sayfa adresi" FontWeight="SemiBold" />
-              <TextBox x:Name="HomeUrlBox" PlaceholderText="https://www.google.com" />
-              <TextBlock Text="Yeni sekme ve ana sayfa düğmesi bu adresi kullanır."
-                         FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+              <Grid Padding="16" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Başlangıçta güncellemeleri denetle" FontWeight="SemiBold" />
+                  <TextBlock Text="Yeni sürüm çıktığında bildirim gösterilir." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="UpdatesToggle" Grid.Column="1" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+              </Grid>
             </StackPanel>
           </Border>
+        </StackPanel>
 
-          <!-- Güncellemeler -->
-          <Border x:Name="UpdatesSection" Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18" Visibility="Collapsed">
-            <StackPanel Spacing="10">
-              <ToggleSwitch x:Name="UpdatesToggle" Header="Başlangıçta güncellemeleri denetle" OnContent="Açık" OffContent="Kapalı" />
-              <TextBlock Text="Açıkken Zenit yeni sürümü kontrol eder ve size bildirir."
-                         FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+        <!-- EKLENTİLER -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="EKLENTİLER" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
+          <Border Style="{StaticResource ZenitCardStyle}">
+            <StackPanel>
+              <StackPanel x:Name="ExtensionsPanel" />
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+              <Grid Padding="16">
+                <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." Style="{StaticResource ZenitCaptionStyle}" />
+              </Grid>
             </StackPanel>
           </Border>
+        </StackPanel>
 
-          <!-- Eklentiler -->
-          <Border x:Name="ExtensionsSection" Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18" Visibility="Collapsed">
-            <StackPanel Spacing="10">
-              <TextBlock Text="Eklentiler sayfalarda otomatik çalışır. Kapatıp açtıktan sonra yeni sekme/yüklemede uygulanır."
-                         FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-              <StackPanel x:Name="ExtensionsPanel" Spacing="8" />
+        <!-- KISAYOLLAR -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="KISAYOLLAR" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
+          <Border Style="{StaticResource ZenitCardStyle}">
+            <StackPanel>
+              <Grid Padding="16,10" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="#F3F4F6" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl + T" Style="{StaticResource ZenitKbdStyle}" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="Yeni sekme" VerticalAlignment="Center" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+              <Grid Padding="16,10" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="#F3F4F6" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl + W" Style="{StaticResource ZenitKbdStyle}" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="Sekmeyi kapat" VerticalAlignment="Center" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+              <Grid Padding="16,10" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="#F3F4F6" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl + L" Style="{StaticResource ZenitKbdStyle}" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="Adres çubuğuna odaklan" VerticalAlignment="Center" />
+              </Grid>
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+              <Grid Padding="16,10" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Background="#F3F4F6" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl + R" Style="{StaticResource ZenitKbdStyle}" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="Sayfayı yenile" VerticalAlignment="Center" />
+              </Grid>
             </StackPanel>
           </Border>
+        </StackPanel>
 
-          <!-- Kısayollar -->
-          <Border x:Name="ShortcutsSection" Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18" Visibility="Collapsed">
-            <Grid ColumnSpacing="16" RowSpacing="10">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="140" />
-                <ColumnDefinition Width="*" />
-              </Grid.ColumnDefinitions>
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-              </Grid.RowDefinitions>
-              <TextBlock Text="Ctrl + T" FontWeight="SemiBold" />
-              <TextBlock Grid.Column="1" Text="Yeni sekme" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-              <TextBlock Grid.Row="1" Text="Ctrl + W" FontWeight="SemiBold" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Text="Sekmeyi kapat" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-              <TextBlock Grid.Row="2" Text="Ctrl + L" FontWeight="SemiBold" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Text="Adres çubuğuna odaklan" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-              <TextBlock Grid.Row="3" Text="Ctrl + R" FontWeight="SemiBold" />
-              <TextBlock Grid.Row="3" Grid.Column="1" Text="Sayfayı yenile" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-            </Grid>
-          </Border>
-
-          <!-- Hakkında -->
-          <Border x:Name="AboutSection" Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18" Visibility="Collapsed">
-            <StackPanel Spacing="10">
-              <Border Background="#EEF4FF" CornerRadius="999" Padding="10,4" HorizontalAlignment="Left">
-                <TextBlock x:Name="VersionText" Foreground="#2457B2" FontSize="12" />
-              </Border>
-              <TextBlock Text="Zenit, WebView2 (Chromium) tabanlı modern bir masaüstü tarayıcıdır."
-                         Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+        <!-- HAKKINDA -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="HAKKINDA" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
+          <Border Style="{StaticResource ZenitCardStyle}">
+            <StackPanel Padding="16" Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Background="#EEF4FF" CornerRadius="999" Padding="10,3">
+                  <TextBlock x:Name="VersionText" FontSize="12" Foreground="#2457B2" />
+                </Border>
+                <TextBlock Text="Zenit" FontWeight="SemiBold" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Text="WebView2 (Chromium) tabanlı modern masaüstü tarayıcı." Style="{StaticResource ZenitCaptionStyle}" />
               <HyperlinkButton Content="github.com/Lionapp1/Zenit" NavigateUri="https://github.com/Lionapp1/Zenit" Padding="0" />
             </StackPanel>
           </Border>
-
         </StackPanel>
-      </ScrollViewer>
 
-      <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,1,0,0" Padding="20,10">
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Kaydet çubuğu -->
+    <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+      <Grid MaxWidth="780" Margin="28,0">
         <StackPanel Orientation="Horizontal" Spacing="12">
           <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
           <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
         </StackPanel>
-      </Border>
-    </Grid>
+      </Grid>
+    </Border>
   </Grid>
 </Page>

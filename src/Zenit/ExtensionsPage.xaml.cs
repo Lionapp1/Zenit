@@ -15,30 +15,36 @@ public sealed partial class ExtensionsPage : Page
     private void Load()
     {
         ExtensionsPanel.Children.Clear();
+        var first = true;
         foreach (var ext in ExtensionService.Discover())
         {
-            var toggle = new ToggleSwitch
+            if (!first)
             {
-                Header = ext.Name,
-                IsOn = ExtensionService.IsEnabled(ext.Id),
-                OnContent = "Açık",
-                OffContent = "Kapalı",
-                Tag = ext.Id,
-            };
-            ExtensionsPanel.Children.Add(toggle);
+                ExtensionsPanel.Children.Add(InternalUi.Divider());
+            }
+            first = false;
+            ExtensionsPanel.Children.Add(InternalUi.ExtensionRow(ext));
         }
-        if (!ExtensionsPanel.Children.Any())
+
+        if (first)
         {
-            ExtensionsPanel.Children.Add(new TextBlock { Text = "Yüklü eklenti yok.", Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"] });
+            ExtensionsPanel.Children.Add(new TextBlock
+            {
+                Text = "Yüklü eklenti yok.",
+                Margin = new Thickness(16, 12, 16, 12),
+                Foreground = InternalUi.SecondaryText,
+            });
         }
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var child in ExtensionsPanel.Children.OfType<ToggleSwitch>())
+        foreach (var toggle in ExtensionsPanel.Children.OfType<Grid>().SelectMany(g => g.Children.OfType<ToggleSwitch>()))
         {
-            if (child.Tag is string id)
-                AppSettings.Current.Extensions[id] = child.IsOn;
+            if (toggle.Tag is string id)
+            {
+                AppSettings.Current.Extensions[id] = toggle.IsOn;
+            }
         }
         AppSettings.Save();
         SavedText.Text = "Kaydedildi.";

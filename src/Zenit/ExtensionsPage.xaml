@@ -5,31 +5,25 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="860" HorizontalAlignment="Center" Margin="28,20,28,28" Spacing="10">
+    <StackPanel MaxWidth="780" Margin="28,24,28,24" Spacing="20">
       <StackPanel Spacing="4">
         <TextBlock Text="Eklentiler" FontSize="30" FontWeight="SemiBold" />
         <TextBlock Text="Tarayıcınızı yerleşik eklentilerle güçlendirin."
                    Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
       </StackPanel>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-        <StackPanel Spacing="10">
-          <StackPanel Orientation="Horizontal" Spacing="12">
-            <FontIcon Glyph="&#xEA86;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" />
-            <TextBlock Text="Yüklü eklentiler" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <Border Style="{StaticResource ZenitCardStyle}">
+        <StackPanel>
+          <StackPanel x:Name="ExtensionsPanel" />
+          <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+          <StackPanel Padding="16" Orientation="Horizontal" Spacing="12">
+            <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
+            <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
           </StackPanel>
-          <StackPanel x:Name="ExtensionsPanel" Spacing="8" />
-          <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." FontSize="12"
-                     Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
-          <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-        </StackPanel>
-      </Border>
+      <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." Style="{StaticResource ZenitCaptionStyle}" Margin="6,0,0,0" />
     </StackPanel>
   </ScrollViewer>
 </Page>
