@@ -119,6 +119,11 @@ public sealed partial class MainPage : Page
 
                 SaveSession();
             };
+            core.NavigationFailed += (s, e) =>
+            {
+                var url = e.Uri?.ToString() ?? "(bilinen URL)";
+                _ = ShowMessageAsync("Sayfa Yüklensemedi", $"{url} yüklenemedi.");
+            };
             core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
             core.FaviconChanged += (s, e) => _ = UpdateTabIconAsync(webView, item);
             core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
@@ -130,7 +135,7 @@ public sealed partial class MainPage : Page
         }
         catch
         {
-            // WebView başlatılamadı
+            _ = ShowMessageAsync("WebView Başlatılamadı", "WebView2 başlatılamadı. WebView2 runtime yüklü olabilir mi?");
         }
     }
 
