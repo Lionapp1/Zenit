@@ -6,8 +6,10 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 
 - **WebView2 kontrolü**: Sayfa render etme, JavaScript, WebView2 event'leri.
 - **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
-- **İkonlu araç çubuğu**: Geri, İleri, Yenile, Dur, Ana Sayfa, adres çubuğu, **İndirilenler** (Downloads klasörünü açar) ve **Profil** (WebView2 kullanıcı veri klasörünü açar) — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
+- **İkonlu araç çubuğu**: Geri, İleri, Yenile, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
 - **Adres çubuğu ipucu**: Adres çubuğunda üzerine gelince tam URL (https:// dahil) tooltip olarak gösterilir; gösterim her zaman sade (protokol ve son / gizlenir).
+- **İndirilenler**: Menüden "İndirilenler" seçilirse Downloads klasöründeki dosyalar listelenir, "Klasörde aç" ile klasör açılır.
+- **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü (profil) gösterilir, "Klasörü aç" ile klasör açılır.
 - **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala, resim/video/seste kaynağı aç/kopyala, seçili metinde kopyala/ara, metin girişinde yapıştır. Sağ tıkı engelleyen sitelerde de menü çalışır.
 - **Menü (üç çizgi)**: Ayarlar (ana sayfa adresi, açılışta güncelleme denetimi), Güncellemeleri Denetle, Hakkında ve **Uygulama Olarak Yükle**.
 - **Uygulama olarak yükle**: Bir siteyi masaüstü / Başlat menüsü kısayolu olarak kurar; kısayoldan açınca site araç çubuksuz pencerede açılır (Chrome'un "uygulama olarak yükle" davranışı gibi).

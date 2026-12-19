@@ -478,17 +478,6 @@ public sealed partial class MainPage : Page
 
     private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => GoHome();
 
-    private void BtnIndirilenler_Click(object sender, RoutedEventArgs e)
-    {
-        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        OpenFolderInExplorer(downloads);
-    }
-
-    private void BtnProfil_Click(object sender, RoutedEventArgs e)
-    {
-        OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
-    }
-
     private static void OpenFolderInExplorer(string folderPath)
     {
         if (!Directory.Exists(folderPath))
@@ -771,6 +760,92 @@ public sealed partial class MainPage : Page
     }
 
     private void MenuSettings_Click(object sender, RoutedEventArgs e) => _ = ShowSettingsDialogAsync();
+
+    private void MenuDownloads_Click(object sender, RoutedEventArgs e) => _ = ShowDownloadsDialogAsync();
+
+    private void MenuProfile_Click(object sender, RoutedEventArgs e) => _ = ShowProfileDialogAsync();
+
+    /// <summary>İndirilenler: Downloads klasöründeki dosyaları listeler ve klasörü açma seçeneği sunar.</summary>
+    private async Task ShowDownloadsDialogAsync()
+    {
+        var downloadsDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        var files = new List<string>();
+        if (Directory.Exists(downloadsDir))
+        {
+            foreach (var file in Directory.GetFiles(downloadsDir))
+            {
+                if (!file.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase))
+                {
+                    files.Add(file);
+                }
+            }
+        }
+
+        var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"İndirilenler ({files.Count})",
+            Style = CaptionStyle,
+        });
+
+        var list = new ListView
+        {
+            ItemsSource = new List<string>(files),
+            Height = 260,
+        };
+        panel.Children.Add(list);
+
+        var openButton = new Button { Content = "Klasörde aç", Margin = new Thickness(0, 8, 0, 0) };
+        openButton.Click += (s, e) => OpenFolderInExplorer(downloadsDir);
+        panel.Children.Add(openButton);
+
+        var dialog = new ContentDialog
+        {
+            Title = "İndirilenler",
+            Content = new ScrollViewer { Content = panel, MaxHeight = 420 },
+            PrimaryButtonText = "Kaydet",
+            CloseButtonText = "İptal",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+    }
+
+    /// <summary>Profil: WebView2 kullanıcı veri klasörünü gösterir ve açma seçeneği sunar.</summary>
+    private async Task ShowProfileDialogAsync()
+    {
+        var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
+        panel.Children.Add(new TextBlock { Text = "WebView2 profil klasörü:", Style = CaptionStyle });
+        panel.Children.Add(new TextBlock
+        {
+            Text = WebViewEnvironment.UserDataFolder,
+            Style = CaptionStyle,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        var openButton = new Button { Content = "Klasörü aç", Margin = new Thickness(0, 8, 0, 0) };
+        openButton.Click += (s, e) => OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
+        panel.Children.Add(openButton);
+
+        var dialog = new ContentDialog
+        {
+            Title = "Profil",
+            Content = new ScrollViewer { Content = panel, MaxHeight = 240 },
+            PrimaryButtonText = "Kaydet",
+            CloseButtonText = "İptal",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+    }
 
     private async Task ShowSettingsDialogAsync()
     {
