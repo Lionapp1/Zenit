@@ -5,20 +5,30 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="920" Margin="28,24,28,40" Spacing="14">
-      <TextBlock Text="İndirilenler" FontSize="28" FontWeight="SemiBold" />
-      <TextBlock Text="İndirdiğiniz dosyalar burada listelenir." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+    <StackPanel MaxWidth="980" Margin="32,28,32,48" Spacing="14">
+      <StackPanel Spacing="4">
+        <TextBlock Text="İndirilenler" FontSize="30" FontWeight="SemiBold" />
+        <TextBlock Text="İndirdiğiniz dosyalar ve devam eden indirmeler." 
+                   Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+      </StackPanel>
 
       <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-        <StackPanel Spacing="10">
-          <TextBlock Text="DOSYALAR" Style="{StaticResource ZenitSectionHeaderStyle}" />
-          <ListView x:Name="DownloadsList" Height="340" SelectionMode="Single" />
+        <StackPanel Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <FontIcon Glyph="&#xE896;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" />
+            <TextBlock Text="Dosyalar" FontWeight="SemiBold" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <ListView x:Name="DownloadsList" Height="360" SelectionMode="Single" BorderThickness="1"
+                    BorderBrush="{StaticResource ZenitDividerBrush}" CornerRadius="10" />
+
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Seçili dosyayı aç" Click="OpenFile_Click" />
             <Button Content="Klasörü aç" Click="OpenFolder_Click" />
             <Button Content="Yenile" Click="Refresh_Click" />
             <Button Content="Listeyi temizle" Click="Clear_Click" />
           </StackPanel>
+
           <TextBlock x:Name="FolderText" Foreground="{StaticResource ZenitSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
         </StackPanel>
       </Border>

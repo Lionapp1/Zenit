@@ -5,19 +5,35 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="920" Margin="28,24,28,40" Spacing="14">
-      <TextBlock Text="Eklentiler" FontSize="28" FontWeight="SemiBold" />
-      <TextBlock Text="Tarayıcınızı eklentilerle güçlendirin." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+    <StackPanel MaxWidth="980" Margin="32,28,32,48" Spacing="14">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Eklentiler" FontSize="30" FontWeight="SemiBold" />
+        <TextBlock Text="Tarayıcınızı yerleşik eklentilerle güçlendirin." 
+                   Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Expander IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" CornerRadius="14" Padding="0">
+        <Expander.Header>
+          <StackPanel Orientation="Horizontal" Spacing="12" Padding="4,8">
+            <FontIcon Glyph="&#xEA86;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" />
+            <StackPanel>
+              <TextBlock Text="Yüklü eklentiler" FontWeight="SemiBold" />
+              <TextBlock Text="Aç/kapat ve yönet" FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+            </StackPanel>
+          </StackPanel>
+        </Expander.Header>
+        <StackPanel Padding="20,8,20,20" Spacing="10">
+          <StackPanel x:Name="ExtensionsPanel" Spacing="8" />
+          <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." FontSize="12"
+                     Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Expander>
 
       <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-        <StackPanel Spacing="10">
-          <TextBlock Text="YÜKLÜ EKLENTİLER" Style="{StaticResource ZenitSectionHeaderStyle}" />
-          <StackPanel x:Name="ExtensionsPanel" Spacing="6" />
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" />
-            <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-          </StackPanel>
-          <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." Foreground="{StaticResource ZenitSecondaryTextBrush}" FontSize="12" />
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
+          <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
         </StackPanel>
       </Border>
     </StackPanel>

@@ -16,6 +16,7 @@ public sealed partial class SettingsPage : Page
     {
         HomeUrlBox.Text = AppSettings.Current.HomeUrl;
         UpdatesToggle.IsOn = AppSettings.Current.CheckUpdatesOnStartup;
+        VersionText.Text = "Sürüm v" + UpdateService.CurrentVersion.ToString(3);
         ExtensionsPanel.Children.Clear();
         foreach (var ext in ExtensionService.Discover())
         {
@@ -31,7 +32,11 @@ public sealed partial class SettingsPage : Page
         }
         if (!ExtensionsPanel.Children.Any())
         {
-            ExtensionsPanel.Children.Add(new TextBlock { Text = "Yüklü eklenti yok.", Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"] });
+            ExtensionsPanel.Children.Add(new TextBlock
+            {
+                Text = "Yüklü eklenti yok.",
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"]
+            });
         }
     }
 

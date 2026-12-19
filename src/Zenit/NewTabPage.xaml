@@ -5,20 +5,32 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="920" Margin="28,24,28,40" Spacing="14">
-      <TextBlock Text="Yeni Sekme" FontSize="28" FontWeight="SemiBold" />
-      <TextBlock Text="Hızlı ve sade gezinme." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+    <StackPanel MaxWidth="980" Margin="32,40,32,48" Spacing="18" VerticalAlignment="Top">
+      <StackPanel Spacing="6" Margin="0,12,0,8">
+        <TextBlock Text="Zenit" FontSize="36" FontWeight="SemiBold" />
+        <TextBlock Text="Hızlı, sade ve modern gezinme." FontSize="14"
+                   Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+      </StackPanel>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-        <StackPanel Spacing="10">
-          <TextBlock Text="BAŞLANGIÇ" Style="{StaticResource ZenitSectionHeaderStyle}" />
-          <TextBlock Text="Adres çubuğuna bir URL yazın veya arama yapın." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="20">
+        <StackPanel Spacing="12">
+          <TextBlock Text="HIZLI ERİŞİM" Style="{StaticResource ZenitSectionHeaderStyle}" />
+          <TextBlock Text="Adres çubuğuna bir URL yazın veya arama yapın." 
+                     Foreground="{StaticResource ZenitSecondaryTextBrush}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="Google" Click="OpenGoogle_Click" />
             <Button Content="YouTube" Click="OpenYouTube_Click" />
             <Button Content="Instagram" Click="OpenInstagram_Click" />
             <Button Content="X" Click="OpenX_Click" />
           </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="20">
+        <StackPanel Spacing="8">
+          <TextBlock Text="İPUCU" Style="{StaticResource ZenitSectionHeaderStyle}" />
+          <TextBlock Text="Sağ tık menüsü bağlama göre değişir: bağlantı, resim/video veya seçili metin üzerinde farklı seçenekler görürsünüz." 
+                     Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
     </StackPanel>

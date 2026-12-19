@@ -5,31 +5,53 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Background="#F6F7F9">
   <ScrollViewer>
-    <StackPanel MaxWidth="920" Margin="28,24,28,40" Spacing="14">
-      <TextBlock Text="Profil" FontSize="28" FontWeight="SemiBold" />
-      <TextBlock Text="Tarayıcı profiliniz ve verileriniz." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+    <StackPanel MaxWidth="980" Margin="32,28,32,48" Spacing="14">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Profil" FontSize="30" FontWeight="SemiBold" />
+        <TextBlock Text="Tarayıcı profiliniz ve yerel verileriniz." 
+                   Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+      </StackPanel>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-        <StackPanel Spacing="10">
-          <TextBlock Text="YEREL PROFİL" Style="{StaticResource ZenitSectionHeaderStyle}" />
-          <TextBlock Text="Profil klasörü" />
+      <Expander IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" CornerRadius="14" Padding="0">
+        <Expander.Header>
+          <StackPanel Orientation="Horizontal" Spacing="12" Padding="4,8">
+            <FontIcon Glyph="&#xE77B;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" />
+            <StackPanel>
+              <TextBlock Text="Yerel profil" FontWeight="SemiBold" />
+              <TextBlock Text="Profil ve indirilenler klasörleri" FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+            </StackPanel>
+          </StackPanel>
+        </Expander.Header>
+        <StackPanel Padding="20,8,20,20" Spacing="10">
+          <TextBlock Text="Profil klasörü" FontWeight="SemiBold" />
           <TextBlock x:Name="ProfilePathText" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-          <TextBlock Text="İndirilenler klasörü" Margin="0,8,0,0" />
+          <TextBlock Text="İndirilenler klasörü" FontWeight="SemiBold" Margin="0,8,0,0" />
           <TextBlock x:Name="DownloadsPathText" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
             <Button Content="Profil klasörünü aç" Click="OpenProfile_Click" />
             <Button Content="İndirilenler klasörünü aç" Click="OpenDownloads_Click" />
           </StackPanel>
         </StackPanel>
-      </Border>
+      </Expander>
 
-      <Border Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="14" Padding="18">
-        <StackPanel Spacing="10">
-          <TextBlock Text="HESAP" Style="{StaticResource ZenitSectionHeaderStyle}" />
-          <TextBlock Text="Google hesabınıza giriş yaptıysanız sitelerde oturumunuz bu profilde saklanır." Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
-          <Button Content="Google hesabını yönet" Click="OpenGoogle_Click" />
+      <Expander IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Background="White" BorderBrush="{StaticResource ZenitDividerBrush}" CornerRadius="14" Padding="0">
+        <Expander.Header>
+          <StackPanel Orientation="Horizontal" Spacing="12" Padding="4,8">
+            <FontIcon Glyph="&#xE8D4;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" />
+            <StackPanel>
+              <TextBlock Text="Hesap" FontWeight="SemiBold" />
+              <TextBlock Text="Google hesabı ve oturumlar" FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+            </StackPanel>
+          </StackPanel>
+        </Expander.Header>
+        <StackPanel Padding="20,8,20,20" Spacing="10">
+          <TextBlock Text="Google hesabınıza giriş yaptıysanız sitelerde oturumunuz bu profilde saklanır." 
+                     Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+          <Button Content="Google hesabını yönet" Click="OpenGoogle_Click" HorizontalAlignment="Left" />
         </StackPanel>
-      </Border>
+      </Expander>
     </StackPanel>
   </ScrollViewer>
 </Page>
