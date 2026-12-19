@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Zenit;
 
@@ -32,6 +33,14 @@ public static class DownloadStore
         lock (_paths)
         {
             return _paths.ToList();
+        }
+    }
+
+    public static void Clear()
+    {
+        lock (_paths)
+        {
+            _paths.Clear();
         }
     }
 }

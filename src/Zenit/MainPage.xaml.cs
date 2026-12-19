@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
@@ -429,6 +430,10 @@ public sealed partial class MainPage : Page
                     case "openDownloadsFolder":
                         OpenFolderInExplorer(GetDownloadsFolder());
                         break;
+                    case "clearDownloads":
+                        DownloadStore.Clear();
+                        if (_internalUrls.TryGetValue(webView, out var durl) && InternalPageName(durl) == "downloads") NavigateInternal(webView, "zenit://downloads");
+                        break;
                     case "openProfileFolder":
                         OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
                         break;
@@ -793,6 +798,7 @@ public sealed partial class MainPage : Page
             "settings" or "ayarlar" => "Ayarlar",
             "downloads" or "indirilenler" => "İndirilenler",
             "profile" or "profil" => "Profil",
+            "extensions" or "uzantilar" or "eklentiler" => "Eklentiler",
             "about" or "hakkinda" => "Hakkında",
             _ => "Yeni Sekme",
         };
@@ -802,6 +808,7 @@ public sealed partial class MainPage : Page
             "settings" or "ayarlar" => BuildSettingsHtml(),
             "downloads" or "indirilenler" => BuildDownloadsHtml(),
             "profile" or "profil" => BuildProfileHtml(),
+            "extensions" or "uzantilar" or "eklentiler" => BuildExtensionsHtml(),
             "about" or "hakkinda" => BuildAboutHtml(),
             _ => BuildNewTabHtml(),
         };
@@ -912,6 +919,7 @@ function saveSettings(){
   <div style="margin-top:14px">
     <button class="btn" onclick="window.chrome.webview.postMessage({type:'openDownloadsFolder'})">Klasörü aç</button>
     <button class="btn" onclick="location.reload()">Yenile</button>
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'clearDownloads'})">Listeyi temizle</button>
   </div>
   <p class="muted" style="margin-top:10px">Klasör: {{folder}}</p>
 </div>
@@ -937,6 +945,31 @@ function saveSettings(){
   <h2>Hesap</h2>
   <p class="muted">Google hesabınıza giriş yaptıysanız sitelerde oturumunuz bu profilde saklanır.</p>
   <button class="btn" onclick="window.chrome.webview.postMessage({type:'openUrl', url:'https://myaccount.google.com/'})">Google hesabını yönet</button>
+</div>
+""";
+    }
+
+    private string BuildExtensionsHtml()
+    {
+        var extRows = new System.Text.StringBuilder();
+        foreach (var ext in ExtensionService.Discover())
+        {
+            var enabled = ExtensionService.IsEnabled(ext.Id) ? "Açık" : "Kapalı";
+            var id = System.Net.WebUtility.HtmlEncode(ext.Id);
+            var name = System.Net.WebUtility.HtmlEncode(ext.Name);
+            extRows.Append($$"""<div class="row"><div><div>{{name}}</div><div class="muted">{{id}}</div></div><span class="pill">{{enabled}}</span></div>""");
+        }
+        if (extRows.Length == 0) extRows.Append("<div class='muted'>Yüklü eklenti yok.</div>");
+
+        return $$"""
+<p class="sub">Tarayıcınızı eklentilerle güçlendirin.</p>
+<div class="card">
+  <h2>Yüklü eklentiler</h2>
+  {{extRows}}
+  <div style="margin-top:14px">
+    <button class="btn" onclick="window.chrome.webview.postMessage({type:'openUrl', url:'zenit://settings'})">Ayarlar'dan yönet</button>
+  </div>
+  <p class="muted" style="margin-top:10px">Eklentiler Ayarlar sayfasından açılıp kapatılabilir.</p>
 </div>
 """;
     }
@@ -1168,6 +1201,7 @@ function saveSettings(){
     }
 
     private void MenuSettings_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://settings");
+    private void MenuExtensions_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://extensions");
 
     private void MenuDownloads_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://downloads");
 
