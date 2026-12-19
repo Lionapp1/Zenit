@@ -1226,6 +1226,7 @@ public sealed partial class MainPage : Page
             var link = target.LinkUri;
             flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem("Bağlantıyı Aç", Symbol.Link, () => OpenUrl(view, link)));
+            flyout.Items.Add(CreateItem("Bağlantıyı Yeni Sekmeye Aç", Symbol.Link, () => AddTab(link)));
             flyout.Items.Add(CreateItem("Bağlantı Adresini Kopyala", Symbol.Copy, () => CopyText(link)));
         }
 
