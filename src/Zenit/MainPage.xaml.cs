@@ -91,6 +91,7 @@ public sealed partial class MainPage : Page
 
             var core = webView.CoreWebView2;
             ApplyBrowserIdentity(core);
+            _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
             foreach (var extensionScript in ExtensionService.GetEnabledScripts())
             {
                 _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
@@ -212,7 +213,7 @@ public sealed partial class MainPage : Page
     }
 
     /// <summary>Açık sekmeleri kaydeder; yeniden açılışta ve güncelleme sonrası geri yüklenir.</summary>
-    private void SaveSession()
+    private async void SaveSession()
     {
         var urls = new List<string>();
         var activeIndex = 0;
@@ -237,10 +238,29 @@ public sealed partial class MainPage : Page
             }
         }
 
-        if (urls.Count > 0)
+        if (urls.Count == 0)
         {
-            SessionState.Save(urls, activeIndex);
+            return;
         }
+
+        var seq = System.Threading.Interlocked.Increment(ref _sessionSavePending);
+        try
+        {
+            await Task.Delay(800);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (seq != _sessionSavePending)
+        {
+            return;
+        }
+
+        var snapshot = new List<string>(urls);
+        var index = activeIndex;
+        _ = Task.Run(() => SessionState.Save(snapshot, index));
     }
 
     private void RestoreSession()
@@ -311,6 +331,31 @@ public sealed partial class MainPage : Page
             core.Settings.UserAgent = userAgent[..edgeIndex];
         }
     }
+
+    /// <summary>Kaydırma çubuğunu ince/modern yapar (uyumlu, siteleri bozmaz).</summary>
+    private const string UiEnhanceScript =
+        "(function () {" +
+        "  if (window.__zenitUiEnhance) { return; }" +
+        "  window.__zenitUiEnhance = true;" +
+        "  function inject(){" +
+        "    try {" +
+        "      if (document.getElementById('zenit-ui-enhance')) return;" +
+        "      var style = document.createElement('style');" +
+        "      style.id = 'zenit-ui-enhance';" +
+        "      style.textContent = " +
+        "        '*{scrollbar-width:thin;scrollbar-color:rgba(120,120,128,.45) transparent;}' +" +
+        "        '*::-webkit-scrollbar{width:8px;height:8px;}' +" +
+        "        '*::-webkit-scrollbar-track{background:transparent;}' +" +
+        "        '*::-webkit-scrollbar-thumb{background:rgba(120,120,128,.45);border-radius:999px;border:2px solid transparent;background-clip:padding-box;}' +" +
+        "        '*::-webkit-scrollbar-thumb:hover{background:rgba(120,120,128,.7);border:2px solid transparent;background-clip:padding-box;}' +" +
+        "        '*::-webkit-scrollbar-corner{background:transparent;}';" +
+        "      var root = document.documentElement || document.head || document.body;" +
+        "      if (root) root.appendChild(style);" +
+        "      else document.addEventListener('DOMContentLoaded', inject, {once:true});" +
+        "    } catch (_) {}" +
+        "  }" +
+        "  inject();" +
+        "})();";
 
     /// <summary>Sağ tıkı engelleyen sitelerde de menünün açılabilmesi için sayfaya enjekte edilen betik.</summary>
     private const string ContextMenuScript =
