@@ -127,6 +127,13 @@ public sealed partial class MainPage : Page
             core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
             core.FaviconChanged += (s, e) => _ = UpdateTabIconAsync(webView, item);
             core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
+            core.DownloadStarting += (s, e) =>
+            {
+                if (!string.IsNullOrWhiteSpace(e.ResultFilePath))
+                {
+                    DownloadStore.Add(e.ResultFilePath);
+                }
+            };
 
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
             {
@@ -775,11 +782,22 @@ public sealed partial class MainPage : Page
     {
         var downloadsDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
         var files = new List<string>();
+
+        // WebView2 DownloadStarting eventiyle kaydedilen dosyalar (indirme başladığı anda görünür)
+        foreach (var path in DownloadStore.GetPaths())
+        {
+            if (!files.Contains(path))
+            {
+                files.Add(path);
+            }
+        }
+
+        // Downloads klasöründeki mevcut dosyalar
         if (Directory.Exists(downloadsDir))
         {
             foreach (var file in Directory.GetFiles(downloadsDir))
             {
-                if (!file.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase))
+                if (!file.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase) && !files.Contains(file))
                 {
                     files.Add(file);
                 }
@@ -831,6 +849,27 @@ public sealed partial class MainPage : Page
             Style = CaptionStyle,
             TextWrapping = TextWrapping.Wrap,
         });
+
+        // Profil klasöründeki üst düzey içeriği
+        var profileEntries = new List<string>();
+        if (Directory.Exists(WebViewEnvironment.UserDataFolder))
+        {
+            foreach (var entry in Directory.GetFileSystemEntries(WebViewEnvironment.UserDataFolder))
+            {
+                profileEntries.Add(entry);
+            }
+        }
+
+        if (profileEntries.Count > 0)
+        {
+            panel.Children.Add(new TextBlock { Text = "Profil içeriği:", Style = CaptionStyle });
+            var profileList = new ListView
+            {
+                ItemsSource = new List<string>(profileEntries),
+                Height = 160,
+            };
+            panel.Children.Add(profileList);
+        }
 
         var openButton = new Button { Content = "Klasörü aç", Margin = new Thickness(0, 8, 0, 0) };
         openButton.Click += (s, e) => OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
