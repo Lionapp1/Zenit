@@ -8,11 +8,11 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
 - **İkonlu araç çubuğu**: Geri, İleri, Yenile, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
 - **Adres çubuğu ipucu**: Adres çubuğunda üzerine gelince tam URL (https:// dahil) tooltip olarak gösterilir; gösterim her zaman sade (protokol ve son / gizlenir).
-- **İndirilenler**: Menüden "İndirilenler" seçilirse; WebView2 `DownloadStarting` eventiyle kaydedilen dosyalar (indirme başladığı anda) ve Downloads klasöründeki dosyalar (yazılım sırasında olan `.crdownload` dahil) listelenir; "Yenile" ile güncellenir, "Klasörde aç" ile klasör açılır.
-- **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü, altındaki profil içeriği ve "Klasörü aç" ile klasör açılır.
+- **İndirilenler**: Menüden "İndirilenler" seçilirse; WebView2 `DownloadStarting` eventiyle kaydedilen dosyalar (indirme başladığı anda) ve Downloads klasöründeki dosyalar (yazılım sırasında olan `.crdownload` dahil) listelenir; "Yenile" ile güncellenir, seçili dosya açılabilir, "İndirilenler klasörünü aç" ile klasör açılır.
+- **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü, profil verileri, indirilenler klasörü ve "Google hesabını yönet" kısayolu gösterilir.
 - **Hata bildirimleri**: Geçersiz URL / DNS hatası gibi durumda "Sayfa Yüklensemedi" mesajı gösterilir; WebView2 başlatılamasa bilgi verilir.
 - **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü (profil) gösterilir, "Klasörü aç" ile klasör açılır.
-- **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala, bağlantıyı yeni sekmeye aç, resim/video/seste kaynağı aç/kopyala, seçili metinde kopyala/ara, metin girişinde yapıştır. Sağ tıkı engelleyen sitelerde de menü çalışır.
+- **Bağlama duyarlı sağ tık menüsü**: Her durumda gezinme öğeleri (Yenile/Durdur, Geri, İleri, Ana Sayfa, Sayfa Adresini Kopyala); bağlantıda bağlantıyı aç/kopyala/yeni sekmeye aç; resim/video/seste aç / yeni sekmede aç / **indir** / adresi kopyala; seçili metinde kopyala/ara; metin girişinde yapıştır. Sağ tıkı engelleyen sitelerde de (medya algılama dahil) çalışır.
 - **Menü (üç çizgi)**: Ayarlar (ana sayfa adresi, açılışta güncelleme denetimi), Güncellemeleri Denetle, Hakkında ve **Uygulama Olarak Yükle**.
 - **Uygulama olarak yükle**: Bir siteyi masaüstü / Başlat menüsü kısayolu olarak kurar; kısayoldan açınca site araç çubuksuz pencerede açılır (Chrome'un "uygulama olarak yükle" davranışı gibi).
 - **Açık (light) tema**: Uygulama arayüzü ve web içeriği her yerde light tema ile uyumlu; üst bar macOS tarzı buzlu cam (akrilik).

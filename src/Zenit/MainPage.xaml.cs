@@ -127,12 +127,47 @@ public sealed partial class MainPage : Page
             core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
             core.FaviconChanged += (s, e) => _ = UpdateTabIconAsync(webView, item);
             core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
+            core.NewWindowRequested += (s, e) =>
+            {
+                // Yeni pencere isteklerini uygulama içinde yeni sekmede aç
+                if (!string.IsNullOrWhiteSpace(e.Uri))
+                {
+                    e.Handled = true;
+                    var deferral = e.GetDeferral();
+                    try
+                    {
+                        DispatcherQueue.TryEnqueue(() =>
+                        {
+                            AddTab(e.Uri);
+                            deferral.Complete();
+                        });
+                    }
+                    catch
+                    {
+                        deferral.Complete();
+                    }
+                }
+            };
             core.DownloadStarting += (s, e) =>
             {
+                // Varsayılan indirme davranışını koru; yolu kaydet
+                var op = e.DownloadOperation;
+                void SavePath()
+                {
+                    var p = op.ResultFilePath;
+                    if (!string.IsNullOrWhiteSpace(p))
+                    {
+                        DownloadStore.Add(p);
+                    }
+                }
+
                 if (!string.IsNullOrWhiteSpace(e.ResultFilePath))
                 {
                     DownloadStore.Add(e.ResultFilePath);
                 }
+
+                op.StateChanged += (s2, e2) => SavePath();
+                SavePath();
             };
 
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
@@ -279,15 +314,29 @@ public sealed partial class MainPage : Page
         "(function () {" +
         "  if (window.__zenitContextMenuHooked) { return; }" +
         "  window.__zenitContextMenuHooked = true;" +
+        "  function mediaAt(x,y){" +
+        "    var el = document.elementFromPoint(x,y);" +
+        "    while(el){" +
+        "      if(el.tagName==='IMG' && el.currentSrc) return {url:el.currentSrc, kind:'image'};" +
+        "      if(el.tagName==='VIDEO'){ var v=el.currentSrc || (el.querySelector('source')||{}).src || ''; if(v) return {url:v, kind:'video'}; }" +
+        "      if(el.tagName==='AUDIO'){ var a=el.currentSrc || (el.querySelector('source')||{}).src || ''; if(a) return {url:a, kind:'audio'}; }" +
+        "      var bg = getComputedStyle(el).backgroundImage||'';" +
+        "      var m = bg.match(/url\\([\"']?(.*?)[\"']?\\)/);" +
+        "      if(m && m[1] && m[1].indexOf('data:')!==0) return {url:new URL(m[1], location.href).href, kind:'image'};" +
+        "      el = el.parentElement;" +
+        "    }" +
+        "    return null;" +
+        "  }" +
         "  document.addEventListener('contextmenu', function (e) {" +
         "    var x = e.clientX, y = e.clientY;" +
+        "    var media = mediaAt(x,y);" +
         "    setTimeout(function () {" +
         "      if (!e.defaultPrevented) { return; }" +
         "      var el = document.activeElement;" +
         "      var editable = !!(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable));" +
         "      var sel = String(window.getSelection ? window.getSelection() : '');" +
         "      try {" +
-        "        window.chrome.webview.postMessage({ zenitContextMenu: true, x: x, y: y, selection: sel, editable: editable });" +
+        "        window.chrome.webview.postMessage({ zenitContextMenu: true, x: x, y: y, selection: sel, editable: editable, mediaUrl: media?media.url:'', mediaKind: media?media.kind:'' });" +
         "      } catch (_) {}" +
         "    }, 0);" +
         "  }, true);" +
@@ -308,8 +357,10 @@ public sealed partial class MainPage : Page
             var y = root.TryGetProperty("y", out var yEl) ? yEl.GetDouble() : 0;
             var selection = root.TryGetProperty("selection", out var selEl) ? selEl.GetString() ?? string.Empty : string.Empty;
             var editable = root.TryGetProperty("editable", out var edEl) && edEl.GetBoolean();
+            var mediaUrl = root.TryGetProperty("mediaUrl", out var mu) ? mu.GetString() ?? string.Empty : string.Empty;
+            var mediaKind = root.TryGetProperty("mediaKind", out var mk) ? mk.GetString() ?? string.Empty : string.Empty;
 
-            ShowFallbackContextMenu(webView, x, y, selection, editable);
+            ShowFallbackContextMenu(webView, x, y, selection, editable, mediaUrl, mediaKind);
         }
         catch
         {
@@ -318,7 +369,7 @@ public sealed partial class MainPage : Page
     }
 
     /// <summary>Sayfa kendi sağ tık menüsünü engellediğinde Zenit menüsünü gösterir.</summary>
-    private void ShowFallbackContextMenu(WebView2 view, double x, double y, string selection, bool editable)
+    private void ShowFallbackContextMenu(WebView2 view, double x, double y, string selection, bool editable, string mediaUrl = "", string mediaKind = "")
     {
         var flyout = new MenuFlyout();
 
@@ -334,6 +385,20 @@ public sealed partial class MainPage : Page
         flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => view.GoBack(), view.CanGoBack));
         flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => view.GoForward(), view.CanGoForward));
         flyout.Items.Add(CreateItem("Ana Sayfa", Symbol.Home, GoHome));
+
+        if (!string.IsNullOrWhiteSpace(mediaUrl))
+        {
+            var (openLabel, downloadLabel) = mediaKind switch
+            {
+                "video" => ("Videoyu Aç", "Videoyu İndir"),
+                "audio" => ("Sesi Aç", "Sesi İndir"),
+                _ => ("Resmi Aç", "Resmi İndir"),
+            };
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, mediaUrl)));
+            flyout.Items.Add(CreateItem(downloadLabel, Symbol.Download, () => DownloadMediaAsync(view, mediaUrl)));
+            flyout.Items.Add(CreateItem("Medya Adresini Kopyala", Symbol.Copy, () => CopyText(mediaUrl)));
+        }
 
         if (!string.IsNullOrEmpty(selection))
         {
@@ -690,10 +755,7 @@ public sealed partial class MainPage : Page
             XamlRoot = XamlRoot,
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
-        {
-            return;
-        }
+        await dialog.ShowAsync();
 
         var name = SanitizeFileName(nameBox.Text.Trim());
         if (name.Length == 0)
@@ -781,20 +843,45 @@ public sealed partial class MainPage : Page
     private async Task ShowDownloadsDialogAsync()
     {
         var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
+        var items = GetDownloadPaths();
         panel.Children.Add(new TextBlock
         {
-            Text = $"İndirilenler ({CountDownloads()})",
+            Text = items.Count == 0
+                ? "Henüz indirme yok. Bir dosya indirdiğinizde burada görünecek."
+                : $"Toplam {items.Count} öğe",
             Style = CaptionStyle,
+            TextWrapping = TextWrapping.Wrap,
         });
 
         var list = new ListView
         {
-            ItemsSource = new List<string>(GetDownloadPaths()),
-            Height = 260,
+            ItemsSource = items,
+            Height = 300,
+            SelectionMode = ListViewSelectionMode.Single,
         };
         panel.Children.Add(list);
 
-        var openButton = new Button { Content = "Klasörde aç", Margin = new Thickness(0, 8, 0, 0) };
+        var openFileButton = new Button { Content = "Seçili dosyayı aç", Margin = new Thickness(0, 8, 0, 0) };
+        openFileButton.Click += (s, e) =>
+        {
+            if (list.SelectedItem is not string selected) return;
+            var path = selected.Contains("  —  ") ? selected[(selected.LastIndexOf("  —  ") + 5)..] : selected;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+                }
+                else
+                {
+                    OpenFolderInExplorer(GetDownloadsFolder());
+                }
+            }
+            catch { }
+        };
+        panel.Children.Add(openFileButton);
+
+        var openButton = new Button { Content = "İndirilenler klasörünü aç", Margin = new Thickness(0, 4, 0, 0) };
         openButton.Click += (s, e) => OpenFolderInExplorer(GetDownloadsFolder());
         panel.Children.Add(openButton);
 
@@ -805,10 +892,8 @@ public sealed partial class MainPage : Page
         var dialog = new ContentDialog
         {
             Title = "İndirilenler",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 420 },
-            PrimaryButtonText = "Kaydet",
-            CloseButtonText = "İptal",
-            DefaultButton = ContentDialogButton.Primary,
+            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
+            CloseButtonText = "Kapat",
             XamlRoot = XamlRoot,
         };
 
@@ -831,7 +916,7 @@ public sealed partial class MainPage : Page
 
         foreach (var path in DownloadStore.GetPaths())
         {
-            if (!files.Contains(path))
+            if (!string.IsNullOrWhiteSpace(path) && !files.Contains(path))
             {
                 files.Add(path);
             }
@@ -840,21 +925,40 @@ public sealed partial class MainPage : Page
         var downloadsDir = GetDownloadsFolder();
         if (Directory.Exists(downloadsDir))
         {
-            foreach (var file in Directory.GetFiles(downloadsDir))
+            try
             {
-                if (!files.Contains(file))
+                var dirFiles = new List<string>(Directory.GetFiles(downloadsDir));
+                dirFiles.Sort((a, b) => File.GetLastWriteTimeUtc(b).CompareTo(File.GetLastWriteTimeUtc(a)));
+                foreach (var file in dirFiles)
                 {
-                    files.Add(file);
+                    if (!files.Contains(file))
+                    {
+                        files.Add(file);
+                    }
                 }
             }
+            catch { }
         }
 
-        return files;
-    }
+        // Görüntü için durum etiketi ekle
+        var display = new List<string>();
+        foreach (var path in files)
+        {
+            var name = Path.GetFileName(path);
+            if (string.IsNullOrWhiteSpace(name)) name = path;
+            var status = "";
+            if (path.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase))
+            {
+                status = " (İndiriliyor...)";
+            }
+            else if (!File.Exists(path))
+            {
+                status = " (Bulunamadı)";
+            }
+            display.Add(name + status + "  —  " + path);
+        }
 
-    private static int CountDownloads()
-    {
-        return GetDownloadPaths().Count;
+        return display;
     }
 
     private static string GetDownloadsFolder()
@@ -862,11 +966,25 @@ public sealed partial class MainPage : Page
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
     }
 
-    /// <summary>Profil: WebView2 kullanıcı veri klasörünü gösterir ve açma seçeneği sunar.</summary>
+    /// <summary>Profil: aktif tarayıcı profilini ve verilerini gösterir.</summary>
     private async Task ShowProfileDialogAsync()
     {
-        var panel = new StackPanel { Spacing = 4, MinWidth = 360 };
-        panel.Children.Add(new TextBlock { Text = "WebView2 profil klasörü:", Style = CaptionStyle });
+        var panel = new StackPanel { Spacing = 8, MinWidth = 380 };
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Yerel Profil",
+            FontSize = 20,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Bu profilde oturum açtığınız siteler (Google, Instagram, X vb.), çerezler ve geçmiş bu cihazda saklanır.",
+            Style = CaptionStyle,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        panel.Children.Add(new TextBlock { Text = "Profil klasörü", Style = SectionStyle, Margin = new Thickness(0, 8, 0, 0) });
         panel.Children.Add(new TextBlock
         {
             Text = WebViewEnvironment.UserDataFolder,
@@ -874,45 +992,60 @@ public sealed partial class MainPage : Page
             TextWrapping = TextWrapping.Wrap,
         });
 
-        // Profil klasöründeki üst düzey içeriği
+        panel.Children.Add(new TextBlock { Text = "İndirilenler klasörü", Style = SectionStyle, Margin = new Thickness(0, 8, 0, 0) });
+        panel.Children.Add(new TextBlock
+        {
+            Text = GetDownloadsFolder(),
+            Style = CaptionStyle,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        // Profil klasöründeki üst düzey içerik
         var profileEntries = new List<string>();
         if (Directory.Exists(WebViewEnvironment.UserDataFolder))
         {
-            foreach (var entry in Directory.GetFileSystemEntries(WebViewEnvironment.UserDataFolder))
+            try
             {
-                profileEntries.Add(entry);
+                foreach (var entry in Directory.GetFileSystemEntries(WebViewEnvironment.UserDataFolder))
+                {
+                    profileEntries.Add(Path.GetFileName(entry));
+                }
             }
+            catch { }
         }
 
         if (profileEntries.Count > 0)
         {
-            panel.Children.Add(new TextBlock { Text = "Profil içeriği:", Style = CaptionStyle });
-            var profileList = new ListView
+            panel.Children.Add(new TextBlock { Text = "Profil verileri", Style = SectionStyle, Margin = new Thickness(0, 8, 0, 0) });
+            panel.Children.Add(new ListView
             {
-                ItemsSource = new List<string>(profileEntries),
-                Height = 160,
-            };
-            panel.Children.Add(profileList);
+                ItemsSource = profileEntries,
+                Height = 140,
+                SelectionMode = ListViewSelectionMode.None,
+            });
         }
 
-        var openButton = new Button { Content = "Klasörü aç", Margin = new Thickness(0, 8, 0, 0) };
-        openButton.Click += (s, e) => OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
-        panel.Children.Add(openButton);
+        var openProfile = new Button { Content = "Profil klasörünü aç", Margin = new Thickness(0, 8, 0, 0) };
+        openProfile.Click += (s, e) => OpenFolderInExplorer(WebViewEnvironment.UserDataFolder);
+        panel.Children.Add(openProfile);
+
+        var openDownloads = new Button { Content = "İndirilenler klasörünü aç", Margin = new Thickness(0, 4, 0, 0) };
+        openDownloads.Click += (s, e) => OpenFolderInExplorer(GetDownloadsFolder());
+        panel.Children.Add(openDownloads);
+
+        var openAccounts = new Button { Content = "Google hesabını yönet", Margin = new Thickness(0, 4, 0, 0) };
+        openAccounts.Click += (s, e) => { AddTab("https://myaccount.google.com/"); };
+        panel.Children.Add(openAccounts);
 
         var dialog = new ContentDialog
         {
             Title = "Profil",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 240 },
-            PrimaryButtonText = "Kaydet",
-            CloseButtonText = "İptal",
-            DefaultButton = ContentDialogButton.Primary,
+            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
+            CloseButtonText = "Kapat",
             XamlRoot = XamlRoot,
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
-        {
-            return;
-        }
+        await dialog.ShowAsync();
     }
 
     private async Task ShowSettingsDialogAsync()
@@ -1258,15 +1391,17 @@ public sealed partial class MainPage : Page
         if (target.HasSourceUri)
         {
             var source = target.SourceUri;
-            var (openLabel, copyLabel) = target.Kind switch
+            var (openLabel, copyLabel, downloadLabel) = target.Kind switch
             {
-                CoreWebView2ContextMenuTargetKind.Image => ("Resmi Aç", "Resim Adresini Kopyala"),
-                CoreWebView2ContextMenuTargetKind.Video => ("Videoyu Aç", "Video Adresini Kopyala"),
-                CoreWebView2ContextMenuTargetKind.Audio => ("Sesi Aç", "Ses Adresini Kopyala"),
-                _ => ("Kaynağı Aç", "Kaynak Adresini Kopyala"),
+                CoreWebView2ContextMenuTargetKind.Image => ("Resmi Aç", "Resim Adresini Kopyala", "Resmi İndir"),
+                CoreWebView2ContextMenuTargetKind.Video => ("Videoyu Aç", "Video Adresini Kopyala", "Videoyu İndir"),
+                CoreWebView2ContextMenuTargetKind.Audio => ("Sesi Aç", "Ses Adresini Kopyala", "Sesi İndir"),
+                _ => ("Kaynağı Aç", "Kaynak Adresini Kopyala", "Medyayı İndir"),
             };
             flyout.Items.Add(new MenuFlyoutSeparator());
             flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, source)));
+            flyout.Items.Add(CreateItem("Yeni Sekmede Aç", Symbol.NewWindow, () => AddTab(source)));
+            flyout.Items.Add(CreateItem(downloadLabel, Symbol.Download, () => DownloadMediaAsync(view, source)));
             flyout.Items.Add(CreateItem(copyLabel, Symbol.Copy, () => CopyText(source)));
         }
 
@@ -1330,6 +1465,81 @@ public sealed partial class MainPage : Page
         catch
         {
             // Pano erişimi başarısız oldu
+        }
+    }
+
+    /// <summary>Medya URL'sini indirmeye zorlar (resim/video/ses). Fetch+blob ile çalışır, CORS engelinde doğrudan linke düşer.</summary>
+    private async void DownloadMediaAsync(WebView2 view, string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        try
+        {
+            var literal = System.Text.Json.JsonSerializer.Serialize(url);
+            var script = @"
+(async function(u){
+  function nameFromUrl(x){
+    try {
+      var p = new URL(x).pathname.split('/').filter(Boolean).pop() || 'indir';
+      return p.split('?')[0] || 'indir';
+    } catch(e){ return 'indir'; }
+  }
+  function saveBlob(blob, name){
+    var a = document.createElement('a');
+    var obj = URL.createObjectURL(blob);
+    a.href = obj;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(obj); }, 30000);
+  }
+  try {
+    var r = await fetch(u, {credentials: 'include'});
+    if(!r.ok) throw new Error('http ' + r.status);
+    var b = await r.blob();
+    if(!b || b.size === 0) throw new Error('empty');
+    var name = nameFromUrl(u);
+    // uzantı yoksa mime'dan tahmin et
+    if(!/\.[a-z0-9]{2,5}$/i.test(name)){
+      var ext = (b.type||'').split('/')[1]||'';
+      ext = ext.split(';')[0].replace('jpeg','jpg').replace('quicktime','mov');
+      if(ext) name = name + '.' + ext;
+    }
+    saveBlob(b, name);
+    return 'ok';
+  } catch(e) {
+    try {
+      var a = document.createElement('a');
+      a.href = u;
+      a.download = nameFromUrl(u);
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return 'fallback';
+    } catch(e2) {
+      window.open(u, '_blank');
+      return 'opened';
+    }
+  }
+})(" + literal + @");";
+            await view.ExecuteScriptAsync(script);
+        }
+        catch
+        {
+            // İndirme tetiklenemedi - son çare: yeni sekmede aç
+            try
+            {
+                if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+                {
+                    view.Source = uri;
+                }
+            }
+            catch { }
         }
     }
 
