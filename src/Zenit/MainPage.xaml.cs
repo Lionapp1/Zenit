@@ -148,7 +148,7 @@ public sealed partial class MainPage : Page
             ToolTipService.SetToolTip(header, text);
         }
 
-        if (Tabs.SelectedItem == item)
+        if (Tabs.SelectedItem is TabViewItem selectedTab && selectedTab == item)
         {
             UpdateWindowTitle();
         }
@@ -183,7 +183,7 @@ public sealed partial class MainPage : Page
             if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                 url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
             {
-                if (item == Tabs.SelectedItem)
+                if (Tabs.SelectedItem is TabViewItem selectedTab && selectedTab == item)
                 {
                     activeIndex = urls.Count;
                 }
