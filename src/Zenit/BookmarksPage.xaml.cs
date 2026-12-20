@@ -62,7 +62,7 @@ public sealed partial class BookmarksPage : Page
         {
             Glyph = "\uE735",
             FontSize = 16,
-            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitAccentBrush"],
+            Foreground = InternalUi.SecondaryText,
             VerticalAlignment = VerticalAlignment.Center,
         };
 

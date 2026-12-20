@@ -31,8 +31,6 @@ public sealed partial class DownloadsPage : Page
 
     private static Brush Secondary => (Brush)Application.Current.Resources["ZenitSecondaryTextBrush"];
 
-    private static Brush Accent => (Brush)Application.Current.Resources["ZenitAccentBrush"];
-
     private void Refresh()
     {
         var files = DownloadStore.GetPaths().Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
@@ -90,7 +88,7 @@ public sealed partial class DownloadsPage : Page
             Glyph = "\uE8A5",
             FontSize = 18,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = Accent,
+            Foreground = Secondary,
         };
 
         var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };

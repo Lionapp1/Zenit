@@ -60,7 +60,7 @@ public sealed partial class HistoryPage : Page
         {
             Glyph = "\uE81C",
             FontSize = 16,
-            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitAccentBrush"],
+            Foreground = InternalUi.SecondaryText,
             VerticalAlignment = VerticalAlignment.Center,
         };
 

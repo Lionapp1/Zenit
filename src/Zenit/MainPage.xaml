@@ -174,7 +174,7 @@
         <KeyboardAccelerator Key="Escape" Invoked="InternalCloseAccelerator_Invoked" />
       </Grid.KeyboardAccelerators>
 
-      <Border Background="#59000000" Tapped="InternalBackdrop_Tapped" />
+      <Border Background="#99000000" Tapped="InternalBackdrop_Tapped" />
 
       <Border x:Name="InternalSheet"
               HorizontalAlignment="Center" VerticalAlignment="Center"
