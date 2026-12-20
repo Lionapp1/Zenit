@@ -21,7 +21,7 @@
     </Grid>
 
     <Border Grid.Row="1" Style="{StaticResource ZenitCardStyle}">
-      <ListView x:Name="HistoryList" Margin="8" SelectionMode="None" />
+      <ListView x:Name="HistoryList" Margin="8" SelectionMode="None" IsItemClickEnabled="True" ItemClick="HistoryList_ItemClick" />
     </Border>
   </Grid>
 </Page>

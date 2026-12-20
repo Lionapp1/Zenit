@@ -99,14 +99,6 @@ public sealed partial class DownloadsPage : Page
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxWidth = 480,
         });
-        text.Children.Add(new TextBlock
-        {
-            Text = Path.GetDirectoryName(path) ?? string.Empty,
-            FontSize = 11,
-            Foreground = Secondary,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 480,
-        });
 
         string status;
         if (path.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase))

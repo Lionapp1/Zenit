@@ -21,6 +21,14 @@ public sealed partial class BookmarksPage : Page
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => Refresh();
 
+    private void BookmarksList_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is Grid row && row.Tag is Bookmark bookmark)
+        {
+            MainPage.Current?.NavigateTo(bookmark.Url);
+        }
+    }
+
     private void Refresh()
     {
         var query = SearchBox.Text?.Trim() ?? string.Empty;
@@ -50,58 +58,45 @@ public sealed partial class BookmarksPage : Page
         }
     }
 
+    /// <summary>Sade satır: yıldız + başlık; tamamına tıklayınca açılır.</summary>
     private static Grid Row(Bookmark bookmark)
     {
-        var row = new Grid { Padding = new Thickness(12, 8, 12, 8), ColumnSpacing = 12 };
+        var row = new Grid { Padding = new Thickness(12, 6, 12, 6), ColumnSpacing = 12, Tag = bookmark };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var icon = new FontIcon
         {
-            Glyph = "\uE735",
-            FontSize = 16,
+            Glyph = "\uE734",
+            FontSize = 15,
             Foreground = InternalUi.SecondaryText,
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock
+        var title = new TextBlock
         {
             Text = bookmark.Title,
             FontWeight = FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 520,
-        });
-        text.Children.Add(new TextBlock
-        {
-            Text = bookmark.Url,
-            FontSize = 11,
-            Foreground = InternalUi.SecondaryText,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 520,
-        });
-
-        var open = new Button
-        {
-            Content = new FontIcon { Glyph = "\uE8A7", FontSize = 12 },
             VerticalAlignment = VerticalAlignment.Center,
         };
-        open.Click += (s, e) => MainPage.Current?.NavigateTo(bookmark.Url);
+        Grid.SetColumn(title, 1);
 
         var delete = new Button
         {
-            Content = new FontIcon { Glyph = "\uE74D", FontSize = 12 },
+            Content = new FontIcon { Glyph = "\uE74D", FontSize = 11 },
+            Padding = new Thickness(6),
+            MinWidth = 0,
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Center,
         };
         delete.Click += (s, e) => BookmarkStore.Remove(bookmark.Url);
+        Grid.SetColumn(delete, 2);
 
-        Grid.SetColumn(open, 2);
-        Grid.SetColumn(delete, 3);
         row.Children.Add(icon);
-        row.Children.Add(text);
-        row.Children.Add(open);
+        row.Children.Add(title);
         row.Children.Add(delete);
         return row;
     }
