@@ -14,6 +14,8 @@ public sealed partial class ExtensionsPage : Page
     {
         InitializeComponent();
         Load();
+        // Sayfa onbellege alindigi icin her acilista guncel durumu yansit
+        Loaded += (s, e) => Load();
     }
 
     private void Load()

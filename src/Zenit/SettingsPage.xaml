@@ -3,7 +3,8 @@
     x:Class="Zenit.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="#F6F7F9">
+    Background="#F6F7F9"
+    NavigationCacheMode="Required">
   <Grid>
     <Grid.RowDefinitions>
       <RowDefinition Height="*" />

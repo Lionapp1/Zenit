@@ -1,0 +1,4 @@
+{
+  "name": "Görünmeyen Videoları Duraklat",
+  "script": "pause-offscreen-videos.js"
+}

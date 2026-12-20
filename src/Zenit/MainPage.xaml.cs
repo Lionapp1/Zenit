@@ -792,8 +792,17 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        InternalSheet.Width = Math.Min(w, Math.Min(940, Math.Max(280, w - 96)));
-        InternalSheet.Height = Math.Min(h, Math.Min(680, Math.Max(220, h - 80)));
+        // Boyut degismediyse layout'u gecersiz kilma
+        var width = Math.Min(w, Math.Min(940, Math.Max(280, w - 96)));
+        var height = Math.Min(h, Math.Min(680, Math.Max(220, h - 80)));
+        if (InternalSheet.Width != width)
+        {
+            InternalSheet.Width = width;
+        }
+        if (InternalSheet.Height != height)
+        {
+            InternalSheet.Height = height;
+        }
     }
 
     private void InternalClose_Click(object sender, RoutedEventArgs e) => CloseInternalSheet();
