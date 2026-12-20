@@ -9,4 +9,6 @@ public sealed partial class AboutPage : Page
         InitializeComponent();
         VersionText.Text = "Sürüm v" + UpdateService.CurrentVersion.ToString(3);
     }
+
+    private void CheckUpdates_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) => MainPage.Current?.CheckUpdatesNow();
 }

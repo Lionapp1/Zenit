@@ -2,16 +2,23 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Zenit;
 
-public sealed record UpdateInfo(Version Version, string Tag, string DownloadUrl);
+public sealed record UpdateInfo(
+    Version Version,
+    string Tag,
+    string DownloadUrl,
+    string ReleaseNotes,
+    string? Sha256);
 
 /// <summary>
 /// GitHub Releases tabanlı güncelleme: yeni sürümü kontrol eder, kurulum
-/// paketini indirir ve sessizce çalıştırır (Chrome'daki güncelleme akışı gibi).
+/// paketini indirir (ilerleme + SHA-256 doğrulama) ve sessizce çalıştırır.
 /// </summary>
 public static class UpdateService
 {
@@ -52,42 +59,107 @@ public static class UpdateService
             return null;
         }
 
+        var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? string.Empty : string.Empty;
+
         string? downloadUrl = null;
+        string? sha256 = null;
         if (root.TryGetProperty("assets", out var assets))
         {
             foreach (var asset in assets.EnumerateArray())
             {
                 var name = asset.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
-                if (name.EndsWith("Setup.exe", StringComparison.OrdinalIgnoreCase) &&
-                    asset.TryGetProperty("browser_download_url", out var url))
+                if (!name.EndsWith("Setup.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (asset.TryGetProperty("browser_download_url", out var url))
                 {
                     downloadUrl = url.GetString();
-                    break;
+                }
+
+                // GitHub asset digest: "sha256:<hex>" (varsa doğrulama için)
+                if (asset.TryGetProperty("digest", out var digest))
+                {
+                    var text = digest.GetString();
+                    if (!string.IsNullOrEmpty(text) && text.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        sha256 = text["sha256:".Length..];
+                    }
+                }
+
+                break;
+            }
+        }
+
+        return downloadUrl is null ? null : new UpdateInfo(version, tag, downloadUrl, notes, sha256);
+    }
+
+    /// <summary>
+    /// Kurulum paketini geçici klasöre indirir; ilerlemeyi bildirir ve
+    /// varsa SHA-256 özetini doğrular (bozuk/eksik indirmeyi engeller).
+    /// </summary>
+    public static async Task<string> DownloadAsync(
+        UpdateInfo info,
+        IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var http = CreateHttpClient();
+        using var response = await http.GetAsync(info.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var total = response.Content.Headers.ContentLength ?? -1;
+        var path = Path.Combine(Path.GetTempPath(), $"Zenit-Setup-{info.Tag}.exe");
+
+        await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken))
+        await using (var output = File.Create(path))
+        {
+            var buffer = new byte[81920];
+            long received = 0;
+            int read;
+            while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
+            {
+                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                received += read;
+                if (total > 0)
+                {
+                    progress?.Report((double)received / total);
                 }
             }
         }
 
-        return downloadUrl is null ? null : new UpdateInfo(version, tag, downloadUrl);
-    }
+        if (!string.IsNullOrEmpty(info.Sha256))
+        {
+            await using var verify = File.OpenRead(path);
+            var hash = Convert.ToHexString(await SHA256.HashDataAsync(verify, cancellationToken));
+            if (!hash.Equals(info.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                File.Delete(path);
+                throw new InvalidOperationException("Güncelleme dosyası doğrulanamadı (SHA-256 uyuşmuyor).");
+            }
+        }
 
-    /// <summary>Kurulum paketini geçici klasöre indirir ve yolunu döner.</summary>
-    public static async Task<string> DownloadAsync(UpdateInfo info)
-    {
-        using var http = CreateHttpClient();
-        var bytes = await http.GetByteArrayAsync(info.DownloadUrl);
-        var path = Path.Combine(Path.GetTempPath(), $"Zenit-Setup-{info.Tag}.exe");
-        await File.WriteAllBytesAsync(path, bytes);
+        progress?.Report(1);
         return path;
     }
 
-    /// <summary>Kurulumu sessizce çalıştırır, bittiğinde uygulamayı yeniden açar.</summary>
+    /// <summary>
+    /// Kurulumu sessizce çalıştırır; kurulum ne olursa olsun uygulamayı
+    /// yeniden açar (kullanıcı boşta kalmaz) ve geçici dosyaları temizler.
+    /// </summary>
     public static void InstallAndRestart(string setupPath)
     {
         var exePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
+        var logPath = Path.Combine(Path.GetTempPath(), "Zenit-Update.log");
+
         var script =
             "@echo off\r\n" +
-            "start \"\" /wait \"" + setupPath + "\" /SILENT /CLOSEAPPLICATIONS\r\n" +
-            (exePath.Length > 0 ? "start \"\" \"" + exePath + "\"\r\n" : string.Empty);
+            "setlocal\r\n" +
+            "rem Zenit guncelleme betigi\r\n" +
+            "start \"\" /wait \"" + setupPath + "\" /SILENT /CLOSEAPPLICATIONS /NORESTART\r\n" +
+            "if errorlevel 1 echo Kurulum hata kodu: %errorlevel% >> \"" + logPath + "\"\r\n" +
+            (exePath.Length > 0 ? "start \"\" \"" + exePath + "\"\r\n" : string.Empty) +
+            "del \"" + setupPath + "\" >nul 2>&1\r\n";
 
         var scriptPath = Path.Combine(Path.GetTempPath(), "Zenit-Update.cmd");
         File.WriteAllText(scriptPath, script);

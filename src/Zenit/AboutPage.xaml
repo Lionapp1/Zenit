@@ -26,6 +26,20 @@
         </StackPanel>
       </Border>
 
+      <Border Style="{StaticResource ZenitCardStyle}">
+        <Grid Padding="16" ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="Güncellemeler" FontWeight="SemiBold" />
+            <TextBlock Text="Yeni sürüm var mı denetle" Style="{StaticResource ZenitCaptionStyle}" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="Denetle" Click="CheckUpdates_Click" />
+        </Grid>
+      </Border>
+
       <StackPanel Spacing="8">
         <TextBlock Text="SİSTEM" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
         <Border Style="{StaticResource ZenitCardStyle}">

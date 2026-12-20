@@ -1179,7 +1179,10 @@ public sealed partial class MainPage : Page
 
     private static Style SubtitleStyle => (Style)Application.Current.Resources["ZenitSubtitleStyle"];
 
-    private async void MenuUpdate_Click(object sender, RoutedEventArgs e)
+    private void MenuUpdate_Click(object sender, RoutedEventArgs e) => CheckUpdatesNow();
+
+    /// <summary>Güncellemeyi denetler; varsa güncelleme penceresini açar.</summary>
+    public async void CheckUpdatesNow()
     {
         try
         {
@@ -1229,18 +1232,47 @@ public sealed partial class MainPage : Page
 
     private async Task ShowUpdateDialogAsync(UpdateInfo info)
     {
-        var infoPanel = new StackPanel { Spacing = 6 };
-        infoPanel.Children.Add(new TextBlock
+        var panel = new StackPanel { Spacing = 8, MinWidth = 420 };
+
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        header.Children.Add(new FontIcon
         {
-            Text = $"Zenit {info.Tag} hazır",
-            Style = SubtitleStyle,
+            Glyph = "\uE895",
+            FontSize = 24,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitAccentBrush"],
         });
-        infoPanel.Children.Add(new TextBlock
+        header.Children.Add(new StackPanel
         {
-            Text = $"Şu anki sürüm: v{UpdateService.CurrentVersion.ToString(3)}",
-            Style = CaptionStyle,
+            Spacing = 2,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                new TextBlock { Text = $"Zenit {info.Tag} hazır", FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                new TextBlock
+                {
+                    Text = $"Şu anki sürüm: v{UpdateService.CurrentVersion.ToString(3)}",
+                    Style = CaptionStyle,
+                },
+            },
         });
-        infoPanel.Children.Add(new TextBlock
+        panel.Children.Add(header);
+
+        if (!string.IsNullOrWhiteSpace(info.ReleaseNotes))
+        {
+            panel.Children.Add(new TextBlock { Text = "Yenilikler", Style = SectionStyle, Margin = new Thickness(0, 10, 0, 0) });
+            panel.Children.Add(new ScrollViewer
+            {
+                MaxHeight = 180,
+                Content = new TextBlock
+                {
+                    Text = info.ReleaseNotes.Length > 4000 ? info.ReleaseNotes[..4000] + "…" : info.ReleaseNotes,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 12,
+                },
+            });
+        }
+
+        panel.Children.Add(new TextBlock
         {
             Text = "Güncelleme indirilip kurulacak; ardından Zenit otomatik olarak yeniden açılacak.",
             Style = CaptionStyle,
@@ -1250,7 +1282,7 @@ public sealed partial class MainPage : Page
         var dialog = new ContentDialog
         {
             Title = "Güncelleme hazır",
-            Content = infoPanel,
+            Content = new ScrollViewer { Content = panel, MaxHeight = 380 },
             PrimaryButtonText = "Güncelle ve Yeniden Başlat",
             CloseButtonText = "Daha Sonra",
             DefaultButton = ContentDialogButton.Primary,
@@ -1262,13 +1294,11 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var progressPanel = new StackPanel { Spacing = 10 };
-        progressPanel.Children.Add(new ProgressBar { IsIndeterminate = true });
-        progressPanel.Children.Add(new TextBlock
-        {
-            Text = "İndirme bitince Zenit kapanıp yeniden açılacak.",
-            Style = CaptionStyle,
-        });
+        var progressBar = new ProgressBar { IsIndeterminate = true, Maximum = 1 };
+        var statusText = new TextBlock { Text = "Bağlanılıyor…", Style = CaptionStyle };
+        var progressPanel = new StackPanel { Spacing = 10, MinWidth = 380 };
+        progressPanel.Children.Add(progressBar);
+        progressPanel.Children.Add(statusText);
 
         var progressDialog = new ContentDialog
         {
@@ -1279,18 +1309,27 @@ public sealed partial class MainPage : Page
 
         _ = progressDialog.ShowAsync();
 
+        var progress = new Progress<double>(value => DispatcherQueue.TryEnqueue(() =>
+        {
+            progressBar.IsIndeterminate = false;
+            progressBar.Value = value;
+            statusText.Text = $"%{Math.Round(value * 100)} indirildi";
+        }));
+
         string setupPath;
         try
         {
-            setupPath = await UpdateService.DownloadAsync(info);
+            setupPath = await UpdateService.DownloadAsync(info, progress);
         }
-        catch
+        catch (Exception ex)
         {
             progressDialog.Hide();
-            await ShowMessageAsync("Güncelleme", "İndirme başarısız oldu. İnternet bağlantınızı kontrol edin.");
+            var reason = ex is InvalidOperationException ? ex.Message : "İndirme başarısız oldu.";
+            await ShowMessageAsync("Güncelleme", reason + "\nİnternet bağlantınızı kontrol edin.");
             return;
         }
 
+        statusText.Text = "Kurulum başlatılıyor…";
         progressDialog.Hide();
         UpdateService.InstallAndRestart(setupPath);
         Application.Current.Exit();
