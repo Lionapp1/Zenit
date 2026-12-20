@@ -19,8 +19,13 @@
           <TextBlock Text="GENEL" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
           <Border Style="{StaticResource ZenitCardStyle}">
             <StackPanel>
-              <Grid Padding="16">
-                <StackPanel Spacing="6">
+              <Grid Padding="16" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE80F;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <StackPanel Grid.Column="1" Spacing="6">
                   <TextBlock Text="Ana sayfa adresi" FontWeight="SemiBold" />
                   <TextBlock Text="Yeni sekme ve ana sayfa düğmesi bu adresi kullanır." Style="{StaticResource ZenitCaptionStyle}" />
                   <TextBox x:Name="HomeUrlBox" PlaceholderText="https://www.google.com" Margin="0,4,0,0" />
@@ -29,16 +34,18 @@
 
               <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 
-              <Grid Padding="16" ColumnSpacing="16">
+              <Grid Padding="16" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="2" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE895;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Başlangıçta güncellemeleri denetle" FontWeight="SemiBold" />
                   <TextBlock Text="Yeni sürüm çıktığında bildirim gösterilir." Style="{StaticResource ZenitCaptionStyle}" />
                 </StackPanel>
-                <ToggleSwitch x:Name="UpdatesToggle" Grid.Column="1" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+                <ToggleSwitch x:Name="UpdatesToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
               </Grid>
             </StackPanel>
           </Border>
@@ -49,58 +56,50 @@
           <TextBlock Text="GİZLİLİK" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
           <Border Style="{StaticResource ZenitCardStyle}">
             <StackPanel>
-              <Grid Padding="16" ColumnSpacing="16">
+              <Grid Padding="16" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="2" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE72E;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Reklam ve izleyici engelleme" FontWeight="SemiBold" />
                   <TextBlock Text="Bilinen reklam/izleyici alan adlarına yapılan istekler engellenir." Style="{StaticResource ZenitCaptionStyle}" />
                 </StackPanel>
-                <ToggleSwitch x:Name="TrackerToggle" Grid.Column="1" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+                <ToggleSwitch x:Name="TrackerToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
               </Grid>
 
               <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 
-              <Grid Padding="16" ColumnSpacing="16">
+              <Grid Padding="16" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="2" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE943;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="JavaScript'i engelle" FontWeight="SemiBold" />
                   <TextBlock Text="Güvenlik/gizlilik için; çoğu site çalışmaz. Yeniden yüklemede etkili olur." Style="{StaticResource ZenitCaptionStyle}" />
                 </StackPanel>
-                <ToggleSwitch x:Name="ScriptsToggle" Grid.Column="1" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+                <ToggleSwitch x:Name="ScriptsToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
               </Grid>
 
               <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 
-              <Grid Padding="16" ColumnSpacing="16">
+              <Grid Padding="16" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Spacing="2" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE74D;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Tarama verileri" FontWeight="SemiBold" />
                   <TextBlock Text="Geçmiş, çerezler, önbellek ve site verilerini temizle." Style="{StaticResource ZenitCaptionStyle}" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="Temizle…" Click="ClearData_Click" VerticalAlignment="Center" />
-              </Grid>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
-        <!-- EKLENTİLER -->
-        <StackPanel Spacing="8">
-          <TextBlock Text="EKLENTİLER" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
-          <Border Style="{StaticResource ZenitCardStyle}">
-            <StackPanel>
-              <StackPanel x:Name="ExtensionsPanel" />
-              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
-              <Grid Padding="16">
-                <TextBlock Text="Değişiklikler yeni sekme/yüklemede uygulanır." Style="{StaticResource ZenitCaptionStyle}" />
+                <Button Grid.Column="2" Content="Temizle…" Click="ClearData_Click" VerticalAlignment="Center" />
               </Grid>
             </StackPanel>
           </Border>
@@ -154,23 +153,6 @@
                 </Border>
                 <TextBlock Grid.Column="1" Text="Sayfayı yenile" VerticalAlignment="Center" />
               </Grid>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-
-        <!-- HAKKINDA -->
-        <StackPanel Spacing="8">
-          <TextBlock Text="HAKKINDA" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
-          <Border Style="{StaticResource ZenitCardStyle}">
-            <StackPanel Padding="16" Spacing="8">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Border Background="#EEF4FF" CornerRadius="999" Padding="10,3">
-                  <TextBlock x:Name="VersionText" FontSize="12" Foreground="#2457B2" />
-                </Border>
-                <TextBlock Text="Zenit" FontWeight="SemiBold" VerticalAlignment="Center" />
-              </StackPanel>
-              <TextBlock Text="WebView2 (Chromium) tabanlı modern masaüstü tarayıcı." Style="{StaticResource ZenitCaptionStyle}" />
-              <HyperlinkButton Content="github.com/Lionapp1/Zenit" NavigateUri="https://github.com/Lionapp1/Zenit" Padding="0" />
             </StackPanel>
           </Border>
         </StackPanel>

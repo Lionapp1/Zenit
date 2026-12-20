@@ -1,7 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Zenit;
@@ -22,29 +21,6 @@ public sealed partial class SettingsPage : Page
         UpdatesToggle.IsOn = AppSettings.Current.CheckUpdatesOnStartup;
         TrackerToggle.IsOn = AppSettings.Current.BlockTrackers;
         ScriptsToggle.IsOn = AppSettings.Current.BlockScripts;
-        VersionText.Text = "Sürüm v" + UpdateService.CurrentVersion.ToString(3);
-
-        ExtensionsPanel.Children.Clear();
-        var first = true;
-        foreach (var ext in ExtensionService.Discover())
-        {
-            if (!first)
-            {
-                ExtensionsPanel.Children.Add(InternalUi.Divider());
-            }
-            first = false;
-            ExtensionsPanel.Children.Add(InternalUi.ExtensionRow(ext));
-        }
-
-        if (first)
-        {
-            ExtensionsPanel.Children.Add(new TextBlock
-            {
-                Text = "Yüklü eklenti yok.",
-                Margin = new Thickness(16, 12, 16, 12),
-                Foreground = InternalUi.SecondaryText,
-            });
-        }
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -53,15 +29,7 @@ public sealed partial class SettingsPage : Page
         AppSettings.Current.CheckUpdatesOnStartup = UpdatesToggle.IsOn;
         AppSettings.Current.BlockTrackers = TrackerToggle.IsOn;
         AppSettings.Current.BlockScripts = ScriptsToggle.IsOn;
-        foreach (var toggle in ExtensionsPanel.Children.OfType<Grid>().SelectMany(g => g.Children.OfType<ToggleSwitch>()))
-        {
-            if (toggle.Tag is string id)
-            {
-                AppSettings.Current.Extensions[id] = toggle.IsOn;
-            }
-        }
         AppSettings.Save();
-        MainPage.Current?.ApplyExtensionStates();
         MainPage.Current?.ApplyPrivacySettings();
         SavedText.Text = "Kaydedildi.";
     }

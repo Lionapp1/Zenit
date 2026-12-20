@@ -122,7 +122,7 @@
             </MenuFlyoutItem>
             <MenuFlyoutItem Text="Profil" Click="MenuProfile_Click">
               <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Folder" />
+                <FontIcon Glyph="&#xE77B;" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
@@ -138,7 +138,7 @@
             </MenuFlyoutItem>
             <MenuFlyoutItem Text="Hakkında" Click="MenuAbout_Click">
               <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Help" />
+                <FontIcon Glyph="&#xE946;" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
