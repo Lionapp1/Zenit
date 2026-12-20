@@ -7,7 +7,8 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **WebView2 kontrolü**: Sayfa render etme, JavaScript, WebView2 event'leri.
 - **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
 - **İkonlu araç çubuğu**: Geri, İleri, Yenile, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
-- **Adres çubuğu ipucu**: Adres çubuğunda üzerine gelince tam URL (https:// dahil) tooltip olarak gösterilir; gösterim her zaman sade (protokol ve son / gizlenir).
+- **Adres çubuğu içi**: solda güvenlik ikonu (https’te kilit), sağda favori yıldızı (sayfayı favorilere ekler/çıkarır); gösterim her zaman sade (protokol ve son / gizlenir), odaklanınca tam URL.
+- **Geçmiş ve Favoriler**: Her sekmede ziyaret edilen sayfalar geçmişe (`%LOCALAPPDATA%\Zenit\history.json`), yıldızla işaretlenenler favorilere (`bookmarks.json`) kaydedilir. `zenit://history` ve `zenit://bookmarks` sayfalarında aranabilir, açılabilir, tek tek veya toplu silinebilir; menüde ayrıca kısayolları vardır.
 - **İndirilenler**: Yalnızca Zenit içinden yapılan indirmeler listelenir (Downloads klasörü taranmaz). Liste gerçek zamanlı güncellenir (indirme başlayınca/bittiğinde), kalıcıdır (`%LOCALAPPDATA%\Zenit\downloads.json`) ve seçili dosya açılabilir, klasör açılabilir, liste temizlenebilir.
 - **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü, profil verileri, indirilenler klasörü ve "Google hesabını yönet" kısayolu gösterilir.
 - **Hata bildirimleri**: Geçersiz URL / DNS hatası gibi durumda "Sayfa Yüklensemedi" mesajı gösterilir; WebView2 başlatılamasa bilgi verilir.

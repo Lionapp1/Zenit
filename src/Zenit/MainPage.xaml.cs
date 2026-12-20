@@ -309,6 +309,11 @@ public sealed partial class MainPage : Page
             };
             core.NavigationCompleted += (s, e) =>
             {
+                if (e.IsSuccess)
+                {
+                    RecordHistory(core);
+                }
+
                 if (IsActive(webView))
                 {
                     _isLoading = false;
@@ -507,6 +512,19 @@ public sealed partial class MainPage : Page
         {
             // Favicon alınamadı
         }
+    }
+
+    /// <summary>Başarıyla yüklenen http(s) sayfalarını geçmişe kaydeder.</summary>
+    private static void RecordHistory(CoreWebView2 core)
+    {
+        var url = core.Source;
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        var title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? url : core.DocumentTitle;
+        HistoryStore.Add(url, title);
     }
 
     private bool IsActive(WebView2 webView) => ActiveView == webView;
@@ -802,29 +820,34 @@ public sealed partial class MainPage : Page
         if (string.IsNullOrEmpty(url))
         {
             AddressLockIcon.Visibility = Visibility.Collapsed;
-            AddressCopyButton.Visibility = Visibility.Collapsed;
+            AddressFavoriteButton.Visibility = Visibility.Collapsed;
             return;
         }
 
         AddressLockIcon.Visibility = Visibility.Visible;
-        AddressCopyButton.Visibility = Visibility.Visible;
+        AddressFavoriteButton.Visibility = Visibility.Visible;
         AddressLockIcon.Glyph = url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
             ? "\uE72E" // kilit
             : "\uE774"; // dünya
     }
 
-    private async void AddressCopy_Click(object sender, RoutedEventArgs e)
+    private void AddressFavorite_Click(object sender, RoutedEventArgs e)
     {
         var url = GetCurrentUrl();
-        if (string.IsNullOrEmpty(url))
+        if (string.IsNullOrWhiteSpace(url))
         {
             return;
         }
 
-        CopyText(url);
-        AddressCopyIcon.Glyph = "\uE73E"; // onay
-        await Task.Delay(900);
-        AddressCopyIcon.Glyph = "\uE8C8"; // kopyala
+        var title = ActiveView?.CoreWebView2?.DocumentTitle ?? url;
+        BookmarkStore.Toggle(url, title);
+        UpdateFavoriteIcon(url);
+    }
+
+    /// <summary>Adres çubuğundaki yıldızı favori durumuna göre doldurur.</summary>
+    private void UpdateFavoriteIcon(string url)
+    {
+        AddressFavoriteIcon.Glyph = BookmarkStore.Contains(url) ? "\uE735" : "\uE734";
     }
 
     public async void NavigateTo(string urlText)
@@ -880,7 +903,7 @@ public sealed partial class MainPage : Page
                 core.WebMessageReceived += (s, e) => OnWebMessage(view, e);
                 core.SourceChanged += (s, e) => { if (IsActive(view)) SyncBrowserState(); };
                 core.NavigationStarting += (s, e) => { if (IsActive(view)) { _isLoading = true; SyncBrowserState(); } };
-                core.NavigationCompleted += (s, e) => { if (IsActive(view)) { _isLoading = false; SyncBrowserState(); } SaveSession(); };
+                core.NavigationCompleted += (s, e) => { if (e.IsSuccess) RecordHistory(core); if (IsActive(view)) { _isLoading = false; SyncBrowserState(); } SaveSession(); };
                 core.DocumentTitleChanged += (s, e) => { var item = Tabs.SelectedItem as TabViewItem; if (item is not null) UpdateTabHeader(item, core.DocumentTitle); };
                 core.FaviconChanged += (s, e) => { var item = Tabs.SelectedItem as TabViewItem; if (item is not null) _ = UpdateTabIconAsync(view, item); };
                 core.ContextMenuRequested += (s, args) => ShowContextMenu(view, args);
@@ -952,6 +975,8 @@ public sealed partial class MainPage : Page
             "settings" or "ayarlar" => ("Ayarlar", "Zenit'i kendinize göre ayarlayın"),
             "downloads" or "indirilenler" => ("İndirilenler", "İndirdiğiniz dosyalar ve devam eden indirmeler"),
             "profile" or "profil" => ("Profil", "Tarayıcı profiliniz ve yerel verileriniz"),
+            "history" or "gecmis" => ("Geçmiş", "Ziyaret ettiğiniz sayfalar"),
+            "bookmarks" or "favoriler" => ("Favoriler", "Kaydettiğiniz sayfalar"),
             "extensions" or "uzantilar" or "eklentiler" => ("Eklentiler", "Yerleşik eklentileri yönetin"),
             "about" or "hakkinda" => ("Hakkında", "Sürüm ve proje bilgisi"),
             _ => ("Yeni Sekme", "Hızlı ve sade gezinme"),
@@ -981,6 +1006,8 @@ public sealed partial class MainPage : Page
         "settings" or "ayarlar" => typeof(SettingsPage),
         "downloads" or "indirilenler" => typeof(DownloadsPage),
         "profile" or "profil" => typeof(ProfilePage),
+        "history" or "gecmis" => typeof(HistoryPage),
+        "bookmarks" or "favoriler" => typeof(BookmarksPage),
         "extensions" or "uzantilar" or "eklentiler" => typeof(ExtensionsPage),
         "about" or "hakkinda" => typeof(AboutPage),
         _ => typeof(NewTabPage),
@@ -1033,6 +1060,7 @@ public sealed partial class MainPage : Page
         var view = ActiveView;
         var fullUrl = GetCurrentUrl();
         UpdateAddressIcon(fullUrl);
+        UpdateFavoriteIcon(fullUrl);
 
         if (AddressBar.FocusState == FocusState.Unfocused)
         {
@@ -1286,6 +1314,10 @@ public sealed partial class MainPage : Page
     private void MenuDownloads_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://downloads");
 
     private void MenuProfile_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://profile");
+
+    private void MenuHistory_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://history");
+
+    private void MenuBookmarks_Click(object sender, RoutedEventArgs e) => NavigateTo("zenit://bookmarks");
 
     private static Style SectionStyle => (Style)Application.Current.Resources["ZenitSectionHeaderStyle"];
 
