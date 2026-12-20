@@ -8,7 +8,7 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
 - **İkonlu araç çubuğu**: Geri, İleri, Yenile, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
 - **Adres çubuğu ipucu**: Adres çubuğunda üzerine gelince tam URL (https:// dahil) tooltip olarak gösterilir; gösterim her zaman sade (protokol ve son / gizlenir).
-- **İndirilenler**: Menüden "İndirilenler" seçilirse; WebView2 `DownloadStarting` eventiyle kaydedilen dosyalar (indirme başladığı anda) ve Downloads klasöründeki dosyalar (yazılım sırasında olan `.crdownload` dahil) listelenir; "Yenile" ile güncellenir, seçili dosya açılabilir, "İndirilenler klasörünü aç" ile klasör açılır.
+- **İndirilenler**: Yalnızca Zenit içinden yapılan indirmeler listelenir (Downloads klasörü taranmaz). Liste gerçek zamanlı güncellenir (indirme başlayınca/bittiğinde), kalıcıdır (`%LOCALAPPDATA%\Zenit\downloads.json`) ve seçili dosya açılabilir, klasör açılabilir, liste temizlenebilir.
 - **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü, profil verileri, indirilenler klasörü ve "Google hesabını yönet" kısayolu gösterilir.
 - **Hata bildirimleri**: Geçersiz URL / DNS hatası gibi durumda "Sayfa Yüklensemedi" mesajı gösterilir; WebView2 başlatılamasa bilgi verilir.
 - **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü (profil) gösterilir, "Klasörü aç" ile klasör açılır.
@@ -16,7 +16,7 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Menü (üç nokta)**: Ayarlar, Eklentiler, İndirilenler, Profil, Hakkında dahili sayfaları **modal pencere** olarak açılır; ayrıca Güncellemeleri Denetle ve **Uygulama Olarak Yükle**.
 - **Uygulama olarak yükle**: Bir siteyi masaüstü / Başlat menüsü kısayolu olarak kurar; kısayoldan açınca site araç çubuksuz pencerede açılır (Chrome'un "uygulama olarak yükle" davranışı gibi).
 - **Açık (light) tema**: Uygulama arayüzü ve web içeriği her yerde light tema ile uyumlu; üst bar macOS tarzı buzlu cam (akrilik).
-- **Eklenti sistemi**: Userscript tabanlı eklentiler (`Extensions\<ad>\manifest.json` + betik). Kurulu gelen **YouTube Reklam Engelleyici**; Ayarlar'dan açılıp kapatılabilir. Kullanıcı eklentileri `%LOCALAPPDATA%\Zenit\Extensions` klasörüne eklenir.
+- **Eklenti sistemi**: Userscript tabanlı eklentiler (`Extensions\<ad>\manifest.json` + betik). Kurulu gelenler: **YouTube Reklam Engelleyici**, **YouTube Shorts Gizle**, **Çerez Bildirimi Gizleyici**, **Metin Kopyalama Kilidini Aç**, **Yukarı Çık Butonu**; her biri Ayarlar/Eklentiler sayfasından açılıp kapatılabilir. Kullanıcı eklentileri `%LOCALAPPDATA%\Zenit\Extensions` klasörüne eklenir.
 - **Sekmeler**: Çoklu sekme (her sekme kendi WebView2'si), sekme ekleme/kapatma, sürükle-bırak sıralama, CTRL+T yeni sekme / CTRL+W sekme kapatma.
 - **Otomatik güncelleme**: GitHub Releases'ten yeni sürümü denetler, kurulum paketini indirir, sessizce kurar ve uygulamayı yeniden açar (Chrome'daki gibi); ayarlardan açılış denetimi kapatılabilir.
 - **Bellek tasarrufu**: Arka plandaki sekmeler askıya alınır (MemoryUsageTargetLevel = Low + TrySuspend), böylece bellek ve CPU kullanımı düşer; sekmeye dönünce otomatik devam eder.

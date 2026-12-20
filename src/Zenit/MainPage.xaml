@@ -96,9 +96,19 @@
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
-            <MenuFlyoutItem Text="Uygulama Olarak Yükle" Click="MenuInstallApp_Click">
+            <MenuFlyoutItem Text="İndirilenler" Click="MenuDownloads_Click">
               <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Pin" />
+                <SymbolIcon Symbol="Download" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem Text="Eklentiler" Click="MenuExtensions_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="AllApps" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutItem Text="Profil" Click="MenuProfile_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="Folder" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
@@ -107,29 +117,20 @@
                 <SymbolIcon Symbol="Setting" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-            <MenuFlyoutItem Text="Eklentiler" Click="MenuExtensions_Click">
-              <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="AllApps" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
             <MenuFlyoutItem Text="Güncellemeleri Denetle" Click="MenuUpdate_Click">
               <MenuFlyoutItem.Icon>
                 <SymbolIcon Symbol="Sync" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-            <MenuFlyoutItem Text="İndirilenler" Click="MenuDownloads_Click">
-              <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Download" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutItem Text="Profil" Click="MenuProfile_Click">
-              <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Folder" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
             <MenuFlyoutItem Text="Hakkında" Click="MenuAbout_Click">
               <MenuFlyoutItem.Icon>
                 <SymbolIcon Symbol="Help" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem Text="Uygulama Olarak Yükle" Click="MenuInstallApp_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="Pin" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
           </MenuFlyout>

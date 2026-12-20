@@ -22,7 +22,6 @@
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
         <Button Content="Klasörü aç" Click="OpenFolder_Click" />
-        <Button Content="Yenile" Click="Refresh_Click" />
         <Button Content="Temizle" Click="Clear_Click" />
       </StackPanel>
     </Grid>

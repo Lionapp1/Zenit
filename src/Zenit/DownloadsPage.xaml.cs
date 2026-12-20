@@ -16,8 +16,16 @@ public sealed partial class DownloadsPage : Page
     {
         InitializeComponent();
         FolderText.Text = "Klasör: " + GetDownloadsFolder();
-        Refresh();
+        Loaded += (s, e) =>
+        {
+            DownloadStore.Changed += OnStoreChanged;
+            Refresh();
+        };
+        Unloaded += (s, e) => DownloadStore.Changed -= OnStoreChanged;
     }
+
+    /// <summary>İndirme listesi değiştiğinde (gerçek zamanlı) listeyi yeniler.</summary>
+    private void OnStoreChanged() => DispatcherQueue.TryEnqueue(Refresh);
 
     private static string GetDownloadsFolder() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
@@ -25,44 +33,9 @@ public sealed partial class DownloadsPage : Page
 
     private static Brush Accent => (Brush)Application.Current.Resources["ZenitAccentBrush"];
 
-    /// <summary>DownloadStore + Downloads klasöründeki benzersiz dosya yolları (en yeni önce).</summary>
-    private static List<string> CollectPaths()
-    {
-        var files = new List<string>();
-        foreach (var path in DownloadStore.GetPaths())
-        {
-            if (!string.IsNullOrWhiteSpace(path) && !files.Contains(path))
-            {
-                files.Add(path);
-            }
-        }
-
-        if (Directory.Exists(GetDownloadsFolder()))
-        {
-            try
-            {
-                var dirFiles = Directory.GetFiles(GetDownloadsFolder()).ToList();
-                dirFiles.Sort((a, b) => File.GetLastWriteTimeUtc(b).CompareTo(File.GetLastWriteTimeUtc(a)));
-                foreach (var file in dirFiles)
-                {
-                    if (!files.Contains(file))
-                    {
-                        files.Add(file);
-                    }
-                }
-            }
-            catch
-            {
-                // Klasör okunamadı
-            }
-        }
-
-        return files;
-    }
-
     private void Refresh()
     {
-        var files = CollectPaths();
+        var files = DownloadStore.GetPaths().Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
         DownloadsList.Items.Clear();
 
         if (files.Count == 0)
@@ -84,7 +57,7 @@ public sealed partial class DownloadsPage : Page
             });
             empty.Children.Add(new TextBlock
             {
-                Text = "Bir dosya indirdiğinizde burada görünecek.",
+                Text = "Zenit ile bir dosya indirdiğinizde burada görünecek.",
                 FontSize = 13,
                 Foreground = Secondary,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -191,8 +164,6 @@ public sealed partial class DownloadsPage : Page
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(GetDownloadsFolder());
-
-    private void Refresh_Click(object sender, RoutedEventArgs e) => Refresh();
 
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
