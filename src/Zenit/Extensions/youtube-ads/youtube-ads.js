@@ -56,11 +56,19 @@
 
   function start() {
     removeAds(document);
-    new MutationObserver(function () {
+    var observer = new MutationObserver(function () {
       removeAds(document);
       skipVideoAd();
-    }).observe(document.documentElement, { childList: true, subtree: true });
-    setInterval(skipVideoAd, 500);
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    var timer = setInterval(skipVideoAd, 500);
+
+    if (window.__zenit) {
+      window.__zenit.onDisable(function () {
+        observer.disconnect();
+        clearInterval(timer);
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

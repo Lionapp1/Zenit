@@ -113,6 +113,48 @@ public sealed partial class MainPage : Page
         InitializeTabAsync(entry, entry.Tab, url);
     }
 
+    /// <summary>
+    /// Eklenti durumları değiştiğinde açık sayfalara hemen uygular:
+    /// kapatılan eklenti temizlenir, açılan eklenti çalıştırılır.
+    /// </summary>
+    public async void ApplyExtensionStates()
+    {
+        var extensions = ExtensionService.Discover();
+        foreach (var obj in Tabs.TabItems)
+        {
+            if (obj is not TabViewItem item || item.Tag is not TabEntry entry)
+            {
+                continue;
+            }
+
+            var core = entry.WebView.CoreWebView2;
+            if (core is null)
+            {
+                continue;
+            }
+
+            foreach (var ext in extensions)
+            {
+                try
+                {
+                    if (ExtensionService.IsEnabled(ext.Id))
+                    {
+                        await core.ExecuteScriptAsync(ExtensionService.Wrap(ext));
+                    }
+                    else
+                    {
+                        var id = JsonSerializer.Serialize(ext.Id);
+                        await core.ExecuteScriptAsync("window.__zenit && window.__zenit.disable(" + id + ");");
+                    }
+                }
+                catch
+                {
+                    // Sayfa hazır değil
+                }
+            }
+        }
+    }
+
     private async void InitializeTabAsync(TabEntry entry, TabViewItem item, string url)
     {
         var webView = entry.WebView;
@@ -127,6 +169,7 @@ public sealed partial class MainPage : Page
             var core = webView.CoreWebView2;
             ApplyBrowserIdentity(core);
             _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
+            _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionRuntimeScript);
             foreach (var extensionScript in ExtensionService.GetEnabledScripts())
             {
                 _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
@@ -364,6 +407,18 @@ public sealed partial class MainPage : Page
             core.Settings.UserAgent = userAgent[..edgeIndex];
         }
     }
+
+    /// <summary>Eklentilerin çalışma zamanında açılıp kapatılabilmesi için ortak yardımcı.</summary>
+    private const string ExtensionRuntimeScript =
+        "(function(){" +
+        "var z=window.__zenit=window.__zenit||{};" +
+        "z.loaded=z.loaded||{};" +
+        "z.cleanups=z.cleanups||{};" +
+        "z.onDisable=function(fn){var id=z.current;if(!id){return;}(z.cleanups[id]=z.cleanups[id]||[]).push(fn);};" +
+        "z.disable=function(id){" +
+        "(z.cleanups[id]||[]).forEach(function(fn){try{fn();}catch(e){}});" +
+        "delete z.cleanups[id];delete z.loaded[id];};" +
+        "})();";
 
     /// <summary>Kaydırma çubuğunu ince/modern yapar (uyumlu, siteleri bozmaz).</summary>
     private const string UiEnhanceScript =
@@ -625,6 +680,37 @@ public sealed partial class MainPage : Page
 
     private void AddressBar_LostFocus(object sender, RoutedEventArgs e) => SyncBrowserState();
 
+    /// <summary>Adres çubuğundaki güvenlik ikonunu URL şemasına göre günceller.</summary>
+    private void UpdateAddressIcon(string url)
+    {
+        if (string.IsNullOrEmpty(url))
+        {
+            AddressLockIcon.Visibility = Visibility.Collapsed;
+            AddressCopyButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        AddressLockIcon.Visibility = Visibility.Visible;
+        AddressCopyButton.Visibility = Visibility.Visible;
+        AddressLockIcon.Glyph = url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            ? "\uE72E" // kilit
+            : "\uE774"; // dünya
+    }
+
+    private async void AddressCopy_Click(object sender, RoutedEventArgs e)
+    {
+        var url = GetCurrentUrl();
+        if (string.IsNullOrEmpty(url))
+        {
+            return;
+        }
+
+        CopyText(url);
+        AddressCopyIcon.Glyph = "\uE73E"; // onay
+        await Task.Delay(900);
+        AddressCopyIcon.Glyph = "\uE8C8"; // kopyala
+    }
+
     public async void NavigateTo(string urlText)
     {
         var entry = ActiveEntry;
@@ -671,6 +757,7 @@ public sealed partial class MainPage : Page
                 if (core is null) return;
                 ApplyBrowserIdentity(core);
                 _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
+                _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionRuntimeScript);
                 foreach (var extensionScript in ExtensionService.GetEnabledScripts()) _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
                 _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
                 core.WebMessageReceived += (s, e) => OnWebMessage(view, e);
@@ -827,10 +914,11 @@ public sealed partial class MainPage : Page
     private void SyncBrowserState()
     {
         var view = ActiveView;
+        var fullUrl = GetCurrentUrl();
+        UpdateAddressIcon(fullUrl);
 
         if (AddressBar.FocusState == FocusState.Unfocused)
         {
-            var fullUrl = GetCurrentUrl();
             AddressBar.Text = FormatUrlForDisplay(fullUrl);
             AddressBar.TextAlignment = TextAlignment.Center;
             AddressBar.HorizontalContentAlignment = HorizontalAlignment.Center;

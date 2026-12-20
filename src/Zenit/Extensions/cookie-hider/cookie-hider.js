@@ -1,6 +1,6 @@
 // Cerez Bildirimi Gizleyici - Zenit eklentisi
-// Yaygin cerez/onay katmanlarini kaldirir; yalnizca kaldirdiginda kilitli
-// kaydirmayi acar (sitenin kendi kilitlerine dokunmaz).
+// Yaygin cerez/onay katmanlarini kaldirir. Gozlemci 400 ms'de bir calisir
+// (her DOM degisiminde degil) ve eklenti kapatilinca durur.
 (function () {
   'use strict';
 
@@ -31,6 +31,9 @@
     '[id^="sp_message_container_"]'
   ].join(',');
 
+  var observer = null;
+  var scheduled = false;
+
   function clean() {
     try {
       var removed = 0;
@@ -52,9 +55,30 @@
     }
   }
 
+  function scheduleClean() {
+    if (scheduled) {
+      return;
+    }
+    scheduled = true;
+    setTimeout(function () {
+      scheduled = false;
+      clean();
+    }, 400);
+  }
+
   function start() {
     clean();
-    new MutationObserver(clean).observe(document.documentElement, { childList: true, subtree: true });
+    observer = new MutationObserver(scheduleClean);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+
+    if (window.__zenit) {
+      window.__zenit.onDisable(function () {
+        if (observer) {
+          observer.disconnect();
+          observer = null;
+        }
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

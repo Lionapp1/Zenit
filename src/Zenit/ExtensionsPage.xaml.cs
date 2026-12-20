@@ -104,6 +104,7 @@ public sealed partial class ExtensionsPage : Page
             }
         }
         AppSettings.Save();
+        MainPage.Current?.ApplyExtensionStates();
         SavedText.Text = "Kaydedildi.";
     }
 

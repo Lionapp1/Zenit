@@ -1,5 +1,4 @@
 // Metin Kopyalama Kilidini Ac - Zenit eklentisi
-// Bazi siteler metin secmeyi/kopyalamayi engeller; bu eklenti secimi tekrar acar.
 (function () {
   'use strict';
 
@@ -15,6 +14,15 @@
         '*{-webkit-user-select:text !important;user-select:text !important;}' +
         'body{-webkit-touch-callout:default !important;}';
       (document.documentElement || document.head).appendChild(style);
+
+      if (window.__zenit) {
+        window.__zenit.onDisable(function () {
+          var el = document.getElementById('zenit-copy-unlock');
+          if (el) {
+            el.remove();
+          }
+        });
+      }
     } catch (e) {
       // Yoksay
     }

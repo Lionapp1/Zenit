@@ -55,6 +55,7 @@ public sealed partial class SettingsPage : Page
             }
         }
         AppSettings.Save();
+        MainPage.Current?.ApplyExtensionStates();
         SavedText.Text = "Kaydedildi.";
     }
 }

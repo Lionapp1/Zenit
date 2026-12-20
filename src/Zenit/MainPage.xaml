@@ -77,11 +77,25 @@
                  HorizontalAlignment="Stretch" VerticalAlignment="Center"
                  VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
                  TextAlignment="Center"
-                 CornerRadius="17" FontSize="13" Padding="16,0"
+                 CornerRadius="17" FontSize="13" Padding="36,0,40,0"
                  BorderThickness="1" BorderBrush="#DADCE0"
                  Background="{StaticResource ZenitAddressBarBrush}"
                  PlaceholderText="Ara veya URL yaz..." KeyDown="AddressBar_KeyDown"
                  GotFocus="AddressBar_GotFocus" LostFocus="AddressBar_LostFocus" />
+
+        <!-- Adres çubuğu içi: güvenlik ikonu (sol) + kopyala (sağ) -->
+        <FontIcon x:Name="AddressLockIcon" Glyph="&#xE72E;" FontSize="12" Margin="14,0,0,0"
+                  HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Foreground="{StaticResource ZenitSecondaryTextBrush}"
+                  IsHitTestVisible="False" />
+        <Button x:Name="AddressCopyButton" Width="28" Height="28" Padding="0" Margin="0,0,5,0"
+                HorizontalAlignment="Right" VerticalAlignment="Center"
+                Background="Transparent" BorderThickness="0" CornerRadius="14"
+                AutomationProperties.Name="Adresi kopyala"
+                Click="AddressCopy_Click">
+          <FontIcon x:Name="AddressCopyIcon" Glyph="&#xE8C8;" FontSize="12"
+                    Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+        </Button>
       </Grid>
 
       <Button x:Name="BtnMenu" Grid.Column="5"

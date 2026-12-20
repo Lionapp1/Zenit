@@ -11,7 +11,7 @@
 
     var src = img.src;
 
-    // X / Threads: pbs.twimg.com / scontent ...?name=small|medium -> orig
+    // X / Threads: pbs.twimg.com ...?name=small|medium -> orig
     if (/twimg\.com/.test(src) && /[?&]name=/.test(src)) {
       img.src = src.replace(/([?&]name=)[^&]+/, '$1orig');
       return;
@@ -45,8 +45,7 @@
     }
   }
 
-  // Yalnizca sag tik aninda yukselt: her gorseli yuklemekten kacinir.
-  document.addEventListener('contextmenu', function (e) {
+  function onContextMenu(e) {
     var el = e.target;
     while (el && el.tagName !== 'IMG') {
       el = el.parentElement;
@@ -54,5 +53,13 @@
     if (el) {
       upgrade(el);
     }
-  }, true);
+  }
+
+  document.addEventListener('contextmenu', onContextMenu, true);
+
+  if (window.__zenit) {
+    window.__zenit.onDisable(function () {
+      document.removeEventListener('contextmenu', onContextMenu, true);
+    });
+  }
 })();

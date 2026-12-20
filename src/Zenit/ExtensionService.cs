@@ -72,7 +72,25 @@ public static class ExtensionService
         return !AppSettings.Current.Extensions.TryGetValue(id, out var enabled) || enabled;
     }
 
-    /// <summary>Açık eklentilerin betik içeriklerini döner.</summary>
+    /// <summary>
+    /// Eklenti betiğini kimlik + yükleme koruması ile sarar. Böylece eklenti
+    /// çalışma zamanında açılıp kapatılabilir ve iki kez çalıştırılamaz.
+    /// </summary>
+    public static string Wrap(ExtensionInfo extension)
+    {
+        var script = File.ReadAllText(extension.ScriptPath);
+        var id = JsonSerializer.Serialize(extension.Id);
+        return "(function(){" +
+               "var z=window.__zenit;" +
+               "if(!z||z.loaded[" + id + "]){return;}" +
+               "z.loaded[" + id + "]=true;" +
+               "z.current=" + id + ";" +
+               script + "\n;" +
+               "z.current=null;" +
+               "})();";
+    }
+
+    /// <summary>Açık eklentilerin (sarılmış) betik içeriklerini döner.</summary>
     public static List<string> GetEnabledScripts()
     {
         var scripts = new List<string>();
@@ -86,7 +104,7 @@ public static class ExtensionService
 
             try
             {
-                scripts.Add(File.ReadAllText(extension.ScriptPath));
+                scripts.Add(Wrap(extension));
             }
             catch
             {

@@ -1,9 +1,9 @@
 // Yukari Cik Butonu - Zenit eklentisi
-// Sayfada asagi kaydirinca sag altta kucuk bir "yukari" butonu gorunur.
 (function () {
   'use strict';
 
   var button = null;
+  var timer = null;
 
   function ensureButton() {
     if (button && button.isConnected) {
@@ -60,7 +60,21 @@
   function start() {
     update();
     window.addEventListener('scroll', update, { passive: true });
-    setInterval(update, 1500);
+    timer = setInterval(update, 1500);
+
+    if (window.__zenit) {
+      window.__zenit.onDisable(function () {
+        window.removeEventListener('scroll', update);
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+        if (button) {
+          button.remove();
+          button = null;
+        }
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

@@ -1,6 +1,4 @@
 // Gorunmeyen Videolari Duraklat - Zenit eklentisi
-// Ekrandan cikan videolari duraklatir (Instagram, X, Threads, Pinterest,
-// YouTube...); geri gelince bizim duraklattigimiz video devam eder.
 (function () {
   'use strict';
 
@@ -26,6 +24,9 @@
     });
   }, { root: null, threshold: 0 });
 
+  var domObserver = null;
+  var scheduled = false;
+
   function watch(root) {
     if (!root.querySelectorAll) {
       return;
@@ -38,11 +39,31 @@
     });
   }
 
+  function scheduleWatch() {
+    if (scheduled) {
+      return;
+    }
+    scheduled = true;
+    setTimeout(function () {
+      scheduled = false;
+      watch(document);
+    }, 500);
+  }
+
   function start() {
     watch(document);
-    new MutationObserver(function () {
-      watch(document);
-    }).observe(document.documentElement, { childList: true, subtree: true });
+    domObserver = new MutationObserver(scheduleWatch);
+    domObserver.observe(document.documentElement, { childList: true, subtree: true });
+
+    if (window.__zenit) {
+      window.__zenit.onDisable(function () {
+        observer.disconnect();
+        if (domObserver) {
+          domObserver.disconnect();
+          domObserver = null;
+        }
+      });
+    }
   }
 
   if (document.readyState === 'loading') {

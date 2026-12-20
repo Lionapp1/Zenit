@@ -35,9 +35,16 @@
 
   function start() {
     clean(document);
-    new MutationObserver(function () {
+    var observer = new MutationObserver(function () {
       clean(document);
-    }).observe(document.documentElement, { childList: true, subtree: true });
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+
+    if (window.__zenit) {
+      window.__zenit.onDisable(function () {
+        observer.disconnect();
+      });
+    }
   }
 
   if (document.readyState === 'loading') {
