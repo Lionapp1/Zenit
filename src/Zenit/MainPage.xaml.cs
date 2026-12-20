@@ -34,6 +34,7 @@ public sealed partial class MainPage : Page
 
     private bool _isLoading;
     private bool _started;
+    private int _suspensionVersion;
     private byte[]? _capturePng;
     private Point _captureStart;
     private Rect _captureSelection;
@@ -739,9 +740,16 @@ public sealed partial class MainPage : Page
     /// </summary>
     private async void UpdateTabVisibilityAndSuspension()
     {
+        // Hızlı sekme değişimlerinde eski çağrıların yeni durumu ezmemesi için sürüm
+        var version = ++_suspensionVersion;
         var active = ActiveEntry;
         foreach (var obj in Tabs.TabItems)
         {
+            if (version != _suspensionVersion)
+            {
+                return;
+            }
+
             if (obj is not TabViewItem item || item.Tag is not TabEntry entry)
             {
                 continue;
@@ -782,7 +790,18 @@ public sealed partial class MainPage : Page
                     core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
                     if (!entry.Suspended)
                     {
-                        entry.Suspended = await core.TrySuspendAsync();
+                        var suspended = await core.TrySuspendAsync();
+                        if (version != _suspensionVersion)
+                        {
+                            // Bu arada sekme aktif oldu: askıyı geri al
+                            if (suspended)
+                            {
+                                core.Resume();
+                            }
+                            return;
+                        }
+
+                        entry.Suspended = suspended;
                     }
                 }
             }
@@ -1910,21 +1929,23 @@ public sealed partial class MainPage : Page
 
         try
         {
-            using var captureStream = new InMemoryRandomAccessStream();
-            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, captureStream);
-            _capturePng = await ReadAllBytesAsync(captureStream);
+            var bytes = await CaptureScreenshotBytesAsync(core);
+            if (bytes is null)
+            {
+                await ShowMessageAsync("Ekran görüntüsü", "Sayfa yakalanamadı. Sayfa tamamen yüklenince tekrar deneyin.");
+                return;
+            }
 
-            using var imageStream = new InMemoryRandomAccessStream();
-            await WriteBytesAsync(imageStream, _capturePng);
-            var decoder = await BitmapDecoder.CreateAsync(imageStream);
-            var bitmap = await decoder.GetSoftwareBitmapAsync();
-            var source = new SoftwareBitmapSource();
-            await source.SetBitmapAsync(bitmap);
+            _capturePng = bytes;
+
+            // Görüntüyü geçici dosyadan yükle (en uyumlu yol)
+            var tempPath = Path.Combine(Path.GetTempPath(), "zenit-capture-" + DateTime.Now.Ticks + ".png");
+            await File.WriteAllBytesAsync(tempPath, bytes);
 
             var width = WebViewHost.ActualWidth;
             var height = WebViewHost.ActualHeight;
 
-            CaptureImage.Source = source;
+            CaptureImage.Source = new BitmapImage(new Uri(tempPath));
             CaptureImage.Width = width;
             CaptureImage.Height = height;
             CaptureCanvas.Width = width;
@@ -1933,21 +1954,65 @@ public sealed partial class MainPage : Page
             _captureSelection = default;
             UpdateCaptureVisuals(_captureSelection);
             CaptureActions.Visibility = Visibility.Collapsed;
+            CaptureHint.Visibility = Visibility.Visible;
             CaptureOverlay.Visibility = Visibility.Visible;
             WebViewHost.IsHitTestVisible = false;
         }
         catch
         {
-            // Ekran görüntüsü alınamadı
+            await ShowMessageAsync("Ekran görüntüsü", "Ekran görüntüsü alınamadı.");
         }
+    }
+
+    /// <summary>Sayfayı yakalar: önce CapturePreviewAsync, olmazsa DevTools Page.captureScreenshot.</summary>
+    private static async Task<byte[]?> CaptureScreenshotBytesAsync(CoreWebView2 core)
+    {
+        try
+        {
+            using var stream = new InMemoryRandomAccessStream();
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+            var bytes = await ReadAllBytesAsync(stream);
+            if (bytes.Length > 0)
+            {
+                return bytes;
+            }
+        }
+        catch
+        {
+            // Aşağıdaki yöntem denenecek
+        }
+
+        try
+        {
+            var json = await core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{\"format\":\"png\"}");
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.TryGetProperty("data", out var data))
+            {
+                return Convert.FromBase64String(data.GetString() ?? string.Empty);
+            }
+        }
+        catch
+        {
+            // Yakalanamadı
+        }
+
+        return null;
     }
 
     private void MenuScreenshot_Click(object sender, RoutedEventArgs e) => StartCaptureAsync();
 
     private void CaptureCanvas_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
-        var point = e.GetCurrentPoint(CaptureCanvas).Position;
+        var current = e.GetCurrentPoint(CaptureCanvas);
+        if (current.Properties.IsRightButtonPressed)
+        {
+            HideCaptureOverlay();
+            return;
+        }
+
+        var point = current.Position;
         _captureStart = point;
+        CaptureHint.Visibility = Visibility.Collapsed;
         _captureSelection = new Rect(point.X, point.Y, 0, 0);
         CaptureActions.Visibility = Visibility.Collapsed;
         CaptureCanvas.CapturePointer(e.Pointer);

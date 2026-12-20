@@ -238,6 +238,11 @@
                    Visibility="Collapsed" IsHitTestVisible="False" />
       </Canvas>
 
+      <Border x:Name="CaptureHint" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16,0,0"
+              Background="#CC111827" CornerRadius="8" Padding="12,6" IsHitTestVisible="False">
+        <TextBlock Text="Bölge seçmek için sürükleyin · Sağ tık ile vazgeç" Foreground="White" FontSize="12" />
+      </Border>
+
       <Border x:Name="CaptureActions" Visibility="Collapsed"
               HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20"
               Background="#FFFFFF" BorderBrush="#E3E5E8" BorderThickness="1"
