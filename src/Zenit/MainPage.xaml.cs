@@ -13,6 +13,9 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Foundation;
+using Windows.Graphics.Imaging;
+using Windows.Storage;
+using Windows.Storage.Streams;
 using Microsoft.Web.WebView2.Core;
 
 // To learn more about WinUI, the WinUI project structure,
@@ -31,6 +34,10 @@ public sealed partial class MainPage : Page
 
     private bool _isLoading;
     private bool _started;
+    private byte[]? _capturePng;
+    private Point _captureStart;
+    private Rect _captureSelection;
+    private InMemoryRandomAccessStream? _clipboardStream;
     private int _sessionSavePending;
 
     public MainPage()
@@ -1637,6 +1644,7 @@ public sealed partial class MainPage : Page
 
     private void AddPageItems(MenuFlyout flyout, WebView2 view)
     {
+        flyout.Items.Add(CreateItem("Ekran görüntüsü al", new FontIcon { Glyph = "\uE722" }, () => StartCaptureAsync()));
         flyout.Items.Add(CreateItem("Sayfa adresini kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
         flyout.Items.Add(CreateItem("Yazdır", Symbol.Print, () => PrintPageAsync(view)));
     }
@@ -1692,11 +1700,14 @@ public sealed partial class MainPage : Page
     }
 
     private static MenuFlyoutItem CreateItem(string text, Symbol icon, Action action, bool enabled = true)
+        => CreateItem(text, new SymbolIcon(icon), action, enabled);
+
+    private static MenuFlyoutItem CreateItem(string text, IconElement icon, Action action, bool enabled = true)
     {
         var item = new MenuFlyoutItem
         {
             Text = text,
-            Icon = new SymbolIcon(icon),
+            Icon = icon,
             IsEnabled = enabled,
         };
         item.Click += (s, e) => action();
@@ -1881,6 +1892,264 @@ public sealed partial class MainPage : Page
         {
             await ShowMessageAsync("İndirme", "Medya indirilemedi. Adresi kopyalayıp yeni sekmede açmayı deneyin.");
         }
+    }
+
+    // ----- Ekran görüntüsü (bölge seçimi) -----
+
+    /// <summary>Aktif sayfanın görünümünü yakalar ve bölge seçim katmanını açar.</summary>
+    private async void StartCaptureAsync()
+    {
+        var view = ActiveView;
+        var core = view?.CoreWebView2;
+        if (view is null || core is null)
+        {
+            return;
+        }
+
+        CloseInternalSheet();
+
+        try
+        {
+            using var captureStream = new InMemoryRandomAccessStream();
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, captureStream);
+            _capturePng = await ReadAllBytesAsync(captureStream);
+
+            using var imageStream = new InMemoryRandomAccessStream();
+            await WriteBytesAsync(imageStream, _capturePng);
+            var decoder = await BitmapDecoder.CreateAsync(imageStream);
+            var bitmap = await decoder.GetSoftwareBitmapAsync();
+            var source = new SoftwareBitmapSource();
+            await source.SetBitmapAsync(bitmap);
+
+            var width = WebViewHost.ActualWidth;
+            var height = WebViewHost.ActualHeight;
+
+            CaptureImage.Source = source;
+            CaptureImage.Width = width;
+            CaptureImage.Height = height;
+            CaptureCanvas.Width = width;
+            CaptureCanvas.Height = height;
+
+            _captureSelection = default;
+            UpdateCaptureVisuals(_captureSelection);
+            CaptureActions.Visibility = Visibility.Collapsed;
+            CaptureOverlay.Visibility = Visibility.Visible;
+            WebViewHost.IsHitTestVisible = false;
+        }
+        catch
+        {
+            // Ekran görüntüsü alınamadı
+        }
+    }
+
+    private void MenuScreenshot_Click(object sender, RoutedEventArgs e) => StartCaptureAsync();
+
+    private void CaptureCanvas_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(CaptureCanvas).Position;
+        _captureStart = point;
+        _captureSelection = new Rect(point.X, point.Y, 0, 0);
+        CaptureActions.Visibility = Visibility.Collapsed;
+        CaptureCanvas.CapturePointer(e.Pointer);
+        UpdateCaptureVisuals(_captureSelection);
+    }
+
+    private void CaptureCanvas_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(CaptureCanvas);
+        if (!point.Properties.IsLeftButtonPressed && !point.Properties.IsInContact)
+        {
+            return;
+        }
+
+        _captureSelection = NormalizeRect(_captureStart, point.Position);
+        UpdateCaptureVisuals(_captureSelection);
+    }
+
+    private void CaptureCanvas_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        CaptureCanvas.ReleasePointerCapture(e.Pointer);
+        if (_captureSelection.Width >= 4 && _captureSelection.Height >= 4)
+        {
+            CaptureActions.Visibility = Visibility.Visible;
+        }
+    }
+
+    private static Rect NormalizeRect(Point a, Point b) => new(
+        Math.Min(a.X, b.X),
+        Math.Min(a.Y, b.Y),
+        Math.Abs(a.X - b.X),
+        Math.Abs(a.Y - b.Y));
+
+    /// <summary>Seçim dikdörtgenini ve dışındaki karartmayı günceller.</summary>
+    private void UpdateCaptureVisuals(Rect selection)
+    {
+        var width = CaptureCanvas.Width;
+        var height = CaptureCanvas.Height;
+
+        Canvas.SetLeft(CaptureSelection, selection.X);
+        Canvas.SetTop(CaptureSelection, selection.Y);
+        CaptureSelection.Width = selection.Width;
+        CaptureSelection.Height = selection.Height;
+        CaptureSelection.Visibility = selection.Width > 0 && selection.Height > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        SetRect(CaptureDimTop, 0, 0, width, selection.Y);
+        SetRect(CaptureDimBottom, 0, selection.Y + selection.Height, width, height - (selection.Y + selection.Height));
+        SetRect(CaptureDimLeft, 0, selection.Y, selection.X, selection.Height);
+        SetRect(CaptureDimRight, selection.X + selection.Width, selection.Y, width - (selection.X + selection.Width), selection.Height);
+    }
+
+    private static void SetRect(FrameworkElement element, double x, double y, double width, double height)
+    {
+        Canvas.SetLeft(element, x);
+        Canvas.SetTop(element, y);
+        element.Width = Math.Max(0, width);
+        element.Height = Math.Max(0, height);
+    }
+
+    private void HideCaptureOverlay()
+    {
+        CaptureOverlay.Visibility = Visibility.Collapsed;
+        CaptureImage.Source = null;
+        _capturePng = null;
+        _captureSelection = default;
+        WebViewHost.IsHitTestVisible = InternalOverlay.Visibility != Visibility.Visible;
+    }
+
+    private void CaptureCancel_Click(object sender, RoutedEventArgs e) => HideCaptureOverlay();
+
+    private async void CaptureCopy_Click(object sender, RoutedEventArgs e)
+    {
+        var bitmap = await CreateCroppedBitmapAsync();
+        if (bitmap is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using (bitmap)
+            {
+                var stream = new InMemoryRandomAccessStream();
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                encoder.SetSoftwareBitmap(bitmap);
+                await encoder.FlushAsync();
+                stream.Seek(0);
+
+                var package = new DataPackage();
+                package.SetBitmap(RandomAccessStreamReference.CreateFromStream(stream));
+                Clipboard.SetContent(package);
+                Clipboard.Flush();
+
+                // Pano verisi kullanılana kadar akışı canlı tut; önceki akış artık gerekmiyor
+                var previous = _clipboardStream;
+                _clipboardStream = stream;
+                previous?.Dispose();
+            }
+        }
+        catch
+        {
+            // Panoya kopyalanamadı
+        }
+
+        HideCaptureOverlay();
+    }
+
+    private async void CaptureSave_Click(object sender, RoutedEventArgs e)
+    {
+        var bitmap = await CreateCroppedBitmapAsync();
+        if (bitmap is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using (bitmap)
+            {
+                var folderPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                Directory.CreateDirectory(folderPath);
+                var folder = await StorageFolder.GetFolderFromPathAsync(folderPath);
+                var file = await folder.CreateFileAsync(
+                    "Zenit-Ekran-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png",
+                    CreationCollisionOption.GenerateUniqueName);
+
+                using var stream = await file.OpenAsync(FileAccessMode.ReadWrite);
+                var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, stream);
+                encoder.SetSoftwareBitmap(bitmap);
+                await encoder.FlushAsync();
+
+                DownloadStore.Add(file.Path);
+            }
+        }
+        catch
+        {
+            // Kaydedilemedi
+        }
+
+        HideCaptureOverlay();
+    }
+
+    /// <summary>Seçilen bölgeyi görüntü piksel ölçeğine çevirip kırpar.</summary>
+    private async Task<SoftwareBitmap?> CreateCroppedBitmapAsync()
+    {
+        if (_capturePng is null || _captureSelection.Width < 1 || _captureSelection.Height < 1)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var source = new InMemoryRandomAccessStream();
+            await WriteBytesAsync(source, _capturePng);
+            var decoder = await BitmapDecoder.CreateAsync(source);
+
+            // Seçim DIP cinsinden; yakalanan görüntü fiziksel piksel olabilir (DPI ölçeği)
+            var scaleX = decoder.PixelWidth / Math.Max(1, CaptureCanvas.Width);
+            var scaleY = decoder.PixelHeight / Math.Max(1, CaptureCanvas.Height);
+
+            var x = (uint)Math.Clamp(Math.Round(_captureSelection.X * scaleX), 0.0, decoder.PixelWidth - 1.0);
+            var y = (uint)Math.Clamp(Math.Round(_captureSelection.Y * scaleY), 0.0, decoder.PixelHeight - 1.0);
+            var width = (uint)Math.Clamp(Math.Round(_captureSelection.Width * scaleX), 1.0, (double)(decoder.PixelWidth - x));
+            var height = (uint)Math.Clamp(Math.Round(_captureSelection.Height * scaleY), 1.0, (double)(decoder.PixelHeight - y));
+
+            var transform = new BitmapTransform
+            {
+                Bounds = new BitmapBounds { X = x, Y = y, Width = width, Height = height },
+            };
+
+            return await decoder.GetSoftwareBitmapAsync(
+                BitmapPixelFormat.Bgra8,
+                BitmapAlphaMode.Premultiplied,
+                transform,
+                ExifOrientationMode.IgnoreExifOrientation,
+                ColorManagementMode.DoNotColorManage);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static async Task<byte[]> ReadAllBytesAsync(IRandomAccessStream stream)
+    {
+        var size = (uint)stream.Size;
+        using var reader = new DataReader(stream.GetInputStreamAt(0));
+        await reader.LoadAsync(size);
+        var bytes = new byte[size];
+        reader.ReadBytes(bytes);
+        return bytes;
+    }
+
+    private static async Task WriteBytesAsync(IRandomAccessStream stream, byte[] bytes)
+    {
+        using var writer = new DataWriter(stream.GetOutputStreamAt(0));
+        writer.WriteBytes(bytes);
+        await writer.StoreAsync();
+        await writer.FlushAsync();
+        writer.DetachStream();
     }
 
     // ----- Dur (çalışmayı durdur) -----
