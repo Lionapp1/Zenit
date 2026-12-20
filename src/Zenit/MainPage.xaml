@@ -72,8 +72,8 @@
         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE80F;" FontSize="16" />
       </Button>
 
-      <Grid Grid.Column="4" Margin="12,0" HorizontalAlignment="Stretch">
-        <TextBox x:Name="AddressBar" Height="34" MaxWidth="760" MinWidth="260"
+      <Grid Grid.Column="4" Margin="12,0" HorizontalAlignment="Stretch" MaxWidth="760" MinWidth="260">
+        <TextBox x:Name="AddressBar" Height="34"
                  HorizontalAlignment="Stretch" VerticalAlignment="Center"
                  VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
                  TextAlignment="Center"
