@@ -1237,6 +1237,71 @@ public sealed partial class MainPage : Page
         panel.Children.Add(desktopToggle);
         panel.Children.Add(startToggle);
 
+        // Yüklü uygulamaları yönet / kaldır
+        var installedPanel = new StackPanel { Spacing = 4 };
+        void RefreshInstalled()
+        {
+            installedPanel.Children.Clear();
+            var apps = InstalledAppsStore.GetAll();
+            if (apps.Count == 0)
+            {
+                installedPanel.Children.Add(new TextBlock
+                {
+                    Text = "Henüz yüklü uygulama yok.",
+                    Style = CaptionStyle,
+                });
+                return;
+            }
+
+            foreach (var app in apps)
+            {
+                var row = new Grid { ColumnSpacing = 8, Padding = new Thickness(0, 4, 0, 4) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+                text.Children.Add(new TextBlock { Text = app.Name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+                text.Children.Add(new TextBlock
+                {
+                    Text = FormatUrlForDisplay(app.Url),
+                    Style = CaptionStyle,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    MaxWidth = 280,
+                });
+
+                var removeButton = new Button { Content = "Kaldır", VerticalAlignment = VerticalAlignment.Center };
+                removeButton.Click += (s2, e2) =>
+                {
+                    foreach (var shortcut in app.ShortcutPaths)
+                    {
+                        try
+                        {
+                            if (File.Exists(shortcut))
+                            {
+                                File.Delete(shortcut);
+                            }
+                        }
+                        catch
+                        {
+                            // Kısayol silinemedi
+                        }
+                    }
+
+                    InstalledAppsStore.Remove(app);
+                    RefreshInstalled();
+                };
+                Grid.SetColumn(removeButton, 1);
+
+                row.Children.Add(text);
+                row.Children.Add(removeButton);
+                installedPanel.Children.Add(row);
+            }
+        }
+
+        RefreshInstalled();
+        panel.Children.Add(new TextBlock { Text = "Yüklü uygulamalar", Style = SectionStyle, Margin = new Thickness(0, 8, 0, 0) });
+        panel.Children.Add(installedPanel);
+
         var dialog = new ContentDialog
         {
             Title = "Uygulama olarak yükle",
@@ -1274,6 +1339,7 @@ public sealed partial class MainPage : Page
 
         var arguments = "--app=" + uri;
         var created = new List<string>();
+        var createdPaths = new List<string>();
 
         try
         {
@@ -1282,6 +1348,7 @@ public sealed partial class MainPage : Page
                 var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".lnk");
                 CreateShortcut(path, exePath, arguments);
                 created.Add("Masaüstü");
+                createdPaths.Add(path);
             }
 
             if (startToggle.IsOn)
@@ -1289,7 +1356,10 @@ public sealed partial class MainPage : Page
                 var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), name + ".lnk");
                 CreateShortcut(path, exePath, arguments);
                 created.Add("Başlat menüsü");
+                createdPaths.Add(path);
             }
+
+            InstalledAppsStore.Add(new InstalledApp(name, uri.ToString(), createdPaths));
         }
         catch
         {
