@@ -1,6 +1,7 @@
 // En Iyi Kalite Gorsel Indir - Zenit eklentisi
 // X, Instagram, Threads ve Pinterest'te sag tik / indir aninda gorselin
 // mumkun olan en yuksek cozunurluklu adresini kullanir.
+// pointerdown'da calisir: WebView2 menuyu olusturmadan once src guncellenmis olur.
 (function () {
   'use strict';
 
@@ -45,7 +46,7 @@
     }
   }
 
-  function onContextMenu(e) {
+  function handler(e) {
     var el = e.target;
     while (el && el.tagName !== 'IMG') {
       el = el.parentElement;
@@ -55,11 +56,13 @@
     }
   }
 
-  document.addEventListener('contextmenu', onContextMenu, true);
+  document.addEventListener('pointerdown', handler, true);
+  document.addEventListener('contextmenu', handler, true);
 
   if (window.__zenit) {
     window.__zenit.onDisable(function () {
-      document.removeEventListener('contextmenu', onContextMenu, true);
+      document.removeEventListener('pointerdown', handler, true);
+      document.removeEventListener('contextmenu', handler, true);
     });
   }
 })();

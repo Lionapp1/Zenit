@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading.Tasks;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
@@ -502,6 +503,16 @@ public sealed partial class MainPage : Page
                 return;
             }
 
+            if (root.TryGetProperty("zenitDownload", out _))
+            {
+                var downloadUrl = root.TryGetProperty("url", out var du) ? du.GetString() ?? string.Empty : string.Empty;
+                if (!string.IsNullOrWhiteSpace(downloadUrl))
+                {
+                    _ = DownloadViaHostAsync(webView, downloadUrl);
+                }
+                return;
+            }
+
         }
         catch
         {
@@ -513,43 +524,33 @@ public sealed partial class MainPage : Page
     private void ShowFallbackContextMenu(WebView2 view, double x, double y, string selection, bool editable, string mediaUrl = "", string mediaKind = "")
     {
         var flyout = new MenuFlyout();
-        var hasContextAction = false;
+        var has = false;
 
         if (!string.IsNullOrWhiteSpace(mediaUrl))
         {
-            var (openLabel, downloadLabel) = mediaKind switch
+            foreach (var item in BuildMediaItems(view, mediaUrl, mediaKind))
             {
-                "video" => ("Videoyu aç", "Videoyu indir"),
-                "audio" => ("Sesi aç", "Sesi indir"),
-                _ => ("Resmi aç", "Resmi indir"),
-            };
-            flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, mediaUrl)));
-            flyout.Items.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(mediaUrl)));
-            flyout.Items.Add(CreateItem(downloadLabel, Symbol.Download, () => DownloadMediaAsync(view, mediaUrl)));
-            flyout.Items.Add(CreateItem("Medya adresini kopyala", Symbol.Copy, () => CopyText(mediaUrl)));
-            hasContextAction = true;
+                flyout.Items.Add(item);
+            }
+            has = true;
         }
 
         if (!string.IsNullOrEmpty(selection))
         {
-            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
-            flyout.Items.Add(CreateItem("Seçimi \"Google\"da ara", Symbol.Find,
-                () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
-            hasContextAction = true;
+            if (has) flyout.Items.Add(new MenuFlyoutSeparator());
+            AddSelectionItems(flyout, view, selection);
+            has = true;
         }
 
         if (editable)
         {
-            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, () => PasteTextAsync(view)));
-            flyout.Items.Add(CreateItem("Tümünü seç", Symbol.SelectAll, () => SelectAllAsync(view)));
-            hasContextAction = true;
+            if (has) flyout.Items.Add(new MenuFlyoutSeparator());
+            AddEditItems(flyout, view);
+            has = true;
         }
 
-        if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
-        flyout.Items.Add(CreateItem("Sayfa adresini kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
-        flyout.Items.Add(CreateItem("Yazdır", Symbol.Print, () => PrintPageAsync(view)));
+        if (has) flyout.Items.Add(new MenuFlyoutSeparator());
+        AddPageItems(flyout, view);
 
         try
         {
@@ -1317,14 +1318,31 @@ public sealed partial class MainPage : Page
 
     // ----- Sağ tık menüsü (ikonlu, bağlama göre) -----
 
-    private void ShowContextMenu(WebView2 webView, CoreWebView2ContextMenuRequestedEventArgs args)
+    private async void ShowContextMenu(WebView2 webView, CoreWebView2ContextMenuRequestedEventArgs args)
     {
         var deferral = args.GetDeferral();
         args.Handled = true;
 
         try
         {
-            var flyout = BuildContextMenu(webView, args.ContextMenuTarget);
+            var target = args.ContextMenuTarget;
+            var flyout = BuildContextMenu(webView, target);
+
+            // WebView2 medya bildirmediyse imlecin altındaki öğeyi kontrol et
+            if (!target.HasSourceUri && !target.HasLinkUri && !target.HasSelection && !target.IsEditable)
+            {
+                var media = await DetectMediaAtAsync(webView, args.Location.X, args.Location.Y);
+                if (media is { } found)
+                {
+                    var items = BuildMediaItems(webView, found.Url, found.Kind);
+                    items.Add(new MenuFlyoutSeparator());
+                    for (var i = items.Count - 1; i >= 0; i--)
+                    {
+                        flyout.Items.Insert(0, items[i]);
+                    }
+                }
+            }
+
             flyout.Closed += (s, e) => deferral.Complete();
 
             var position = args.Location;
@@ -1340,67 +1358,150 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private static string KindOf(CoreWebView2ContextMenuTargetKind kind) => kind switch
+    {
+        CoreWebView2ContextMenuTargetKind.Video => "video",
+        CoreWebView2ContextMenuTargetKind.Audio => "audio",
+        _ => "image",
+    };
+
     private MenuFlyout BuildContextMenu(WebView2 view, CoreWebView2ContextMenuTarget target)
     {
         var flyout = new MenuFlyout();
-        var hasContextAction = false;
+        var has = false;
 
-        // Bağlantı
         if (target.HasLinkUri)
         {
-            var link = target.LinkUri;
-            flyout.Items.Add(CreateItem("Bağlantıyı aç", Symbol.Link, () => OpenUrl(view, link)));
-            flyout.Items.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(link)));
-            flyout.Items.Add(CreateItem("Bağlantı adresini kopyala", Symbol.Copy, () => CopyText(link)));
-            hasContextAction = true;
+            AddLinkItems(flyout, view, target.LinkUri);
+            has = true;
         }
 
-        // Resim / video / ses
         if (target.HasSourceUri)
         {
-            var source = target.SourceUri;
-            var (openLabel, copyLabel, downloadLabel) = target.Kind switch
+            if (has) flyout.Items.Add(new MenuFlyoutSeparator());
+            foreach (var item in BuildMediaItems(view, target.SourceUri, KindOf(target.Kind)))
             {
-                CoreWebView2ContextMenuTargetKind.Image => ("Resmi aç", "Resim adresini kopyala", "Resmi indir"),
-                CoreWebView2ContextMenuTargetKind.Video => ("Videoyu aç", "Video adresini kopyala", "Videoyu indir"),
-                CoreWebView2ContextMenuTargetKind.Audio => ("Sesi aç", "Ses adresini kopyala", "Sesi indir"),
-                _ => ("Kaynağı aç", "Kaynak adresini kopyala", "Medyayı indir"),
-            };
-
-            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, source)));
-            flyout.Items.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(source)));
-            flyout.Items.Add(CreateItem(downloadLabel, Symbol.Download, () => DownloadMediaAsync(view, source)));
-            flyout.Items.Add(CreateItem(copyLabel, Symbol.Copy, () => CopyText(source)));
-            hasContextAction = true;
+                flyout.Items.Add(item);
+            }
+            has = true;
         }
 
-        // Seçili metin
         if (target.HasSelection)
         {
-            var selection = target.SelectionText;
-            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
-            flyout.Items.Add(CreateItem("Seçimi \"Google\"da ara", Symbol.Find,
-                () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
-            hasContextAction = true;
+            if (has) flyout.Items.Add(new MenuFlyoutSeparator());
+            AddSelectionItems(flyout, view, target.SelectionText);
+            has = true;
         }
 
-        // Metin girişi
         if (target.IsEditable)
         {
-            if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
-            flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, () => PasteTextAsync(view)));
-            flyout.Items.Add(CreateItem("Tümünü seç", Symbol.SelectAll, () => SelectAllAsync(view)));
-            hasContextAction = true;
+            if (has) flyout.Items.Add(new MenuFlyoutSeparator());
+            AddEditItems(flyout, view);
+            has = true;
         }
 
-        // Sayfa (her zaman, ama sade)
-        if (hasContextAction) flyout.Items.Add(new MenuFlyoutSeparator());
+        if (has) flyout.Items.Add(new MenuFlyoutSeparator());
+        AddPageItems(flyout, view);
+        return flyout;
+    }
+
+    private void AddLinkItems(MenuFlyout flyout, WebView2 view, string link)
+    {
+        flyout.Items.Add(CreateItem("Bağlantıyı aç", Symbol.Link, () => OpenUrl(view, link)));
+        flyout.Items.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(link)));
+        flyout.Items.Add(CreateItem("Arka planda aç", Symbol.OpenWith, () => AddTab(link, activate: false)));
+        flyout.Items.Add(CreateItem("Bağlantı adresini kopyala", Symbol.Copy, () => CopyText(link)));
+    }
+
+    private List<MenuFlyoutItemBase> BuildMediaItems(WebView2 view, string source, string kind)
+    {
+        var (openLabel, downloadLabel, copyLabel) = kind switch
+        {
+            "video" => ("Videoyu aç", "Videoyu indir", "Video adresini kopyala"),
+            "audio" => ("Sesi aç", "Sesi indir", "Ses adresini kopyala"),
+            _ => ("Resmi aç", "Resmi indir", "Resim adresini kopyala"),
+        };
+
+        return new List<MenuFlyoutItemBase>
+        {
+            CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, source)),
+            CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(source)),
+            CreateItem(downloadLabel, Symbol.Download, () => DownloadMediaAsync(view, source)),
+            CreateItem(copyLabel, Symbol.Copy, () => CopyText(source)),
+        };
+    }
+
+    private void AddSelectionItems(MenuFlyout flyout, WebView2 view, string selection)
+    {
+        flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
+        flyout.Items.Add(CreateItem("Google'da ara", Symbol.Find,
+            () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
+        flyout.Items.Add(CreateItem("Çevir", Symbol.World,
+            () => OpenUrl(view, "https://translate.google.com/?sl=auto&tl=tr&op=translate&text=" + Uri.EscapeDataString(selection))));
+    }
+
+    private void AddEditItems(MenuFlyout flyout, WebView2 view)
+    {
+        flyout.Items.Add(CreateItem("Kes", Symbol.Cut, () => ExecCommandAsync(view, "cut")));
+        flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => ExecCommandAsync(view, "copy")));
+        flyout.Items.Add(CreateItem("Yapıştır", Symbol.Paste, () => PasteTextAsync(view)));
+        flyout.Items.Add(CreateItem("Tümünü seç", Symbol.SelectAll, () => ExecCommandAsync(view, "selectAll")));
+    }
+
+    private void AddPageItems(MenuFlyout flyout, WebView2 view)
+    {
         flyout.Items.Add(CreateItem("Sayfa adresini kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
         flyout.Items.Add(CreateItem("Yazdır", Symbol.Print, () => PrintPageAsync(view)));
+    }
 
-        return flyout;
+    private static async void ExecCommandAsync(WebView2 view, string command)
+    {
+        try
+        {
+            await view.ExecuteScriptAsync("document.execCommand('" + command + "');");
+        }
+        catch
+        {
+            // Komut çalıştırılamadı
+        }
+    }
+
+    /// <summary>İmleç konumundaki resim/video/ses öğesini sayfada arar.</summary>
+    private static async Task<(string Url, string Kind)?> DetectMediaAtAsync(WebView2 view, double x, double y)
+    {
+        try
+        {
+            var cx = x.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var cy = y.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var script =
+                "(function(x,y){" +
+                "var el=document.elementFromPoint(x,y);" +
+                "while(el){" +
+                "if(el.tagName==='IMG'&&el.currentSrc){return 'image|'+el.currentSrc;}" +
+                "if(el.tagName==='VIDEO'){var v=el.currentSrc||((el.querySelector('source')||{}).src)||'';if(v){return 'video|'+v;}}" +
+                "if(el.tagName==='AUDIO'){var a=el.currentSrc||((el.querySelector('source')||{}).src)||'';if(a){return 'audio|'+a;}}" +
+                "var bg=getComputedStyle(el).backgroundImage||'';" +
+                "var m=bg.match(/url\\(['\"]?(.*?)['\"]?\\)/);" +
+                "if(m&&m[1]&&m[1].indexOf('data:')!==0){return 'image|'+new URL(m[1],location.href).href;}" +
+                "el=el.parentElement;" +
+                "}" +
+                "return '';" +
+                "})(" + cx + "," + cy + ")";
+
+            var result = await view.ExecuteScriptAsync(script);
+            var text = JsonSerializer.Deserialize<string>(result);
+            if (string.IsNullOrEmpty(text))
+            {
+                return null;
+            }
+
+            var sep = text.IndexOf('|');
+            return sep <= 0 ? null : (text[(sep + 1)..], text[..sep]);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static MenuFlyoutItem CreateItem(string text, Symbol icon, Action action, bool enabled = true)
@@ -1487,6 +1588,10 @@ public sealed partial class MainPage : Page
     return 'ok';
   } catch(e) {
     try {
+      window.chrome.webview.postMessage({ zenitDownload: true, url: u });
+      return 'host';
+    } catch(e2) {}
+    try {
       var a = document.createElement('a');
       a.href = u;
       a.download = nameFromUrl(u);
@@ -1514,6 +1619,87 @@ public sealed partial class MainPage : Page
                 }
             }
             catch { }
+        }
+    }
+
+    /// <summary>
+    /// Sayfa içi indirme (CORS vb.) başarısız olursa dosyayı WebView2 çerezleriyle
+    /// ana uygulama indirir ve İndirilenler listesine ekler.
+    /// </summary>
+    private async Task DownloadViaHostAsync(WebView2 view, string url)
+    {
+        var core = view.CoreWebView2;
+        if (core is null || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return;
+        }
+
+        try
+        {
+            var cookies = await core.CookieManager.GetCookiesAsync(url);
+            using var handler = new HttpClientHandler { UseCookies = false };
+            using var client = new HttpClient(handler);
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+
+            var cookieHeader = string.Join("; ", cookies.Select(c => c.Name + "=" + c.Value));
+            if (cookieHeader.Length > 0)
+            {
+                request.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
+            }
+            if (Uri.TryCreate(core.Source, UriKind.Absolute, out var referrer))
+            {
+                request.Headers.Referrer = referrer;
+            }
+            if (!string.IsNullOrWhiteSpace(core.Settings.UserAgent))
+            {
+                request.Headers.TryAddWithoutValidation("User-Agent", core.Settings.UserAgent);
+            }
+
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+
+            var name = Path.GetFileName(uri.LocalPath);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                name = "medya";
+            }
+
+            if (!Path.HasExtension(name))
+            {
+                var ext = response.Content.Headers.ContentType?.MediaType switch
+                {
+                    "image/jpeg" => ".jpg",
+                    "image/png" => ".png",
+                    "image/gif" => ".gif",
+                    "image/webp" => ".webp",
+                    "image/avif" => ".avif",
+                    "video/mp4" => ".mp4",
+                    "video/webm" => ".webm",
+                    "audio/mpeg" => ".mp3",
+                    "audio/mp4" => ".m4a",
+                    _ => ".bin",
+                };
+                name += ext;
+            }
+
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, SanitizeFileName(name));
+            var index = 1;
+            while (File.Exists(path))
+            {
+                path = Path.Combine(
+                    folder,
+                    Path.GetFileNameWithoutExtension(name) + " (" + index++ + ")" + Path.GetExtension(name));
+            }
+
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            await File.WriteAllBytesAsync(path, bytes);
+            DownloadStore.Add(path);
+        }
+        catch
+        {
+            await ShowMessageAsync("İndirme", "Medya indirilemedi. Adresi kopyalayıp yeni sekmede açmayı deneyin.");
         }
     }
 
