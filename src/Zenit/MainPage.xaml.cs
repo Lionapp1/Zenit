@@ -114,6 +114,120 @@ public sealed partial class MainPage : Page
         InitializeTabAsync(entry, entry.Tab, url);
     }
 
+    // ----- Gizlilik -----
+
+    /// <summary>Engellenen reklam/izleyici alan adları (yalnızca bu istekler filtrelenir).</summary>
+    private static readonly string[] TrackerDomains =
+    {
+        "doubleclick.net",
+        "googlesyndication.com",
+        "googleadservices.com",
+        "adservice.google.com",
+        "google-analytics.com",
+        "googletagmanager.com",
+        "amazon-adsystem.com",
+        "connect.facebook.net",
+        "scorecardresearch.com",
+        "criteo.com",
+        "criteo.net",
+        "taboola.com",
+        "outbrain.com",
+        "adnxs.com",
+        "rubiconproject.com",
+        "pubmatic.com",
+        "openx.net",
+        "quantserve.com",
+        "hotjar.com",
+        "mixpanel.com",
+        "segment.io",
+        "amplitude.com",
+        "appsflyer.com",
+        "adjust.com",
+        "moatads.com",
+        "casalemedia.com",
+        "smartadserver.com",
+        "sharethrough.com",
+        "teads.tv",
+        "clarity.ms",
+    };
+
+    /// <summary>Aktif sekmenin CoreWebView2'si (gizlilik işlemleri için).</summary>
+    public CoreWebView2? ActiveCore => ActiveView?.CoreWebView2;
+
+    /// <summary>Bir WebView için izleyici filtrelerini ve betik ayarını uygular.</summary>
+    private static void ApplyPrivacy(CoreWebView2 core)
+    {
+        try
+        {
+            foreach (var domain in TrackerDomains)
+            {
+                core.AddWebResourceRequestedFilter(
+                    "https://" + domain + "/*",
+                    CoreWebView2WebResourceContext.All,
+                    CoreWebView2WebResourceRequestSourceKinds.All);
+                core.AddWebResourceRequestedFilter(
+                    "https://*." + domain + "/*",
+                    CoreWebView2WebResourceContext.All,
+                    CoreWebView2WebResourceRequestSourceKinds.All);
+            }
+
+            core.WebResourceRequested += (s, e) =>
+            {
+                if (!AppSettings.Current.BlockTrackers)
+                {
+                    return;
+                }
+
+                try
+                {
+                    e.Response = core.Environment.CreateWebResourceResponse(
+                        null, 403, "Blocked", "Content-Type: text/plain");
+                }
+                catch
+                {
+                    // İstek engellenemedi
+                }
+            };
+        }
+        catch
+        {
+            // Filtre eklenemedi
+        }
+
+        try
+        {
+            core.Settings.IsScriptEnabled = !AppSettings.Current.BlockScripts;
+        }
+        catch
+        {
+            // Ayar uygulanamadı
+        }
+    }
+
+    /// <summary>Gizlilik ayarları değişince açık sekmelere uygular.</summary>
+    public void ApplyPrivacySettings()
+    {
+        foreach (var obj in Tabs.TabItems)
+        {
+            if (obj is not TabViewItem item || item.Tag is not TabEntry entry)
+            {
+                continue;
+            }
+
+            try
+            {
+                if (entry.WebView.CoreWebView2 is { } core)
+                {
+                    core.Settings.IsScriptEnabled = !AppSettings.Current.BlockScripts;
+                }
+            }
+            catch
+            {
+                // Ayar uygulanamadı
+            }
+        }
+    }
+
     /// <summary>
     /// Eklenti durumları değiştiğinde açık sayfalara hemen uygular:
     /// kapatılan eklenti temizlenir, açılan eklenti çalıştırılır.
@@ -176,6 +290,7 @@ public sealed partial class MainPage : Page
                 _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
             }
             _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
+            ApplyPrivacy(core);
             core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
             core.SourceChanged += (s, e) =>
             {
@@ -761,6 +876,7 @@ public sealed partial class MainPage : Page
                 _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionRuntimeScript);
                 foreach (var extensionScript in ExtensionService.GetEnabledScripts()) _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
                 _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
+                ApplyPrivacy(core);
                 core.WebMessageReceived += (s, e) => OnWebMessage(view, e);
                 core.SourceChanged += (s, e) => { if (IsActive(view)) SyncBrowserState(); };
                 core.NavigationStarting += (s, e) => { if (IsActive(view)) { _isLoading = true; SyncBrowserState(); } };
@@ -1649,15 +1765,8 @@ public sealed partial class MainPage : Page
         }
         catch
         {
-            // İndirme tetiklenemedi - son çare: yeni sekmede aç
-            try
-            {
-                if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
-                {
-                    view.Source = uri;
-                }
-            }
-            catch { }
+            // Betik çalıştırılamadı (ör. JavaScript engelli) - doğrudan uygulama indirsin
+            _ = DownloadViaHostAsync(view, url);
         }
     }
 

@@ -17,6 +17,12 @@ public sealed class AppSettings
 
     public bool CheckUpdatesOnStartup { get; set; } = true;
 
+    /// <summary>Reklam ve izleyici alan adlarını engelle (gizlilik).</summary>
+    public bool BlockTrackers { get; set; } = true;
+
+    /// <summary>Sayfalarda JavaScript çalıştırma (gizlilik; bazı siteler bozulabilir).</summary>
+    public bool BlockScripts { get; set; }
+
     /// <summary>Eklenti kimliği → açık/kapalı durumu.</summary>
     public System.Collections.Generic.Dictionary<string, bool> Extensions { get; set; } = new();
 

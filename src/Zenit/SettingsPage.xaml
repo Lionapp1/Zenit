@@ -44,6 +44,54 @@
           </Border>
         </StackPanel>
 
+        <!-- GİZLİLİK -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="GİZLİLİK" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
+          <Border Style="{StaticResource ZenitCardStyle}">
+            <StackPanel>
+              <Grid Padding="16" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Reklam ve izleyici engelleme" FontWeight="SemiBold" />
+                  <TextBlock Text="Bilinen reklam/izleyici alan adlarına yapılan istekler engellenir." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="TrackerToggle" Grid.Column="1" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+              </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <Grid Padding="16" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="JavaScript'i engelle" FontWeight="SemiBold" />
+                  <TextBlock Text="Güvenlik/gizlilik için; çoğu site çalışmaz. Yeniden yüklemede etkili olur." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="ScriptsToggle" Grid.Column="1" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+              </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <Grid Padding="16" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Tarama verileri" FontWeight="SemiBold" />
+                  <TextBlock Text="Geçmiş, çerezler, önbellek ve site verilerini temizle." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Temizle…" Click="ClearData_Click" VerticalAlignment="Center" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
         <!-- EKLENTİLER -->
         <StackPanel Spacing="8">
           <TextBlock Text="EKLENTİLER" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
