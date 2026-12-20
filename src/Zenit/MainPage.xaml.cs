@@ -1957,7 +1957,7 @@ public sealed partial class MainPage : Page
     private void CaptureCanvas_PointerMoved(object sender, PointerRoutedEventArgs e)
     {
         var point = e.GetCurrentPoint(CaptureCanvas);
-        if (!point.Properties.IsLeftButtonPressed && !point.Properties.IsInContact)
+        if (!point.Properties.IsLeftButtonPressed && !e.Pointer.IsInContact)
         {
             return;
         }
