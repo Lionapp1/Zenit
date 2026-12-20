@@ -25,6 +25,13 @@ internal static class WebViewEnvironment
     {
         var userDataFolder = UserDataFolder;
         Directory.CreateDirectory(userDataFolder);
-        return await CoreWebView2Environment.CreateWithOptionsAsync(null, userDataFolder, null);
+
+        var options = new CoreWebView2EnvironmentOptions
+        {
+            // Disk önbelleğini sınırla (Chromium anahtarı): profil klasörü şişmesin
+            AdditionalBrowserArguments = "--disk-cache-size=268435456",
+        };
+
+        return await CoreWebView2Environment.CreateWithOptionsAsync(null, userDataFolder, options);
     }
 }

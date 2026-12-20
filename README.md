@@ -22,7 +22,7 @@ Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). We
 - **Sekmeler**: Çoklu sekme (her sekme kendi WebView2'si), sekme ekleme/kapatma, sürükle-bırak sıralama, CTRL+T yeni sekme / CTRL+W sekme kapatma.
 - **Otomatik güncelleme**: GitHub Releases'ten yeni sürümü denetler; yenilik notlarını gösterir, kurulum paketini ilerleme çubuğuyla indirir, SHA-256 özetiyle doğrular, sessizce kurar ve uygulamayı yeniden açar. Hakkında sayfasından veya menüden manuel denetlenebilir; açılış denetimi ayarlardan kapatılabilir.
 - **Bellek tasarrufu**: Arka plandaki sekmeler askıya alınır (MemoryUsageTargetLevel = Low + TrySuspend), böylece bellek ve CPU kullanımı düşer; sekmeye dönünce otomatik devam eder.
-- **Gizlilik**: Reklam/izleyici alan adlarına yapılan istekler engellenebilir (varsayılan açık; yalnızca bilinen izleyici alan adları filtrelenir), JavaScript engellenebilir ve Ayarlar’dan seçmeli tarama verisi temizliği (geçmiş, çerezler, önbellek, site verileri, form verileri, indirme geçmişi) yapılabilir.
+- **Gizlilik**: Reklam/izleyici alan adlarına yapılan istekler engellenebilir (varsayılan açık; yalnızca bilinen izleyici alan adları filtrelenir), JavaScript engellenebilir ve Ayarlar’dan seçmeli tarama verisi temizliği (geçmiş, çerezler, önbellek, site verileri, form verileri, indirme geçmişi) yapılabilir. Disk önbelleği 256 MB ile sınırlıdır; “Önbelleği temizle” ile hemen boşaltılabilir.
 - **Oturum kalıcılığı**: Açık sekmeler kaydedilir ve yeniden açılışta geri yüklenir; girişler, çerezler ve ayarlar güncelleme sonrası da korunur.
 - **Kısayollar**: CTRL+T yeni sekme, CTRL+W sekme kapat, CTRL+L adres çubuğu, CTRL+R yenile.
 - **Maximize açılış**: Ana pencere tam ekran başlar.

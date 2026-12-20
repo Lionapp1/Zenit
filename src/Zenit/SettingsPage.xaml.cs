@@ -34,6 +34,20 @@ public sealed partial class SettingsPage : Page
         SavedText.Text = "Kaydedildi.";
     }
 
+    /// <summary>Disk önbelleğini hemen temizler (profil klasörünü küçültür).</summary>
+    private async void ClearCache_Click(object sender, RoutedEventArgs e)
+    {
+        var core = MainPage.Current?.ActiveCore;
+        if (core is null)
+        {
+            SavedText.Text = "Aktif sekme yok.";
+            return;
+        }
+
+        await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
+        SavedText.Text = "Önbellek temizlendi.";
+    }
+
     /// <summary>Seçilen tarama verilerini temizler (WebView2 profil verileri + Zenit indirme listesi).</summary>
     private async void ClearData_Click(object sender, RoutedEventArgs e)
     {

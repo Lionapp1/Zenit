@@ -101,6 +101,22 @@
                 </StackPanel>
                 <Button Grid.Column="2" Content="Temizle…" Click="ClearData_Click" VerticalAlignment="Center" />
               </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <Grid Padding="16" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="&#xE74C;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Önbelleği temizle" FontWeight="SemiBold" />
+                  <TextBlock Text="Geçici dosyaları silerek disk alanı açar." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <Button Grid.Column="2" Content="Temizle" Click="ClearCache_Click" VerticalAlignment="Center" />
+              </Grid>
             </StackPanel>
           </Border>
         </StackPanel>
