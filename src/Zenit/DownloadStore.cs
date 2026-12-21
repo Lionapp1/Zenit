@@ -64,13 +64,7 @@ public static class DownloadStore
     {
         try
         {
-            var dir = Path.GetDirectoryName(StorePath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
-            File.WriteAllText(StorePath, JsonSerializer.Serialize(_paths));
+            Storage.WriteAtomic(StorePath, JsonSerializer.Serialize(_paths));
         }
         catch
         {

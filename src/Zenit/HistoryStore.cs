@@ -70,19 +70,16 @@ public static class HistoryStore
 
         try
         {
-            var dir = Path.GetDirectoryName(FilePath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
-            File.WriteAllText(FilePath, json);
+            Storage.WriteAtomic(FilePath, json);
         }
         catch
         {
             // Kayıt yazılamadı
         }
     }
+
+    /// <summary>Bekleyen değişiklikleri hemen diske yazar (uygulama kapanırken).</summary>
+    public static void Flush() => SaveIfDirty();
 
     public static IReadOnlyList<HistoryEntry> GetAll()
     {

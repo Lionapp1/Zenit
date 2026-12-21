@@ -54,13 +54,7 @@ public static class InstalledAppsStore
     {
         try
         {
-            var dir = Path.GetDirectoryName(FilePath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(_items));
+            Storage.WriteAtomic(FilePath, JsonSerializer.Serialize(_items));
         }
         catch
         {

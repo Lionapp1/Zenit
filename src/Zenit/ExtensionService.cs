@@ -15,6 +15,21 @@ public sealed record ExtensionInfo(string Id, string Name, string ScriptPath);
 /// </summary>
 public static class ExtensionService
 {
+    /// <summary>
+    /// Eklentiler için ortak çalışma zamanı yardımcısı: yükleme koruması,
+    /// temizlik kaydı ve aç/kapat desteği. Her belgeye eklenti betiklerinden önce enjekte edilir.
+    /// </summary>
+    public const string RuntimeScript =
+        "(function(){" +
+        "var z=window.__zenit=window.__zenit||{};" +
+        "z.loaded=z.loaded||{};" +
+        "z.cleanups=z.cleanups||{};" +
+        "z.onDisable=function(fn){var id=z.current;if(!id){return;}(z.cleanups[id]=z.cleanups[id]||[]).push(fn);};" +
+        "z.disable=function(id){" +
+        "(z.cleanups[id]||[]).forEach(function(fn){try{fn();}catch(e){}});" +
+        "delete z.cleanups[id];delete z.loaded[id];};" +
+        "})();";
+
     private static string BuiltInFolder => Path.Combine(AppContext.BaseDirectory, "Extensions");
 
     private static string UserFolder => Path.Combine(

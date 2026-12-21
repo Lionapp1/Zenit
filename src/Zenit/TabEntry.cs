@@ -17,4 +17,7 @@ internal sealed class TabEntry
 
     /// <summary>Arka planda askıya alındı mı.</summary>
     public bool Suspended { get; set; }
+
+    /// <summary>CoreWebView2 olayları bir kez bağlandı mı.</summary>
+    public bool EventsAttached { get; set; }
 }

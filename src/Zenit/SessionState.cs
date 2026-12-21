@@ -41,14 +41,8 @@ public sealed class SessionState
     {
         try
         {
-            var dir = Path.GetDirectoryName(FilePath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
             var state = new SessionState { Urls = urls, ActiveIndex = activeIndex };
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(state));
+            Storage.WriteAtomic(FilePath, JsonSerializer.Serialize(state));
         }
         catch
         {

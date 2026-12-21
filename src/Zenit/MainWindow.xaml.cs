@@ -28,6 +28,9 @@ public sealed partial class MainWindow : Window
             presenter.Maximize();
         }
 
+        // Bekleyen geçmiş kayıtlarını kapanmadan önce diske yaz
+        Closed += (s, e) => HistoryStore.Flush();
+
         // Navigate the root frame to the main page on startup.
         RootFrame.Navigate(typeof(MainPage));
     }

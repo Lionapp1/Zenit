@@ -57,13 +57,7 @@ public sealed class AppSettings
     {
         try
         {
-            var dir = Path.GetDirectoryName(FilePath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Current));
+            Storage.WriteAtomic(FilePath, JsonSerializer.Serialize(Current));
         }
         catch
         {

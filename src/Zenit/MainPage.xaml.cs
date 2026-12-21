@@ -124,94 +124,6 @@ public sealed partial class MainPage : Page
 
     // ----- Gizlilik -----
 
-    /// <summary>Engellenen reklam/izleyici alan adları (yalnızca bu istekler filtrelenir).</summary>
-    private static readonly string[] TrackerDomains =
-    {
-        "doubleclick.net",
-        "googlesyndication.com",
-        "googleadservices.com",
-        "adservice.google.com",
-        "google-analytics.com",
-        "googletagmanager.com",
-        "amazon-adsystem.com",
-        "connect.facebook.net",
-        "scorecardresearch.com",
-        "criteo.com",
-        "criteo.net",
-        "taboola.com",
-        "outbrain.com",
-        "adnxs.com",
-        "rubiconproject.com",
-        "pubmatic.com",
-        "openx.net",
-        "quantserve.com",
-        "hotjar.com",
-        "mixpanel.com",
-        "segment.io",
-        "amplitude.com",
-        "appsflyer.com",
-        "adjust.com",
-        "moatads.com",
-        "casalemedia.com",
-        "smartadserver.com",
-        "sharethrough.com",
-        "teads.tv",
-        "clarity.ms",
-    };
-
-    /// <summary>Aktif sekmenin CoreWebView2'si (gizlilik işlemleri için).</summary>
-    public CoreWebView2? ActiveCore => ActiveView?.CoreWebView2;
-
-    /// <summary>Bir WebView için izleyici filtrelerini ve betik ayarını uygular.</summary>
-    private static void ApplyPrivacy(CoreWebView2 core)
-    {
-        try
-        {
-            foreach (var domain in TrackerDomains)
-            {
-                core.AddWebResourceRequestedFilter(
-                    "https://" + domain + "/*",
-                    CoreWebView2WebResourceContext.All,
-                    CoreWebView2WebResourceRequestSourceKinds.All);
-                core.AddWebResourceRequestedFilter(
-                    "https://*." + domain + "/*",
-                    CoreWebView2WebResourceContext.All,
-                    CoreWebView2WebResourceRequestSourceKinds.All);
-            }
-
-            core.WebResourceRequested += (s, e) =>
-            {
-                if (!AppSettings.Current.BlockTrackers)
-                {
-                    return;
-                }
-
-                try
-                {
-                    e.Response = core.Environment.CreateWebResourceResponse(
-                        null, 403, "Blocked", "Content-Type: text/plain");
-                }
-                catch
-                {
-                    // İstek engellenemedi
-                }
-            };
-        }
-        catch
-        {
-            // Filtre eklenemedi
-        }
-
-        try
-        {
-            core.Settings.IsScriptEnabled = !AppSettings.Current.BlockScripts;
-        }
-        catch
-        {
-            // Ayar uygulanamadı
-        }
-    }
-
     /// <summary>Gizlilik ayarları değişince açık sekmelere uygular.</summary>
     public void ApplyPrivacySettings()
     {
@@ -289,90 +201,7 @@ public sealed partial class MainPage : Page
                 return; // sekme bu sırada kapatılmış
             }
 
-            var core = webView.CoreWebView2;
-            ApplyBrowserIdentity(core);
-            _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
-            _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionRuntimeScript);
-            foreach (var extensionScript in ExtensionService.GetEnabledScripts())
-            {
-                _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
-            }
-            _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
-            ApplyPrivacy(core);
-            core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
-            core.SourceChanged += (s, e) =>
-            {
-                if (IsActive(webView))
-                {
-                    SyncBrowserState();
-                }
-            };
-            core.NavigationStarting += (s, e) =>
-            {
-                if (IsActive(webView))
-                {
-                    _isLoading = true;
-                    SyncBrowserState();
-                }
-            };
-            core.NavigationCompleted += (s, e) =>
-            {
-                if (e.IsSuccess)
-                {
-                    RecordHistory(core);
-                }
-
-                if (IsActive(webView))
-                {
-                    _isLoading = false;
-                    SyncBrowserState();
-                }
-
-                SaveSession();
-            };
-            core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
-            core.FaviconChanged += (s, e) => _ = UpdateTabIconAsync(webView, item);
-            core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
-            core.NewWindowRequested += (s, e) =>
-            {
-                if (!string.IsNullOrWhiteSpace(e.Uri))
-                {
-                    e.Handled = true;
-                    var deferral = e.GetDeferral();
-                    try
-                    {
-                        DispatcherQueue.TryEnqueue(() =>
-                        {
-                            AddTab(e.Uri);
-                            deferral.Complete();
-                        });
-                    }
-                    catch
-                    {
-                        deferral.Complete();
-                    }
-                }
-            };
-            core.DownloadStarting += (s, e) =>
-            {
-                var op = e.DownloadOperation;
-                void SavePath()
-                {
-                    var p = op.ResultFilePath;
-                    if (!string.IsNullOrWhiteSpace(p))
-                    {
-                        DownloadStore.Add(p);
-                    }
-                }
-
-                if (!string.IsNullOrWhiteSpace(e.ResultFilePath))
-                {
-                    DownloadStore.Add(e.ResultFilePath);
-                }
-
-                op.StateChanged += (s2, e2) => SavePath();
-                SavePath();
-            };
+            AttachCoreEvents(entry);
 
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
             {
@@ -383,6 +212,109 @@ public sealed partial class MainPage : Page
         {
             _ = ShowMessageAsync("WebView Başlatılamadı", "WebView2 başlatılamadı. WebView2 runtime yüklü olabilir mi?");
         }
+    }
+
+    /// <summary>
+    /// Bir WebView'in tüm olaylarını ve tarayıcı ayarlarını tek yerden bağlar
+    /// (hem ilk sekme hem sonradan başlatılan sekmeler aynı yolu kullanır).
+    /// </summary>
+    private void AttachCoreEvents(TabEntry entry)
+    {
+        if (entry.EventsAttached)
+        {
+            return;
+        }
+
+        entry.EventsAttached = true;
+
+        var webView = entry.WebView;
+        var item = entry.Tab;
+        var core = webView.CoreWebView2;
+
+        ApplyBrowserIdentity(core);
+        _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
+        _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionService.RuntimeScript);
+        foreach (var extensionScript in ExtensionService.GetEnabledScripts())
+        {
+            _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
+        }
+        _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
+        PrivacyService.Apply(core);
+
+        core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
+        core.SourceChanged += (s, e) =>
+        {
+            if (IsActive(webView))
+            {
+                SyncBrowserState();
+            }
+        };
+        core.NavigationStarting += (s, e) =>
+        {
+            if (IsActive(webView))
+            {
+                _isLoading = true;
+                SyncBrowserState();
+            }
+        };
+        core.NavigationCompleted += (s, e) =>
+        {
+            if (e.IsSuccess)
+            {
+                RecordHistory(core);
+            }
+
+            if (IsActive(webView))
+            {
+                _isLoading = false;
+                SyncBrowserState();
+            }
+
+            SaveSession();
+        };
+        core.DocumentTitleChanged += (s, e) => UpdateTabHeader(item, core.DocumentTitle);
+        core.FaviconChanged += (s, e) => _ = UpdateTabIconAsync(webView, item);
+        core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
+        core.NewWindowRequested += (s, e) =>
+        {
+            if (!string.IsNullOrWhiteSpace(e.Uri))
+            {
+                e.Handled = true;
+                var deferral = e.GetDeferral();
+                try
+                {
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        AddTab(e.Uri);
+                        deferral.Complete();
+                    });
+                }
+                catch
+                {
+                    deferral.Complete();
+                }
+            }
+        };
+        core.DownloadStarting += (s, e) =>
+        {
+            var op = e.DownloadOperation;
+            void SavePath()
+            {
+                var p = op.ResultFilePath;
+                if (!string.IsNullOrWhiteSpace(p))
+                {
+                    DownloadStore.Add(p);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(e.ResultFilePath))
+            {
+                DownloadStore.Add(e.ResultFilePath);
+            }
+
+            op.StateChanged += (s2, e2) => SavePath();
+            SavePath();
+        };
     }
 
     private void UpdateTabHeader(TabViewItem item, string title)
@@ -549,18 +481,6 @@ public sealed partial class MainPage : Page
             core.Settings.UserAgent = userAgent[..edgeIndex];
         }
     }
-
-    /// <summary>Eklentilerin çalışma zamanında açılıp kapatılabilmesi için ortak yardımcı.</summary>
-    private const string ExtensionRuntimeScript =
-        "(function(){" +
-        "var z=window.__zenit=window.__zenit||{};" +
-        "z.loaded=z.loaded||{};" +
-        "z.cleanups=z.cleanups||{};" +
-        "z.onDisable=function(fn){var id=z.current;if(!id){return;}(z.cleanups[id]=z.cleanups[id]||[]).push(fn);};" +
-        "z.disable=function(id){" +
-        "(z.cleanups[id]||[]).forEach(function(fn){try{fn();}catch(e){}});" +
-        "delete z.cleanups[id];delete z.loaded[id];};" +
-        "})();";
 
     /// <summary>Kaydırma çubuğunu ince/modern yapar (uyumlu, siteleri bozmaz).</summary>
     private const string UiEnhanceScript =
@@ -827,6 +747,11 @@ public sealed partial class MainPage : Page
         {
             NavigateTo(AddressBar.Text);
         }
+        else if (e.Key == Windows.System.VirtualKey.Escape)
+        {
+            AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
+            ActiveView?.Focus(FocusState.Programmatic);
+        }
     }
 
     private void AddressBar_GotFocus(object sender, RoutedEventArgs e)
@@ -918,24 +843,14 @@ public sealed partial class MainPage : Page
             if (view.CoreWebView2 is null)
             {
                 await view.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
-                var core = view.CoreWebView2;
-                if (core is null) return;
-                ApplyBrowserIdentity(core);
-                _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
-                _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionRuntimeScript);
-                foreach (var extensionScript in ExtensionService.GetEnabledScripts()) _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
-                _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
-                ApplyPrivacy(core);
-                core.WebMessageReceived += (s, e) => OnWebMessage(view, e);
-                core.SourceChanged += (s, e) => { if (IsActive(view)) SyncBrowserState(); };
-                core.NavigationStarting += (s, e) => { if (IsActive(view)) { _isLoading = true; SyncBrowserState(); } };
-                core.NavigationCompleted += (s, e) => { if (e.IsSuccess) RecordHistory(core); if (IsActive(view)) { _isLoading = false; SyncBrowserState(); } SaveSession(); };
-                core.DocumentTitleChanged += (s, e) => { var item = Tabs.SelectedItem as TabViewItem; if (item is not null) UpdateTabHeader(item, core.DocumentTitle); };
-                core.FaviconChanged += (s, e) => { var item = Tabs.SelectedItem as TabViewItem; if (item is not null) _ = UpdateTabIconAsync(view, item); };
-                core.ContextMenuRequested += (s, args) => ShowContextMenu(view, args);
-                core.NewWindowRequested += (s, e) => { if (!string.IsNullOrWhiteSpace(e.Uri)) { e.Handled = true; var deferral = e.GetDeferral(); try { DispatcherQueue.TryEnqueue(() => { AddTab(e.Uri); deferral.Complete(); }); } catch { deferral.Complete(); } } };
-                core.DownloadStarting += (s, e) => { var op = e.DownloadOperation; void SavePath(){ var pth = op.ResultFilePath; if (!string.IsNullOrWhiteSpace(pth)) DownloadStore.Add(pth); } if (!string.IsNullOrWhiteSpace(e.ResultFilePath)) DownloadStore.Add(e.ResultFilePath); op.StateChanged += (s2,e2) => SavePath(); SavePath(); };
+                if (view.CoreWebView2 is null)
+                {
+                    return;
+                }
+
+                AttachCoreEvents(entry);
             }
+
             view.Source = targetUri;
             view.Focus(FocusState.Programmatic);
         }
@@ -1162,6 +1077,7 @@ public sealed partial class MainPage : Page
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        HideCaptureOverlay();
         CloseInternalSheet();
         UpdateTabVisibilityAndSuspension();
         _isLoading = false;
@@ -2146,6 +2062,11 @@ public sealed partial class MainPage : Page
 
     private void HideCaptureOverlay()
     {
+        if (CaptureOverlay.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
         CaptureOverlay.Visibility = Visibility.Collapsed;
         CaptureImage.Source = null;
         _capturePng = null;
