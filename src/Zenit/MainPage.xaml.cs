@@ -61,6 +61,9 @@ public sealed partial class MainPage : Page
     private TabEntry? ActiveEntry => (Tabs.SelectedItem as TabViewItem)?.Tag as TabEntry;
     private WebView2? ActiveView => ActiveEntry?.WebView;
 
+    /// <summary>Aktif sekmenin CoreWebView2'si (gizlilik/veri işlemleri için).</summary>
+    public CoreWebView2? ActiveCore => ActiveView?.CoreWebView2;
+
     // ----- Sekmeler -----
 
     private void AddTab(string url) => AddTab(url, activate: true);
