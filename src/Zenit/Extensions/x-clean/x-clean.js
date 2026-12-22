@@ -1,7 +1,7 @@
 // X Sade Mod - Zenit eklentisi
 // X (Twitter) akisini sadelestirir: sponsorlu gonderiler, sag kenar cubugu
 // (trendler/oneriler) ve X Premium / dogrulama / Grok tanitimlari gizlenir.
-// Eklenti kapatilinca gizlenen ogeler geri acilir.
+// Yalnizca yeni eklenen ogeler taranir (tum sayfa tekrar tekrar taranmaz).
 (function () {
   'use strict';
 
@@ -9,8 +9,13 @@
     return;
   }
 
+  if (window.top !== window) {
+    return;
+  }
+
   var observer = null;
   var scheduled = false;
+  var pending = [];
   var hidden = [];
 
   function hide(el) {
@@ -21,19 +26,27 @@
     hidden.push(el);
   }
 
-  function clean() {
+  function cleanScope(root) {
+    if (!root || root.nodeType !== 1) {
+      return;
+    }
+
     try {
+      if (root.matches && root.matches('[data-testid="sidebarColumn"]')) {
+        hide(root);
+      }
+
       // Sponsorlu gonderiler: kapsayiciyi (article) kaldir
-      document.querySelectorAll('div[data-testid="placementTracking"]').forEach(function (el) {
+      root.querySelectorAll('div[data-testid="placementTracking"]').forEach(function (el) {
         var article = el.closest('article');
         (article || el).remove();
       });
 
       // Sag kenar cubugu: trendler, oneriler, reklam kartlari
-      document.querySelectorAll('[data-testid="sidebarColumn"]').forEach(hide);
+      root.querySelectorAll('[data-testid="sidebarColumn"]').forEach(hide);
 
       // X Premium / dogrulama / Grok tanitimlari
-      document.querySelectorAll('a[href^="/i/premium"], a[href^="/i/verified"], a[href="/i/grok"]').forEach(function (link) {
+      root.querySelectorAll('a[href^="/i/premium"], a[href^="/i/verified"], a[href="/i/grok"]').forEach(function (link) {
         var card = link.closest('aside, [data-testid="cellInnerDiv"]');
         if (card && !card.querySelector('article')) {
           hide(card);
@@ -46,20 +59,31 @@
     }
   }
 
-  function scheduleClean() {
+  function schedule(root) {
+    pending.push(root);
     if (scheduled) {
       return;
     }
     scheduled = true;
     setTimeout(function () {
       scheduled = false;
-      clean();
-    }, 500);
+      var nodes = pending;
+      pending = [];
+      nodes.forEach(cleanScope);
+    }, 250);
   }
 
   function start() {
-    clean();
-    observer = new MutationObserver(scheduleClean);
+    cleanScope(document.documentElement);
+    observer = new MutationObserver(function (mutations) {
+      mutations.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1) {
+            schedule(n);
+          }
+        });
+      });
+    });
     observer.observe(document.documentElement, { childList: true, subtree: true });
 
     if (window.__zenit) {

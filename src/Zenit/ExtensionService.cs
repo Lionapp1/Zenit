@@ -96,6 +96,7 @@ public static class ExtensionService
         var script = File.ReadAllText(extension.ScriptPath);
         var id = JsonSerializer.Serialize(extension.Id);
         return "(function(){" +
+               "if(window.top!==window){return;}" +
                "var z=window.__zenit;" +
                "if(!z||z.loaded[" + id + "]){return;}" +
                "z.loaded[" + id + "]=true;" +

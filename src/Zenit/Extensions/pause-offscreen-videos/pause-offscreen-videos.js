@@ -1,10 +1,14 @@
 // Gorunmeyen Videolari Duraklat - Zenit eklentisi
 // Ekrandan cikan videolari 1.2 sn sonra duraklatir; geri gelince yalnizca
-// bizim duraklattigimiz video devam eder. Kisa kaydirmalarda devreye girmez.
+// bizim duraklattigimiz video devam eder. Yalnizca yeni eklenen ogeler taranir.
 (function () {
   'use strict';
 
   if (!('IntersectionObserver' in window)) {
+    return;
+  }
+
+  if (window.top !== window) {
     return;
   }
 
@@ -51,35 +55,55 @@
     });
   }, { root: null, threshold: 0 });
 
-  var domObserver = null;
-  var scheduled = false;
-
-  function watch(root) {
-    if (!root.querySelectorAll) {
-      return;
+  function observeVideo(video) {
+    if (!video.dataset.zenitObserved) {
+      video.dataset.zenitObserved = '1';
+      observer.observe(video);
     }
-    root.querySelectorAll('video').forEach(function (video) {
-      if (!video.dataset.zenitObserved) {
-        video.dataset.zenitObserved = '1';
-        observer.observe(video);
-      }
-    });
   }
 
-  function scheduleWatch() {
+  function scan(root) {
+    if (!root || root.nodeType !== 1) {
+      return;
+    }
+    try {
+      if (root.tagName === 'VIDEO') {
+        observeVideo(root);
+      }
+      root.querySelectorAll('video').forEach(observeVideo);
+    } catch (e) {}
+  }
+
+  var pending = [];
+  var scheduled = false;
+
+  function schedule(root) {
+    pending.push(root);
     if (scheduled) {
       return;
     }
     scheduled = true;
     setTimeout(function () {
       scheduled = false;
-      watch(document);
-    }, 500);
+      var nodes = pending;
+      pending = [];
+      nodes.forEach(scan);
+    }, 400);
   }
 
+  var domObserver = null;
+
   function start() {
-    watch(document);
-    domObserver = new MutationObserver(scheduleWatch);
+    scan(document.documentElement);
+    domObserver = new MutationObserver(function (mutations) {
+      mutations.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1) {
+            schedule(n);
+          }
+        });
+      });
+    });
     domObserver.observe(document.documentElement, { childList: true, subtree: true });
 
     if (window.__zenit) {

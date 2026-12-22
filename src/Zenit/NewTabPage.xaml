@@ -13,10 +13,30 @@
           <TextBlock Text="Adres çubuğuna bir URL yazın veya arama yapın."
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="Google" Click="OpenGoogle_Click" />
-            <Button Content="YouTube" Click="OpenYouTube_Click" />
-            <Button Content="Instagram" Click="OpenInstagram_Click" />
-            <Button Content="X" Click="OpenX_Click" />
+            <Button Click="OpenGoogle_Click">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE721;" FontSize="14" />
+                <TextBlock Text="Google" />
+              </StackPanel>
+            </Button>
+            <Button Click="OpenYouTube_Click">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE714;" FontSize="14" />
+                <TextBlock Text="YouTube" />
+              </StackPanel>
+            </Button>
+            <Button Click="OpenInstagram_Click">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE722;" FontSize="14" />
+                <TextBlock Text="Instagram" />
+              </StackPanel>
+            </Button>
+            <Button Click="OpenX_Click">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE8BD;" FontSize="14" />
+                <TextBlock Text="X" />
+              </StackPanel>
+            </Button>
           </StackPanel>
         </StackPanel>
       </Border>

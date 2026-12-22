@@ -1,8 +1,12 @@
 // Cerez Bildirimi Gizleyici - Zenit eklentisi
-// Yaygin cerez/onay katmanlarini kaldirir. Gozlemci 400 ms'de bir calisir
-// (her DOM degisiminde degil) ve eklenti kapatilinca durur.
+// Yaygin cerez/onay katmanlarini kaldirir. Yalnizca yeni eklenen ogeler
+// incelenir; tum sayfa her degisimde taranmaz.
 (function () {
   'use strict';
+
+  if (window.top !== window) {
+    return;
+  }
 
   var SELECTORS = [
     '#onetrust-banner-sdk',
@@ -31,51 +35,70 @@
     '[id^="sp_message_container_"]'
   ].join(',');
 
-  var observer = null;
-  var scheduled = false;
-
-  function clean() {
+  function unlockScroll() {
     try {
-      var removed = 0;
-      document.querySelectorAll(SELECTORS).forEach(function (el) {
+      if (document.body && getComputedStyle(document.body).overflow === 'hidden') {
+        document.body.style.overflow = '';
+      }
+      if (document.documentElement && getComputedStyle(document.documentElement).overflow === 'hidden') {
+        document.documentElement.style.overflow = '';
+      }
+    } catch (e) {}
+  }
+
+  // Bir düğümdeki onay katmanlarını kaldırır; kaç öğe kaldırıldığını döner.
+  function cleanNode(root) {
+    if (!root || root.nodeType !== 1) {
+      return 0;
+    }
+
+    var removed = 0;
+    try {
+      if (root.matches && root.matches(SELECTORS)) {
+        root.remove();
+        return 1;
+      }
+
+      root.querySelectorAll(SELECTORS).forEach(function (el) {
         el.remove();
         removed++;
       });
-
-      if (removed > 0) {
-        if (document.body && getComputedStyle(document.body).overflow === 'hidden') {
-          document.body.style.overflow = '';
-        }
-        if (document.documentElement && getComputedStyle(document.documentElement).overflow === 'hidden') {
-          document.documentElement.style.overflow = '';
-        }
-      }
     } catch (e) {
       // Yoksay
     }
+
+    return removed;
   }
 
-  function scheduleClean() {
-    if (scheduled) {
-      return;
-    }
-    scheduled = true;
-    setTimeout(function () {
-      scheduled = false;
-      clean();
-    }, 400);
-  }
+  var domObserver = null;
 
   function start() {
-    clean();
-    observer = new MutationObserver(scheduleClean);
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    var initial = cleanNode(document.documentElement);
+    if (initial > 0) {
+      unlockScroll();
+    }
+
+    domObserver = new MutationObserver(function (mutations) {
+      var removed = 0;
+      mutations.forEach(function (m) {
+        m.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1) {
+            removed += cleanNode(n);
+          }
+        });
+      });
+
+      if (removed > 0) {
+        unlockScroll();
+      }
+    });
+    domObserver.observe(document.documentElement, { childList: true, subtree: true });
 
     if (window.__zenit) {
       window.__zenit.onDisable(function () {
-        if (observer) {
-          observer.disconnect();
-          observer = null;
+        if (domObserver) {
+          domObserver.disconnect();
+          domObserver = null;
         }
       });
     }

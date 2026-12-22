@@ -532,6 +532,7 @@ public sealed partial class MainPage : Page
     /// <summary>Kaydırma çubuğunu ince/modern yapar (uyumlu, siteleri bozmaz).</summary>
     private const string UiEnhanceScript =
         "(function () {" +
+        "  if (window.top !== window) { return; }" +
         "  if (window.__zenitUiEnhance) { return; }" +
         "  window.__zenitUiEnhance = true;" +
         "  function inject(){" +
@@ -557,6 +558,7 @@ public sealed partial class MainPage : Page
     /// <summary>Sağ tıkı engelleyen sitelerde de menünün açılabilmesi için sayfaya enjekte edilen betik.</summary>
     private const string ContextMenuScript =
         "(function () {" +
+        "  if (window.top !== window) { return; }" +
         "  if (window.__zenitContextMenuHooked) { return; }" +
         "  window.__zenitContextMenuHooked = true;" +
         "  function mediaAt(x,y){" +
