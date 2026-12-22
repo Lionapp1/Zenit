@@ -320,11 +320,11 @@ public sealed partial class MainPage : Page
             op.StateChanged += (s2, e2) =>
             {
                 SavePath();
-                if (op.State == CoreWebView2DownloadOperationState.Completed)
+                if (op.State == CoreWebView2DownloadState.Completed)
                 {
                     DispatcherQueue.TryEnqueue(() => ShowToast("İndirme tamamlandı: " + FileNameOr(op.ResultFilePath), success: true));
                 }
-                else if (op.State == CoreWebView2DownloadOperationState.Interrupted)
+                else if (op.State == CoreWebView2DownloadState.Interrupted)
                 {
                     DispatcherQueue.TryEnqueue(() => ShowToast("İndirme başarısız: " + FileNameOr(op.ResultFilePath)));
                 }
