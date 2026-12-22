@@ -1,6 +1,7 @@
 // X Sade Mod - Zenit eklentisi
 // X (Twitter) akisini sadelestirir: sponsorlu gonderiler, sag kenar cubugu
-// (trendler, "kimi takip etmeli" onerileri) gizlenir.
+// (trendler/oneriler) ve X Premium / dogrulama / Grok tanitimlari gizlenir.
+// Eklenti kapatilinca gizlenen ogeler geri acilir.
 (function () {
   'use strict';
 
@@ -10,22 +11,35 @@
 
   var observer = null;
   var scheduled = false;
+  var hidden = [];
+
+  function hide(el) {
+    if (!el || el.style.display === 'none') {
+      return;
+    }
+    el.style.display = 'none';
+    hidden.push(el);
+  }
 
   function clean() {
     try {
       // Sponsorlu gonderiler: kapsayiciyi (article) kaldir
       document.querySelectorAll('div[data-testid="placementTracking"]').forEach(function (el) {
         var article = el.closest('article');
-        if (article) {
-          article.remove();
-        } else {
-          el.remove();
-        }
+        (article || el).remove();
       });
 
-      // Sag kenar cubugu: trendler, oneriler (yer kaplamasin diye gizle)
-      document.querySelectorAll('[data-testid="sidebarColumn"]').forEach(function (el) {
-        el.style.display = 'none';
+      // Sag kenar cubugu: trendler, oneriler, reklam kartlari
+      document.querySelectorAll('[data-testid="sidebarColumn"]').forEach(hide);
+
+      // X Premium / dogrulama / Grok tanitimlari
+      document.querySelectorAll('a[href^="/i/premium"], a[href^="/i/verified"], a[href="/i/grok"]').forEach(function (link) {
+        var card = link.closest('aside, [data-testid="cellInnerDiv"]');
+        if (card && !card.querySelector('article')) {
+          hide(card);
+        } else {
+          hide(link);
+        }
       });
     } catch (e) {
       // Yoksay
@@ -54,9 +68,12 @@
           observer.disconnect();
           observer = null;
         }
-        document.querySelectorAll('[data-testid="sidebarColumn"]').forEach(function (el) {
-          el.style.display = '';
+        hidden.forEach(function (el) {
+          try {
+            el.style.display = '';
+          } catch (e) {}
         });
+        hidden = [];
       });
     }
   }
