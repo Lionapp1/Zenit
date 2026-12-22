@@ -16,6 +16,12 @@ public sealed partial class AppModeWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1000, 700));
         AppWindow.SetIcon("Assets/AppIcon.ico");
 
+        // Uygulama penceresi ekrani kaplayacak sekilde buyutulur
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+        {
+            presenter.Maximize();
+        }
+
         InitializeAsync(url);
     }
 

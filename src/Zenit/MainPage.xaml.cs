@@ -968,8 +968,8 @@ public sealed partial class MainPage : Page
         }
 
         // Boyut degismediyse layout'u gecersiz kilma
-        var width = Math.Min(w, Math.Min(940, Math.Max(280, w - 96)));
-        var height = Math.Min(h, Math.Min(680, Math.Max(220, h - 80)));
+        var width = Math.Min(w, Math.Min(1100, Math.Max(280, w - 64)));
+        var height = Math.Min(h, Math.Min(780, Math.Max(220, h - 48)));
         if (InternalSheet.Width != width)
         {
             InternalSheet.Width = width;
