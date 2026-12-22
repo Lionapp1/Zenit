@@ -1052,13 +1052,36 @@ public sealed partial class MainPage : Page
 
         if (AddressBar.FocusState == FocusState.Unfocused)
         {
-            AddressBar.Text = FormatUrlForDisplay(fullUrl);
+            AddressBar.Text = FitForAddressBar(FormatUrlForDisplay(fullUrl), AddressBar.ActualWidth);
             AddressBar.TextAlignment = TextAlignment.Center;
             AddressBar.HorizontalContentAlignment = HorizontalAlignment.Center;
         }
 
         BtnGeri.IsEnabled = view?.CanGoBack == true;
         BtnIleri.IsEnabled = view?.CanGoForward == true;
+    }
+
+    /// <summary>
+    /// Uzun URL'yi adres çubuğuna sığdırır: baş ve son kısmı korur, ortayı "…" ile kısaltır
+    /// (böylece metin ortalanmış ve düzgün görünür, taşmaz).
+    /// </summary>
+    private static string FitForAddressBar(string text, double width)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return text;
+        }
+
+        var available = (width > 0 ? width : 720) - 88; // ikonlar ve iç boşluklar
+        var maxChars = Math.Max(24, (int)(available / 7.0));
+        if (text.Length <= maxChars)
+        {
+            return text;
+        }
+
+        var head = Math.Max(12, (int)(maxChars * 0.62));
+        var tail = Math.Max(8, maxChars - head - 1);
+        return string.Concat(text.AsSpan(0, head), "…", text.AsSpan(text.Length - tail));
     }
 
     /// <summary>URL'yi adres çubuğunda sade göstermek için protokolü ve sondaki / işaretini gizler.</summary>
