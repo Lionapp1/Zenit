@@ -39,6 +39,7 @@ public sealed partial class MainPage : Page
     private Point _captureStart;
     private Rect _captureSelection;
     private InMemoryRandomAccessStream? _clipboardStream;
+    private string? _captureTempPath;
     private int _sessionSavePending;
 
     public MainPage()
@@ -1999,6 +2000,7 @@ public sealed partial class MainPage : Page
             // Görüntüyü geçici dosyadan yükle (en uyumlu yol)
             var tempPath = Path.Combine(Path.GetTempPath(), "zenit-capture-" + DateTime.Now.Ticks + ".png");
             await File.WriteAllBytesAsync(tempPath, bytes);
+            _captureTempPath = tempPath;
 
             var width = WebViewHost.ActualWidth;
             var height = WebViewHost.ActualHeight;
@@ -2010,6 +2012,7 @@ public sealed partial class MainPage : Page
             CaptureCanvas.Height = height;
 
             _captureSelection = default;
+            CaptureHintText.Text = "Bölge seçmek için sürükleyin · Sağ tık ile vazgeç";
             UpdateCaptureVisuals(_captureSelection);
             CaptureActions.Visibility = Visibility.Collapsed;
             CaptureHint.Visibility = Visibility.Visible;
@@ -2118,6 +2121,10 @@ public sealed partial class MainPage : Page
             ? Visibility.Visible
             : Visibility.Collapsed;
 
+        CaptureHintText.Text = selection.Width > 0 && selection.Height > 0
+            ? $"{Math.Round(selection.Width)} × {Math.Round(selection.Height)} · Sağ tık ile vazgeç"
+            : "Bölge seçmek için sürükleyin · Sağ tık ile vazgeç";
+
         SetRect(CaptureDimTop, 0, 0, width, selection.Y);
         SetRect(CaptureDimBottom, 0, selection.Y + selection.Height, width, height - (selection.Y + selection.Height));
         SetRect(CaptureDimLeft, 0, selection.Y, selection.X, selection.Height);
@@ -2144,9 +2151,22 @@ public sealed partial class MainPage : Page
         _capturePng = null;
         _captureSelection = default;
         WebViewHost.IsHitTestVisible = InternalOverlay.Visibility != Visibility.Visible;
+
+        if (_captureTempPath is { } tempPath)
+        {
+            _captureTempPath = null;
+            try { File.Delete(tempPath); } catch { }
+        }
     }
 
     private void CaptureCancel_Click(object sender, RoutedEventArgs e) => HideCaptureOverlay();
+
+    private void CaptureFull_Click(object sender, RoutedEventArgs e)
+    {
+        _captureSelection = new Rect(0, 0, CaptureCanvas.Width, CaptureCanvas.Height);
+        UpdateCaptureVisuals(_captureSelection);
+        CaptureActions.Visibility = Visibility.Visible;
+    }
 
     private async void CaptureCopy_Click(object sender, RoutedEventArgs e)
     {
@@ -2175,6 +2195,8 @@ public sealed partial class MainPage : Page
                 var previous = _clipboardStream;
                 _clipboardStream = stream;
                 previous?.Dispose();
+
+                ShowToast("Ekran görüntüsü panoya kopyalandı", success: true);
             }
         }
         catch
@@ -2210,6 +2232,7 @@ public sealed partial class MainPage : Page
                 await encoder.FlushAsync();
 
                 DownloadStore.Add(file.Path);
+                ShowToast("Ekran görüntüsü kaydedildi: " + file.Name, success: true);
             }
         }
         catch
