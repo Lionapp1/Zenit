@@ -101,6 +101,20 @@ public static class DownloadStore
         }
     }
 
+    public static void Remove(string path)
+    {
+        lock (_paths)
+        {
+            EnsureLoaded();
+            if (_paths.Remove(path))
+            {
+                Save();
+            }
+        }
+
+        Changed?.Invoke();
+    }
+
     public static void Clear()
     {
         lock (_paths)

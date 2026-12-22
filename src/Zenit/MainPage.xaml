@@ -254,5 +254,14 @@
         </StackPanel>
       </Border>
     </Grid>
+    <!-- Kısa bildirim (indirme vb.) -->
+    <Border x:Name="ToastBar" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+            Margin="0,0,20,20" Background="#FFFFFF" BorderBrush="{StaticResource ZenitDividerBrush}"
+            BorderThickness="1" CornerRadius="12" Padding="14,10" Visibility="Collapsed" IsHitTestVisible="False">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <FontIcon x:Name="ToastIcon" Glyph="&#xE896;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+        <TextBlock x:Name="ToastText" VerticalAlignment="Center" MaxWidth="420" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </Border>
   </Grid>
 </Page>

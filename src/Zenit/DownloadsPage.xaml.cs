@@ -1,9 +1,7 @@
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -29,111 +27,116 @@ public sealed partial class DownloadsPage : Page
 
     private static string GetDownloadsFolder() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
 
-    private static Brush Secondary => (Brush)Application.Current.Resources["ZenitSecondaryTextBrush"];
-
     private void Refresh()
     {
-        var files = DownloadStore.GetPaths().Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToList();
+        var files = DownloadStore.GetPaths()
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct()
+            .ToList();
+
         DownloadsList.Items.Clear();
+        CountText.Text = files.Count == 0 ? "Henüz indirme yok" : $"{files.Count} öğe";
 
         if (files.Count == 0)
         {
-            CountText.Text = "Henüz indirme yok";
-            var empty = new StackPanel
-            {
-                Spacing = 6,
-                Padding = new Thickness(24),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            empty.Children.Add(new FontIcon
-            {
-                Glyph = "\uE896",
-                FontSize = 28,
-                Foreground = Secondary,
-                HorizontalAlignment = HorizontalAlignment.Center,
-            });
-            empty.Children.Add(new TextBlock
+            var empty = new TextBlock
             {
                 Text = "Zenit ile bir dosya indirdiğinizde burada görünecek.",
-                FontSize = 13,
-                Foreground = Secondary,
-                HorizontalAlignment = HorizontalAlignment.Center,
-            });
+                Margin = new Thickness(16, 12, 16, 12),
+                Foreground = InternalUi.SecondaryText,
+            };
             DownloadsList.Items.Add(empty);
             return;
         }
 
-        CountText.Text = $"{files.Count} öğe";
         foreach (var path in files)
         {
-            DownloadsList.Items.Add(BuildRow(path));
+            DownloadsList.Items.Add(Row(path));
         }
     }
 
-    private static Grid BuildRow(string path)
+    private void DownloadsList_ItemClick(object sender, ItemClickEventArgs e)
     {
-        var row = new Grid
+        if (e.ClickedItem is Grid row && row.Tag is string path)
         {
-            Padding = new Thickness(12, 8, 12, 8),
-            ColumnSpacing = 12,
-            Tag = path,
-        };
+            OpenFile(path);
+        }
+    }
+
+    /// <summary>Sade satır: ikon + dosya adı + boyut/durum; tıklayınca açılır.</summary>
+    private static Grid Row(string path)
+    {
+        var row = new Grid { Padding = new Thickness(12, 6, 12, 6), ColumnSpacing = 12, Tag = path };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var icon = new FontIcon
         {
             Glyph = "\uE8A5",
-            FontSize = 18,
+            FontSize = 15,
+            Foreground = InternalUi.SecondaryText,
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = Secondary,
         };
 
-        var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock
+        var name = new TextBlock
         {
             Text = Path.GetFileName(path),
             FontWeight = FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 480,
-        });
-
-        string status;
-        if (path.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase))
-        {
-            status = "İndiriliyor…";
-        }
-        else if (!File.Exists(path))
-        {
-            status = "Bulunamadı";
-        }
-        else
-        {
-            try
-            {
-                status = FormatSize(new FileInfo(path).Length);
-            }
-            catch
-            {
-                status = string.Empty;
-            }
-        }
-
-        var statusText = new TextBlock
-        {
-            Text = status,
-            FontSize = 12,
-            Foreground = Secondary,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetColumn(statusText, 2);
+        Grid.SetColumn(name, 1);
+
+        var status = new TextBlock
+        {
+            Text = StatusOf(path),
+            FontSize = 11,
+            Foreground = InternalUi.SecondaryText,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(status, 2);
+
+        var delete = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE74D", FontSize = 11 },
+            Padding = new Thickness(6),
+            MinWidth = 0,
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        delete.Click += (s, e) => DownloadStore.Remove(path);
+        Grid.SetColumn(delete, 3);
 
         row.Children.Add(icon);
-        row.Children.Add(text);
-        row.Children.Add(statusText);
+        row.Children.Add(name);
+        row.Children.Add(status);
+        row.Children.Add(delete);
         return row;
+    }
+
+    private static string StatusOf(string path)
+    {
+        if (path.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase))
+        {
+            return "İndiriliyor…";
+        }
+
+        if (!File.Exists(path))
+        {
+            return "Bulunamadı";
+        }
+
+        try
+        {
+            return FormatSize(new FileInfo(path).Length);
+        }
+        catch
+        {
+            return string.Empty;
+        }
     }
 
     private static string FormatSize(long bytes)
@@ -155,19 +158,10 @@ public sealed partial class DownloadsPage : Page
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(GetDownloadsFolder());
 
-    private void Clear_Click(object sender, RoutedEventArgs e)
-    {
-        DownloadStore.Clear();
-        Refresh();
-    }
+    private void Clear_Click(object sender, RoutedEventArgs e) => DownloadStore.Clear();
 
-    private void OpenFile_Click(object sender, RoutedEventArgs e)
+    private static void OpenFile(string path)
     {
-        if (DownloadsList.SelectedItem is not Grid row || row.Tag is not string path)
-        {
-            return;
-        }
-
         try
         {
             if (File.Exists(path))

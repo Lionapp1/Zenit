@@ -301,6 +301,8 @@ public sealed partial class MainPage : Page
         core.DownloadStarting += (s, e) =>
         {
             var op = e.DownloadOperation;
+            ShowToast("İndiriliyor: " + FileNameOr(op.ResultFilePath));
+
             void SavePath()
             {
                 var p = op.ResultFilePath;
@@ -315,7 +317,18 @@ public sealed partial class MainPage : Page
                 DownloadStore.Add(e.ResultFilePath);
             }
 
-            op.StateChanged += (s2, e2) => SavePath();
+            op.StateChanged += (s2, e2) =>
+            {
+                SavePath();
+                if (op.State == CoreWebView2DownloadOperationState.Completed)
+                {
+                    DispatcherQueue.TryEnqueue(() => ShowToast("İndirme tamamlandı: " + FileNameOr(op.ResultFilePath), success: true));
+                }
+                else if (op.State == CoreWebView2DownloadOperationState.Interrupted)
+                {
+                    DispatcherQueue.TryEnqueue(() => ShowToast("İndirme başarısız: " + FileNameOr(op.ResultFilePath)));
+                }
+            };
             SavePath();
         };
     }
@@ -455,6 +468,36 @@ public sealed partial class MainPage : Page
         {
             // Favicon alınamadı
         }
+    }
+
+    private int _toastVersion;
+
+    /// <summary>Kısa süreli bilgi balonu gösterir (indirme başladı/bitti vb.).</summary>
+    private async void ShowToast(string message, bool success = false)
+    {
+        try
+        {
+            ToastText.Text = message;
+            ToastIcon.Glyph = success ? "\uE73E" : "\uE896";
+            ToastBar.Visibility = Visibility.Visible;
+
+            var version = ++_toastVersion;
+            await Task.Delay(4000);
+            if (version == _toastVersion)
+            {
+                ToastBar.Visibility = Visibility.Collapsed;
+            }
+        }
+        catch
+        {
+            // Bildirim gösterilemedi
+        }
+    }
+
+    private static string FileNameOr(string path)
+    {
+        var name = string.IsNullOrWhiteSpace(path) ? string.Empty : Path.GetFileName(path);
+        return string.IsNullOrWhiteSpace(name) ? "dosya" : name;
     }
 
     /// <summary>Başarıyla yüklenen http(s) sayfalarını geçmişe kaydeder.</summary>
@@ -1530,17 +1573,35 @@ public sealed partial class MainPage : Page
             var target = args.ContextMenuTarget;
             var flyout = BuildContextMenu(webView, target);
 
-            // WebView2 medya bildirmediyse imlecin altındaki öğeyi kontrol et
-            if (!target.HasSourceUri && !target.HasLinkUri && !target.HasSelection && !target.IsEditable)
+            // WebView2 bağlantı/medya bildirmediyse imlecin altındaki öğeyi kontrol et
+            if (!target.HasLinkUri || !target.HasSourceUri)
             {
-                var media = await DetectMediaAtAsync(webView, args.Location.X, args.Location.Y);
-                if (media is { } found)
+                var detected = await DetectTargetAtAsync(webView, args.Location.X, args.Location.Y);
+                var prefix = new List<MenuFlyoutItemBase>();
+
+                if (!target.HasLinkUri && !string.IsNullOrWhiteSpace(detected.Link))
                 {
-                    var items = BuildMediaItems(webView, found.Url, found.Kind);
-                    items.Add(new MenuFlyoutSeparator());
-                    for (var i = items.Count - 1; i >= 0; i--)
+                    prefix.Add(CreateItem("Bağlantıyı aç", Symbol.Link, () => OpenUrl(webView, detected.Link)));
+                    prefix.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(detected.Link)));
+                    prefix.Add(CreateItem("Arka planda aç", Symbol.OpenWith, () => AddTab(detected.Link, activate: false)));
+                    prefix.Add(CreateItem("Bağlantı adresini kopyala", Symbol.Copy, () => CopyText(detected.Link)));
+                }
+
+                if (!target.HasSourceUri && !string.IsNullOrWhiteSpace(detected.Url))
+                {
+                    if (prefix.Count > 0)
                     {
-                        flyout.Items.Insert(0, items[i]);
+                        prefix.Add(new MenuFlyoutSeparator());
+                    }
+                    prefix.AddRange(BuildMediaItems(webView, detected.Url, detected.Kind));
+                }
+
+                if (prefix.Count > 0)
+                {
+                    prefix.Add(new MenuFlyoutSeparator());
+                    for (var i = prefix.Count - 1; i >= 0; i--)
+                    {
+                        flyout.Items.Insert(0, prefix[i]);
                     }
                 }
             }
@@ -1669,8 +1730,8 @@ public sealed partial class MainPage : Page
         }
     }
 
-    /// <summary>İmleç konumundaki resim/video/ses öğesini sayfada arar.</summary>
-    private static async Task<(string Url, string Kind)?> DetectMediaAtAsync(WebView2 view, double x, double y)
+    /// <summary>İmleç konumundaki bağlantı ve resim/video/ses öğesini sayfada arar.</summary>
+    private static async Task<(string Link, string Url, string Kind)> DetectTargetAtAsync(WebView2 view, double x, double y)
     {
         try
         {
@@ -1678,32 +1739,40 @@ public sealed partial class MainPage : Page
             var cy = y.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var script =
                 "(function(x,y){" +
+                "var out={link:'',media:'',mediaKind:''};" +
                 "var el=document.elementFromPoint(x,y);" +
                 "while(el){" +
-                "if(el.tagName==='IMG'&&el.currentSrc){return 'image|'+el.currentSrc;}" +
-                "if(el.tagName==='VIDEO'){var v=el.currentSrc||((el.querySelector('source')||{}).src)||'';if(v){return 'video|'+v;}}" +
-                "if(el.tagName==='AUDIO'){var a=el.currentSrc||((el.querySelector('source')||{}).src)||'';if(a){return 'audio|'+a;}}" +
-                "var bg=getComputedStyle(el).backgroundImage||'';" +
+                "if(!out.link&&el.tagName==='A'&&el.href){out.link=el.href;}" +
+                "if(!out.media){" +
+                "if(el.tagName==='IMG'&&el.currentSrc){out.media=el.currentSrc;out.mediaKind='image';}" +
+                "else if(el.tagName==='VIDEO'){var v=el.currentSrc||((el.querySelector('source')||{}).src)||'';if(v){out.media=v;out.mediaKind='video';}}" +
+                "else if(el.tagName==='AUDIO'){var a=el.currentSrc||((el.querySelector('source')||{}).src)||'';if(a){out.media=a;out.mediaKind='audio';}}" +
+                "else{var bg=getComputedStyle(el).backgroundImage||'';" +
                 "var m=bg.match(/url\\(['\"]?(.*?)['\"]?\\)/);" +
-                "if(m&&m[1]&&m[1].indexOf('data:')!==0){return 'image|'+new URL(m[1],location.href).href;}" +
+                "if(m&&m[1]&&m[1].indexOf('data:')!==0){out.media=new URL(m[1],location.href).href;out.mediaKind='image';}}" +
+                "}" +
                 "el=el.parentElement;" +
                 "}" +
-                "return '';" +
+                "return JSON.stringify(out);" +
                 "})(" + cx + "," + cy + ")";
 
             var result = await view.ExecuteScriptAsync(script);
-            var text = JsonSerializer.Deserialize<string>(result);
-            if (string.IsNullOrEmpty(text))
+            var json = JsonSerializer.Deserialize<string>(result);
+            if (string.IsNullOrEmpty(json))
             {
-                return null;
+                return (string.Empty, string.Empty, string.Empty);
             }
 
-            var sep = text.IndexOf('|');
-            return sep <= 0 ? null : (text[(sep + 1)..], text[..sep]);
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            return (
+                root.TryGetProperty("link", out var l) ? l.GetString() ?? string.Empty : string.Empty,
+                root.TryGetProperty("media", out var m) ? m.GetString() ?? string.Empty : string.Empty,
+                root.TryGetProperty("mediaKind", out var k) ? k.GetString() ?? string.Empty : string.Empty);
         }
         catch
         {
-            return null;
+            return (string.Empty, string.Empty, string.Empty);
         }
     }
 
