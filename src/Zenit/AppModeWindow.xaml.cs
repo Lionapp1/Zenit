@@ -43,11 +43,12 @@ public sealed partial class AppModeWindow : Window
                 BrowserView.CoreWebView2.Settings.UserAgent = userAgent[..edgeIndex];
             }
 
-            _ = BrowserView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionService.RuntimeScript);
+            var extensionBundle = new System.Text.StringBuilder(ExtensionService.RuntimeScript);
             foreach (var extensionScript in ExtensionService.GetEnabledScripts())
             {
-                _ = BrowserView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
+                extensionBundle.Append("\n;\n").Append(extensionScript);
             }
+            _ = BrowserView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(extensionBundle.ToString());
 
             PrivacyService.Apply(BrowserView.CoreWebView2);
 

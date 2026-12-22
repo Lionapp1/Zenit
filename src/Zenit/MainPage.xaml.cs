@@ -219,6 +219,23 @@ public sealed partial class MainPage : Page
     }
 
     /// <summary>
+    /// Her belgeye enjekte edilecek betikleri tek pakette birleştirir:
+    /// tek IPC çağrısı (arayüz, eklenti runtime, eklentiler, sağ tık).
+    /// </summary>
+    private static string BuildDocumentScript()
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.Append(UiEnhanceScript).Append("\n;\n");
+        sb.Append(ExtensionService.RuntimeScript).Append("\n;\n");
+        foreach (var extensionScript in ExtensionService.GetEnabledScripts())
+        {
+            sb.Append(extensionScript).Append("\n;\n");
+        }
+        sb.Append(ContextMenuScript);
+        return sb.ToString();
+    }
+
+    /// <summary>
     /// Bir WebView'in tüm olaylarını ve tarayıcı ayarlarını tek yerden bağlar
     /// (hem ilk sekme hem sonradan başlatılan sekmeler aynı yolu kullanır).
     /// </summary>
@@ -236,13 +253,7 @@ public sealed partial class MainPage : Page
         var core = webView.CoreWebView2;
 
         ApplyBrowserIdentity(core);
-        _ = core.AddScriptToExecuteOnDocumentCreatedAsync(UiEnhanceScript);
-        _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ExtensionService.RuntimeScript);
-        foreach (var extensionScript in ExtensionService.GetEnabledScripts())
-        {
-            _ = core.AddScriptToExecuteOnDocumentCreatedAsync(extensionScript);
-        }
-        _ = core.AddScriptToExecuteOnDocumentCreatedAsync(ContextMenuScript);
+        _ = core.AddScriptToExecuteOnDocumentCreatedAsync(BuildDocumentScript());
         PrivacyService.Apply(core);
 
         core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
@@ -541,7 +552,7 @@ public sealed partial class MainPage : Page
         "      var style = document.createElement('style');" +
         "      style.id = 'zenit-ui-enhance';" +
         "      style.textContent = " +
-        "        '*{scrollbar-width:thin;scrollbar-color:rgba(120,120,128,.45) transparent;}' +" +
+        "        'html{scrollbar-width:thin;scrollbar-color:rgba(120,120,128,.45) transparent;}' +" +
         "        '*::-webkit-scrollbar{width:8px;height:8px;}' +" +
         "        '*::-webkit-scrollbar-track{background:transparent;}' +" +
         "        '*::-webkit-scrollbar-thumb{background:rgba(120,120,128,.45);border-radius:999px;border:2px solid transparent;background-clip:padding-box;}' +" +

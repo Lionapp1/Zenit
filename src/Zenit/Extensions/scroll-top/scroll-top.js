@@ -1,9 +1,14 @@
 // Yukari Cik Butonu - Zenit eklentisi
+// Sayfada asagi kaydirinca sag altta kucuk bir "yukari" butonu gorunur.
+// Buton yalnizca gercekten gerektiginde olusturulur; zamanlayici yok.
 (function () {
   'use strict';
 
+  if (window.top !== window) {
+    return;
+  }
+
   var button = null;
-  var timer = null;
 
   function ensureButton() {
     if (button && button.isConnected) {
@@ -29,7 +34,7 @@
       'cursor:pointer',
       'box-shadow:0 2px 10px rgba(0,0,0,.15)',
       'z-index:2147483647',
-      'display:none',
+      'display:flex',
       'align-items:center',
       'justify-content:center',
       'padding:0'
@@ -49,9 +54,12 @@
 
   function update() {
     try {
-      var b = ensureButton();
       var y = window.scrollY || document.documentElement.scrollTop || 0;
-      b.style.display = y > 600 ? 'flex' : 'none';
+      if (y > 600) {
+        ensureButton().style.display = 'flex';
+      } else if (button) {
+        button.style.display = 'none';
+      }
     } catch (e) {
       // Yoksay
     }
@@ -60,15 +68,10 @@
   function start() {
     update();
     window.addEventListener('scroll', update, { passive: true });
-    timer = setInterval(update, 1500);
 
     if (window.__zenit) {
       window.__zenit.onDisable(function () {
         window.removeEventListener('scroll', update);
-        if (timer) {
-          clearInterval(timer);
-          timer = null;
-        }
         if (button) {
           button.remove();
           button = null;

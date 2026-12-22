@@ -18,7 +18,7 @@
     <!-- Sekme çubuğu -->
     <TabView x:Name="Tabs" Grid.Row="0" Margin="0,0,0,0" Padding="6,4,0,0"
              KeyboardAcceleratorPlacementMode="Hidden"
-             Background="{StaticResource ZenitGlassBrush}"
+             Background="Transparent"
              IsAddTabButtonVisible="True"
              TabWidthMode="SizeToContent"
              CanReorderTabs="True"
@@ -40,7 +40,7 @@
 
     <!-- Araç çubuğu: Geri, İleri, Yenile, Ana Sayfa + adres çubuğu + menü -->
     <Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{StaticResource ZenitDividerBrush}"
-            Background="{StaticResource ZenitGlassBrush}">
+            Background="Transparent">
     <Grid Margin="8,2,8,4" ColumnSpacing="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
