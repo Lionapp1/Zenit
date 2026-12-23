@@ -659,7 +659,8 @@ public sealed partial class MainPage : Page
         if (!string.IsNullOrEmpty(selection))
         {
             if (has) flyout.Items.Add(new MenuFlyoutSeparator());
-            AddSelectionItems(flyout, view, selection);
+            // Düzenlenebilir alanda "Kopyala" zaten aşağıda var: tekrar gösterme
+            AddSelectionItems(flyout, view, selection, includeCopy: !editable);
             has = true;
         }
 
@@ -1670,13 +1671,13 @@ public sealed partial class MainPage : Page
         var flyout = new MenuFlyout();
         var has = false;
 
-        if (target.HasLinkUri)
+        if (target.HasLinkUri && !string.IsNullOrWhiteSpace(target.LinkUri))
         {
             AddLinkItems(flyout, view, target.LinkUri);
             has = true;
         }
 
-        if (target.HasSourceUri)
+        if (target.HasSourceUri && !string.IsNullOrWhiteSpace(target.SourceUri))
         {
             if (has) flyout.Items.Add(new MenuFlyoutSeparator());
             foreach (var item in BuildMediaItems(view, target.SourceUri, KindOf(target.Kind)))
@@ -1686,10 +1687,11 @@ public sealed partial class MainPage : Page
             has = true;
         }
 
-        if (target.HasSelection)
+        if (target.HasSelection && !string.IsNullOrEmpty(target.SelectionText))
         {
             if (has) flyout.Items.Add(new MenuFlyoutSeparator());
-            AddSelectionItems(flyout, view, target.SelectionText);
+            // Düzenlenebilir alanda "Kopyala" zaten aşağıda var: tekrar gösterme
+            AddSelectionItems(flyout, view, target.SelectionText, includeCopy: !target.IsEditable);
             has = true;
         }
 
@@ -1715,25 +1717,35 @@ public sealed partial class MainPage : Page
 
     private List<MenuFlyoutItemBase> BuildMediaItems(WebView2 view, string source, string kind)
     {
-        var (openLabel, downloadLabel, copyLabel) = kind switch
+        var (openLabel, newTabLabel, downloadLabel, copyLabel) = kind switch
         {
-            "video" => ("Videoyu aç", "Videoyu indir", "Video adresini kopyala"),
-            "audio" => ("Sesi aç", "Sesi indir", "Ses adresini kopyala"),
-            _ => ("Resmi aç", "Resmi indir", "Resim adresini kopyala"),
+            "video" => ("Videoyu aç", "Videoyu yeni sekmede aç", "Videoyu indir", "Video adresini kopyala"),
+            "audio" => ("Sesi aç", "Sesi yeni sekmede aç", "Sesi indir", "Ses adresini kopyala"),
+            _ => ("Resmi aç", "Resmi yeni sekmede aç", "Resmi indir", "Resim adresini kopyala"),
         };
 
-        return new List<MenuFlyoutItemBase>
+        var items = new List<MenuFlyoutItemBase>
         {
             CreateItem(openLabel, Symbol.OpenFile, () => OpenUrl(view, source)),
-            CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(source)),
+            CreateItem(newTabLabel, Symbol.NewWindow, () => AddTab(source)),
             CreateItem(downloadLabel, Symbol.Download, () => DownloadMediaAsync(view, source)),
             CreateItem(copyLabel, Symbol.Copy, () => CopyText(source)),
         };
+
+        if (kind == "image")
+        {
+            items.Add(CreateItem("Resmi panoya kopyala", Symbol.Paste, () => CopyImageToClipboardAsync(view, source)));
+        }
+
+        return items;
     }
 
-    private void AddSelectionItems(MenuFlyout flyout, WebView2 view, string selection)
+    private void AddSelectionItems(MenuFlyout flyout, WebView2 view, string selection, bool includeCopy = true)
     {
-        flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
+        if (includeCopy)
+        {
+            flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
+        }
         flyout.Items.Add(CreateItem("Google'da ara", Symbol.Find,
             () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
         flyout.Items.Add(CreateItem("Çevir", Symbol.World,
@@ -1931,12 +1943,13 @@ public sealed partial class MainPage : Page
     /// Sayfa içi indirme (CORS vb.) başarısız olursa dosyayı WebView2 çerezleriyle
     /// ana uygulama indirir ve İndirilenler listesine ekler.
     /// </summary>
-    private async Task DownloadViaHostAsync(WebView2 view, string url)
+    /// <summary>WebView2 çerezleri + referer ile medyayı indirir (CORS engelini aşar).</summary>
+    private static async Task<(byte[] Bytes, string MediaType)?> FetchMediaAsync(WebView2 view, string url)
     {
         var core = view.CoreWebView2;
         if (core is null || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
         {
-            return;
+            return null;
         }
 
         try
@@ -1962,7 +1975,26 @@ public sealed partial class MainPage : Page
 
             using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
             response.EnsureSuccessStatusCode();
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            return (bytes, response.Content.Headers.ContentType?.MediaType ?? string.Empty);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
+    private async Task DownloadViaHostAsync(WebView2 view, string url)
+    {
+        var fetched = await FetchMediaAsync(view, url);
+        if (fetched is not { } media || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            await ShowMessageAsync("İndirme", "Medya indirilemedi. Adresi kopyalayıp yeni sekmede açmayı deneyin.");
+            return;
+        }
+
+        try
+        {
             var name = Path.GetFileName(uri.LocalPath);
             if (string.IsNullOrWhiteSpace(name))
             {
@@ -1971,7 +2003,7 @@ public sealed partial class MainPage : Page
 
             if (!Path.HasExtension(name))
             {
-                var ext = response.Content.Headers.ContentType?.MediaType switch
+                var ext = media.MediaType switch
                 {
                     "image/jpeg" => ".jpg",
                     "image/png" => ".png",
@@ -1998,13 +2030,53 @@ public sealed partial class MainPage : Page
                     Path.GetFileNameWithoutExtension(name) + " (" + index++ + ")" + Path.GetExtension(name));
             }
 
-            var bytes = await response.Content.ReadAsByteArrayAsync();
-            await File.WriteAllBytesAsync(path, bytes);
+            await File.WriteAllBytesAsync(path, media.Bytes);
             DownloadStore.Add(path);
         }
         catch
         {
-            await ShowMessageAsync("İndirme", "Medya indirilemedi. Adresi kopyalayıp yeni sekmede açmayı deneyin.");
+            await ShowMessageAsync("İndirme", "Medya kaydedilemedi.");
+        }
+    }
+
+    /// <summary>Resmi panoya bitmap olarak kopyalar (çerezli indirme + PNG kodlama).</summary>
+    private async void CopyImageToClipboardAsync(WebView2 view, string url)
+    {
+        var fetched = await FetchMediaAsync(view, url);
+        if (fetched is not { } media)
+        {
+            await ShowMessageAsync("Kopyala", "Resim kopyalanamadı.");
+            return;
+        }
+
+        try
+        {
+            using var input = new InMemoryRandomAccessStream();
+            await WriteBytesAsync(input, media.Bytes);
+            var decoder = await BitmapDecoder.CreateAsync(input);
+            var bitmap = await decoder.GetSoftwareBitmapAsync();
+
+            var output = new InMemoryRandomAccessStream();
+            var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId, output);
+            encoder.SetSoftwareBitmap(bitmap);
+            await encoder.FlushAsync();
+            output.Seek(0);
+
+            var package = new DataPackage();
+            package.SetBitmap(RandomAccessStreamReference.CreateFromStream(output));
+            Clipboard.SetContent(package);
+            Clipboard.Flush();
+
+            // Pano verisi kullanılana kadar akışı canlı tut
+            var previous = _clipboardStream;
+            _clipboardStream = output;
+            previous?.Dispose();
+
+            ShowToast("Resim panoya kopyalandı", success: true);
+        }
+        catch
+        {
+            await ShowMessageAsync("Kopyala", "Resim panoya kopyalanamadı.");
         }
     }
 
