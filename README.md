@@ -1,107 +1,142 @@
 # Zenit
 
-Windows masaüstü tarayıcı uygulaması (WinUI 3 / Windows App SDK ile C#). WebView2 (Microsoft Edge / Chromium motoru) kontrolü içinde web içeriğini gösterecek; tüm araç çubuğu (adres çubuğu, geri/ileri/yenile, ana sayfa) yerel WinUI 3 ile olur.
+![Zenit](docs/banner.svg)
 
-## Özellikler
+**Hızlı, sade ve modern Windows masaüstü tarayıcısı.** WinUI 3 arayüzü + WebView2 (Chromium) motoru.
 
-- **WebView2 kontrolü**: Sayfa render etme, JavaScript, WebView2 event'leri.
-- **Adres çubuğu**: URL yazıp Enter'a basarak gezinir; protokol otomatik eklenir ("example.com" → "https://example.com"). Sayfa değiştikçe güncel URL otomatik yazılır.
-- **İkonlu araç çubuğu**: Geri, İleri, Yenile, Ana Sayfa ve adres çubuğu — sade, çerçevesiz butonlar ve Segoe Fluent ikonlarıyla.
-- **Adres çubuğu içi**: solda güvenlik ikonu (https’te kilit), sağda favori yıldızı (sayfayı favorilere ekler/çıkarır); gösterim her zaman sade (protokol ve son / gizlenir), odaklanınca tam URL.
-- **Ekran görüntüsü**: Menüden veya sağ tık menüsünden "Ekran görüntüsü al" ile sayfanın görünümü yakalanır; fare/parmakla bölge seçilir, seçim panoya kopyalanabilir veya Downloads klasörüne PNG olarak kaydedilir (Zenit indirme listesine eklenir).
-- **Geçmiş ve Favoriler**: Her sekmede ziyaret edilen sayfalar geçmişe (`%LOCALAPPDATA%\Zenit\history.json`), yıldızla işaretlenenler favorilere (`bookmarks.json`) kaydedilir. `zenit://history` ve `zenit://bookmarks` sayfalarında aranabilir, açılabilir, tek tek veya toplu silinebilir; menüde ayrıca kısayolları vardır.
-- **İndirilenler**: Yalnızca Zenit içinden yapılan indirmeler listelenir (Downloads klasörü taranmaz). Liste gerçek zamanlı güncellenir (indirme başlayınca/bittiğinde), kalıcıdır (`%LOCALAPPDATA%\Zenit\downloads.json`) ve seçili dosya açılabilir, klasör açılabilir, liste temizlenebilir.
-- **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü, profil verileri, indirilenler klasörü ve "Google hesabını yönet" kısayolu gösterilir.
-- **Hata bildirimleri**: Geçersiz URL / DNS hatası gibi durumda "Sayfa Yüklensemedi" mesajı gösterilir; WebView2 başlatılamasa bilgi verilir.
-- **Profil**: Menüden "Profil" seçilirse WebView2 kullanıcı veri klasörü (profil) gösterilir, "Klasörü aç" ile klasör açılır.
-- **Bağlama duyarlı sağ tık menüsü**: Bağlantıda aç / yeni sekmede aç / arka planda aç / adresi kopyala; resim-video-seste aç / yeni sekmede aç / **indir** / adresi kopyala / resmi panoya kopyala; seçili metinde kopyala / ara / çevir; metin girişinde kes / kopyala / yapıştır / tümünü seç; sayfada adresi kopyala / yazdır. WebView2 medya bildirmezse imlecin altındaki resim/video/ses otomatik algılanır; sağ tıkı engelleyen sitelerde de çalışır. Medya indirme: sayfa içi fetch + blob, CORS engeli olursa WebView2 çerezleriyle ana uygulama indirir ve İndirilenler listesine ekler.
-- **Menü (üç nokta)**: Ayarlar, Eklentiler, İndirilenler, Profil, Hakkında dahili sayfaları **modal pencere** olarak açılır; ayrıca Güncellemeleri Denetle ve **Uygulama Olarak Yükle**.
-- **Uygulama olarak yükle**: Bir siteyi masaüstü / Başlat menüsü kısayolu olarak kurar; kısayoldan açınca site araç çubuksuz pencerede açılır (Chrome'un "uygulama olarak yükle" davranışı gibi). Aynı penceredeki "Yüklü uygulamalar" listesinden tek tıkla **kaldırılabilir** (kısayollar silinir).
-- **Açık (light) tema**: Uygulama arayüzü ve web içeriği her yerde light tema ile uyumlu; üst bar macOS tarzı buzlu cam (akrilik).
-- **Eklenti sistemi**: Userscript tabanlı eklentiler (`Extensions\<ad>\manifest.json` + betik). Kurulu gelenler: **YouTube Reklam Engelleyici**, **YouTube Shorts Gizle**, **Çerez Bildirimi Gizleyici**, **Metin Kopyalama Kilidini Aç**, **Yukarı Çık Butonu**, **En İyi Kalite Görsel İndir** (X/Instagram/Threads/Pinterest), **Görünmeyen Videoları Duraklat**, **X Sade Mod** (sponsorlu gönderiler, yan panel ve X Premium/dogrulama/Grok tanıtımları gizlenir); her biri Ayarlar/Eklentiler sayfasından açılıp kapatılabilir. Kullanıcı eklentileri `%LOCALAPPDATA%\Zenit\Extensions` klasörüne eklenir.
-- **Sekmeler**: Çoklu sekme (her sekme kendi WebView2'si), sekme ekleme/kapatma, sürükle-bırak sıralama, CTRL+T yeni sekme / CTRL+W sekme kapatma.
-- **Otomatik güncelleme**: GitHub Releases'ten yeni sürümü denetler; yenilik notlarını gösterir, kurulum paketini ilerleme çubuğuyla indirir, SHA-256 özetiyle doğrular, sessizce kurar ve uygulamayı yeniden açar. Hakkında sayfasından veya menüden manuel denetlenebilir; açılış denetimi ayarlardan kapatılabilir.
-- **Bellek tasarrufu**: Arka plandaki sekmeler askıya alınır (MemoryUsageTargetLevel = Low + TrySuspend), böylece bellek ve CPU kullanımı düşer; sekmeye dönünce otomatik devam eder.
-- **Gizlilik**: Reklam/izleyici alan adlarına yapılan istekler engellenebilir (varsayılan açık; yalnızca bilinen izleyici alan adları filtrelenir), JavaScript engellenebilir ve Ayarlar’dan seçmeli tarama verisi temizliği (geçmiş, çerezler, önbellek, site verileri, form verileri, indirme geçmişi) yapılabilir. Disk önbelleği 256 MB ile sınırlıdır; “Önbelleği temizle” ile hemen boşaltılabilir.
-- **Oturum kalıcılığı**: Açık sekmeler kaydedilir ve yeniden açılışta geri yüklenir; girişler, çerezler ve ayarlar güncelleme sonrası da korunur.
-- **Kısayollar**: CTRL+T yeni sekme, CTRL+W sekme kapat, CTRL+L adres çubuğu, CTRL+R yenile.
-- **Maximize açılış**: Ana pencere tam ekran başlar.
-- **Chrome uyumlu kimlik**: Edge kimliği gizlenir; Google gibi siteler "Chrome'a geç" uyarısı göstermez.
-- **Ayarlar kalıcı**: `%LOCALAPPDATA%\Zenit\settings.json`.
-- **WinUI 3 UI** (Mica backdrop, özelleştirilebilir başlık çubuğu) ve Inno Setup ile kurulabilir bir kurulum paketi.
+[![Sürüm](https://img.shields.io/github/v/release/Lionapp1/Zenit?label=s%C3%BCr%C3%BCm&color=2B7FFF)](https://github.com/Lionapp1/Zenit/releases)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
+![.NET](https://img.shields.io/badge/.NET-8-512BD4)
+![Arayüz](https://img.shields.io/badge/UI-WinUI%203-2B7FFF)
+![Lisans](https://img.shields.io/badge/license-MIT-green)
 
-## Kurulum ve Kaldırma
+---
 
-Chrome gibi kullanıcı bazlı kurulur, yönetici izni gerekmez:
+## Öne çıkanlar
 
-- **Kurulum yeri:** `%LOCALAPPDATA%\Programs\Zenit` (kullanıcının kendi klasörü)
-- **Kısayollar:** Başlat menüsü (ve isteğe bağlı masaüstü)
-- **Veriler:** `%LOCALAPPDATA%\Zenit\WebView2` (tarayıcı verisi) ve `%LOCALAPPDATA%\Zenit\settings.json` (ayarlar)
-- **Kaldırma:** Windows Ayarlar > Uygulamalar > Zenit (veya kurulum klasöründeki `unins000.exe`) → uygulama dosyaları ve WebView2 verisi silinir, yalnızca `settings.json` kalır
-- **Not:** Kurulum dosyası kod imzalı olmadığından Windows SmartScreen "Bilinmeyen yayıncı" uyarısı gösterebilir; "Yine de çalıştır" ile devam edilir.
+| Alan | Neler var |
+| --- | --- |
+| **Gezinme** | Çoklu sekme (her sekme kendi WebView2’si), sürükle-bırak sıralama, `Ctrl+T/W/L/R` kısayolları, sekme sağ tık menüsü (yenile, çoğalt, adresi kopyala, kapat, diğerlerini/sağdakileri kapat), oturum kalıcılığı |
+| **Adres çubuğu** | Sade URL gösterimi (protokol ve son `/` gizli), odakta tam URL ve seçim, uzun URL ortadan kısaltma, kilit ikonu, favori yıldızı |
+| **Gizlilik** | Reklam/izleyici alan adı engelleme (varsayılan açık), JavaScript’i engelleme, seçmeli tarama verisi temizliği, 256 MB disk önbellek sınırı |
+| **Araçlar** | Bağlama duyarlı sağ tık menüsü, bölge seçerek ekran görüntüsü, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır” |
+| **Eklentiler** | Userscript tabanlı eklenti sistemi, 8 yerleşik eklenti, aç/kapat anında uygulanır |
+| **Performans** | Arka plan sekmeleri askıya alınır, sekmeler tembel başlatılır, eklentiler hedefli tarama yapar, tek katman akrilik |
 
-## Gereksinimler
+## Yerleşik eklentiler
 
-- Windows 10 (1809) veya üstü / Windows 11
-- .NET 8 SDK
-- Visual Studio 2022 (Özellik: "Windows uygulama geliştirme") veya VS Code + WinUI uzantısı (isteğe bağlı)
-- Inno Setup 6 (workflow kurulum adımını çalıştırmak için; lokal kurulumda gerekmez)
+| Eklenti | Ne yapar |
+| --- | --- |
+| YouTube Reklam Engelleyici | YouTube reklamlarını kaldırır ve atlar |
+| YouTube Shorts Gizle | Shorts raflarını ve kısa video kartlarını gizler |
+| Çerez Bildirimi Gizleyici | Yaygın çerez/onay katmanlarını kaldırır |
+| Metin Kopyalama Kilidini Aç | Metin seçmeyi engelleyen sitelerde seçimi açar |
+| Yukarı Çık Butonu | Uzun sayfalarda köşede “yukarı” butonu gösterir |
+| En İyi Kalite Görsel İndir | X, Instagram, Threads, Pinterest’te en yüksek çözünürlüğü kullanır |
+| Görünmeyen Videoları Duraklat | Ekrandan çıkan videoları duraklatır (CPU/pil tasarrufu) |
+| X Sade Mod | X’te sponsorlu gönderileri, yan paneli ve Premium/Grok tanıtımlarını gizler |
+
+Eklentiler `zenit://extensions` sayfasından yönetilir; değişiklik açık sayfalara anında uygulanır.
+
+## Sağ tık menüsü
+
+Bağlama göre değişir: bağlantı, resim/video/ses, seçili metin ve yazı alanı için doğru seçenekler. WebView2 bir bağlantı/medya bildirmezse sayfada imlecin altındaki öğe algılanır; sağ tıkı engelleyen sitelerde de çalışır.
+
+Medya indirme iki aşamalıdır: sayfa içi `fetch` + blob; CORS engellerse WebView2 çerezleri ve referer ile ana uygulama indirir. Görseller ayrıca doğrudan panoya kopyalanabilir.
 
 ## Kurulum
 
-### GitHub Releases
+[Releases](https://github.com/Lionapp1/Zenit/releases) sayfasından:
 
-1. Repo: <https://github.com/Lionapp1/Zenit>
-2. Releases sayfasından `Zenit-Setup.exe` ve `Zenit-win-x64.zip` dosyalarını indir.
-3. Kurulum paketi için `Zenit-Setup.exe` dosyasını çalıştır; ya da zip'i açıp `Zenit.exe` ile çalıştır.
+- **`Zenit-Setup.exe`** → kurulum (yönetici izni gerekmez, kullanıcı bazlı)
+- **`Zenit-win-x64.zip`** → kurulum istemeyen taşınabilir sürüm (`Zenit.exe`)
 
-### Yerel derleme
+Kurulum yeri: `%LOCALAPPDATA%\Programs\Zenit` · Kısayollar: Başlat menüsü (isteğe bağlı masaüstü)
 
-1. Repo'yu klonla:
-   ```bash
-   git clone https://github.com/Lionapp1/Zenit.git
-   cd Zenit
-   ```
-2. .NET 8 SDK ve Inno Setup kur.
-3. .NET CLI ile yayın klasörü oluştur:
-   ```bash
-   dotnet publish src/Zenit/Zenit.csproj -c Release -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None -o publish
-   ```
-4. `installer\Zenit.iss` dosyasını [Inno Setup](https://jrsoftware.org/isinfo.php) ile der:
-   ```
-   ISCC.exe /DMyAppVersion=1.0.0 installer\Zenit.iss
-   ```
+> Kurulum paketi kod imzalı olmadığından Windows SmartScreen “Bilinmeyen yayıncı” uyarısı gösterebilir; **Yine de çalıştır** ile devam edilir.
 
-## GitHub Actions
+Veriler: `%LOCALAPPDATA%\Zenit\` (WebView2 profili, `settings.json`, `session.json`, `history.json`, `bookmarks.json`, `downloads.json`, `apps.json`, `Extensions`).
 
-Workflow (`.github/workflows/release.yml`):
-- `main` dalında ve `v*` tag'lerinde çalışır.
-- `msbuild` ile self-contained, x64 publish yapar (`publish\` klasörüne).
-- `Zenit-win-x64.zip` ve `Zenit-Setup.exe` üretir.
-- `v*` tag'lerinde GitHub Release oluşturur.
+**Kaldırma:** Windows Ayarlar → Uygulamalar → Zenit (veya kurulum klasöründeki `unins000.exe`).
 
-Güncellemek için yeni tag (`v1.0.1`) oluşturup push et.
+## Geliştirme
 
-## Proje Yapısı
+Gereksinimler: Windows 10 (1809+) / Windows 11, .NET 8 SDK, Visual Studio 2022 (“Windows uygulama geliştirme” iş yükü) veya msbuild, Inno Setup 6 (kurulum paketi için).
+
+```bash
+git clone https://github.com/Lionapp1/Zenit.git
+cd Zenit
+
+dotnet publish src/Zenit/Zenit.csproj -c Release -r win-x64 --self-contained true \
+  -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None -o publish
+
+# Kurulum paketi (Inno Setup kuruluysa)
+ISCC.exe /DMyAppVersion=1.0.0 installer\Zenit.iss
+```
+
+## Eklenti geliştirme
+
+Bir eklenti, `Extensions\<ad>\` klasöründe iki dosyadır:
+
+```json
+// manifest.json
+{
+  "name": "Eklenti Adı",
+  "script": "content.js"
+}
+```
+
+`content.js` standart bir userscript’tir (IIFE). Eklenti betiği her belgeye enjekte edilir; `window.__zenit.onDisable(fn)` ile kapatılınca temizlik yapabilir:
+
+```js
+(function () {
+  'use strict';
+  var timer = setInterval(doWork, 1000);
+  if (window.__zenit) {
+    window.__zenit.onDisable(function () { clearInterval(timer); });
+  }
+})();
+```
+
+Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
+
+## Sürümleme ve yayın
+
+`main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.8.5`) push edildiğinde GitHub Release otomatik oluşturulur:
+
+```bash
+git tag v2.9.0 && git push origin v2.9.0
+```
+
+## Proje yapısı
 
 ```
 Zenit/
-├── .github/workflows/release.yml
-├── installer/Zenit.iss
+├── .github/workflows/release.yml   # CI: derleme + kurulum paketi + release
+├── docs/banner.svg                # README görseli
+├── installer/Zenit.iss            # Inno Setup kurulum tanımı
+├── src/Zenit/
+│   ├── App.xaml(.cs)              # Uygulama girişi, uygulama modu
+│   ├── MainWindow.xaml(.cs)       # Ana pencere
+│   ├── MainPage.xaml(.cs)         # Sekmeler, araç çubuğu, adres çubuğu, sağ tık, ekran görüntüsü
+│   ├── AppModeWindow.xaml(.cs)    # Araç çubuksuz "uygulama modu" penceresi
+│   ├── SettingsPage / DownloadsPage / ProfilePage / ExtensionsPage /
+│   │   HistoryPage / BookmarksPage / AboutPage / NewTabPage   # zenit:// modal sayfaları
+│   ├── AppSettings.cs            # Ayarlar (settings.json)
+│   ├── SessionState.cs           # Sekme oturumu
+│   ├── HistoryStore.cs / BookmarkStore.cs / DownloadStore.cs / InstalledAppsStore.cs
+│   ├── ExtensionService.cs       # Eklenti sistemi + runtime
+│   ├── PrivacyService.cs         # İzleyici engelleme / betik ayarı
+│   ├── UpdateService.cs          # GitHub Releases tabanlı güncelleme
+│   ├── Storage.cs                # Atomik JSON yazımı
+│   ├── InternalUi.cs             # Dahili sayfaların ortak parçaları
+│   ├── TabEntry.cs               # Sekme modeli
+│   ├── Extensions/               # Yerleşik eklentiler
+│   └── Assets/                   # Uygulama ikonu
 ├── README.md
-├── LICENSE                        # MIT
-└── src/Zenit/
-    ├── App.xaml / App.xaml.cs
-    ├── MainWindow.xaml / MainWindow.xaml.cs
-    ├── MainPage.xaml / MainPage.xaml.cs   # Araç çubuğu, adres çubuğu, menü, WebView2
-    ├── AppModeWindow.xaml / AppModeWindow.xaml.cs   # Araç çubuksuz "uygulama modu" penceresi
-    ├── AppSettings.cs                    # Ayarlar (settings.json)
-    ├── UpdateService.cs                  # GitHub Releases tabanlı güncelleme
-    ├── app.manifest
-    ├── Zenit.csproj
-    └── Assets/AppIcon.ico
+└── LICENSE                        # MIT
 ```
 
 ## Lisans
 
-MIT — detaylar `LICENSE` dosyasındadır.
+MIT — detaylar [`LICENSE`](LICENSE) dosyasındadır.

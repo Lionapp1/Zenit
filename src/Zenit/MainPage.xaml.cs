@@ -688,6 +688,95 @@ public sealed partial class MainPage : Page
         }
     }
 
+    /// <summary>Sekme çubuğunda sağ tık: sekme işlemleri menüsü.</summary>
+    private void Tabs_RightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        if (FindTabItem(e.OriginalSource as DependencyObject) is not { } item || item.Tag is not TabEntry entry)
+        {
+            return;
+        }
+
+        var flyout = new MenuFlyout();
+        flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () =>
+        {
+            if (entry.WebView.CoreWebView2 is not null)
+            {
+                entry.WebView.Reload();
+            }
+        }));
+        flyout.Items.Add(CreateItem("Çoğalt", Symbol.Copy, () =>
+        {
+            var url = TabUrl(item);
+            if (!string.IsNullOrWhiteSpace(url))
+            {
+                AddTab(url);
+            }
+        }));
+        flyout.Items.Add(CreateItem("Adresi kopyala", Symbol.Link, () => CopyText(TabUrl(item))));
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(CreateItem("Kapat", Symbol.Cancel, () => CloseTab(item)));
+        flyout.Items.Add(CreateItem("Diğer sekmeleri kapat", Symbol.Delete, () => CloseOtherTabs(item)));
+        flyout.Items.Add(CreateItem("Sağdakileri kapat", Symbol.Forward, () => CloseTabsAfter(item)));
+
+        var position = e.GetPosition(Tabs);
+        flyout.ShowAt(Tabs, new FlyoutShowOptions
+        {
+            Position = new Point(position.X, position.Y),
+            ShowMode = FlyoutShowMode.Standard,
+        });
+        e.Handled = true;
+    }
+
+    private static TabViewItem? FindTabItem(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is TabViewItem item)
+            {
+                return item;
+            }
+
+            source = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(source);
+        }
+
+        return null;
+    }
+
+    private static string TabUrl(TabViewItem item) => item.Tag is TabEntry entry
+        ? (entry.WebView.CoreWebView2?.Source ?? entry.PendingUrl ?? string.Empty)
+        : string.Empty;
+
+    private void CloseOtherTabs(TabViewItem keep)
+    {
+        foreach (var obj in Tabs.TabItems.ToList())
+        {
+            if (obj is TabViewItem item && item != keep)
+            {
+                CloseTab(item);
+            }
+        }
+
+        Tabs.SelectedItem = keep;
+    }
+
+    private void CloseTabsAfter(TabViewItem reference)
+    {
+        var items = Tabs.TabItems.ToList();
+        var index = items.IndexOf(reference);
+        if (index < 0)
+        {
+            return;
+        }
+
+        for (var i = items.Count - 1; i > index; i--)
+        {
+            if (items[i] is TabViewItem item)
+            {
+                CloseTab(item);
+            }
+        }
+    }
+
     private void Tabs_AddTabButtonClick(TabView sender, object args)
     {
         AddTab(AppSettings.Current.HomeUrl);
