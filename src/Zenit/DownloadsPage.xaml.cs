@@ -75,7 +75,11 @@ public sealed partial class DownloadsPage : Page
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var name = Path.GetFileName(path);
-        var ext = Path.GetExtension(path).TrimStart('.');
+        if (name.EndsWith(".crdownload", StringComparison.OrdinalIgnoreCase))
+        {
+            name = name[..^".crdownload".Length];
+        }
+        var ext = Path.GetExtension(name).TrimStart('.');
         var kind = string.IsNullOrWhiteSpace(ext) ? "Dosya" : ext.ToUpperInvariant() + " dosyası";
 
         var text = InternalUi.TextBlockStack(name, kind);

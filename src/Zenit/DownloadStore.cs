@@ -101,6 +101,31 @@ public static class DownloadStore
         }
     }
 
+    /// <summary>Geçici indirme yolunu (ör. .crdownload) tamamlanan dosya yoluyla değiştirir.</summary>
+    public static void Replace(string oldPath, string newPath)
+    {
+        if (string.IsNullOrWhiteSpace(newPath))
+        {
+            return;
+        }
+
+        lock (_paths)
+        {
+            EnsureLoaded();
+            if (!string.IsNullOrWhiteSpace(oldPath))
+            {
+                _paths.Remove(oldPath);
+            }
+            if (!_paths.Contains(newPath))
+            {
+                _paths.Add(newPath);
+            }
+            Save();
+        }
+
+        Changed?.Invoke();
+    }
+
     public static void Remove(string path)
     {
         lock (_paths)

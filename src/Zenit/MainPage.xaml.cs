@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
@@ -32,7 +34,6 @@ public sealed partial class MainPage : Page
 {
     public static MainPage? Current { get; private set; }
 
-    private bool _isLoading;
     private bool _started;
     private int _suspensionVersion;
     private byte[]? _capturePng;
@@ -102,6 +103,7 @@ public sealed partial class MainPage : Page
             Header = header,
             Tag = entry,
             IsClosable = true,
+            IconSource = new FontIconSource { Glyph = "\uE774", FontSize = 12 },
         };
         entry.Tab = item;
 
@@ -311,6 +313,23 @@ public sealed partial class MainPage : Page
         var core = webView.CoreWebView2;
 
         ApplyBrowserIdentity(core);
+        try
+        {
+            // Uyumluluk: durum çubuğu yok, şifre/otomatik doldurma açık, yakınlaştırma destekli,
+            // indirme itibar denetimi engellemesin (modern siteler sorunsuz açılır).
+            core.Settings.IsStatusBarEnabled = false;
+            core.Settings.IsBuiltInErrorPageEnabled = false;
+            core.Settings.IsPasswordAutosaveEnabled = true;
+            core.Settings.IsGeneralAutofillEnabled = true;
+            core.Settings.IsReputationCheckingRequired = false;
+            core.Settings.IsZoomControlEnabled = true;
+            core.Settings.IsPinchZoomEnabled = true;
+            core.Settings.IsSwipeNavigationEnabled = false;
+        }
+        catch
+        {
+            // Eski WebView2 sürümlerinde bazı ayarlar bulunmayabilir
+        }
         // Her sayfa beyaz zemin + açık renk şemasıyla açılsın (siyah flaş olmasın)
         webView.DefaultBackgroundColor = Microsoft.UI.Colors.White;
         try
@@ -334,22 +353,39 @@ public sealed partial class MainPage : Page
         };
         core.NavigationStarting += (s, e) =>
         {
+            entry.IsLoading = true;
+            entry.NavigatingUrl = e.Uri;
+            entry.FailedUrl = null;
+            entry.FailureStatus = CoreWebView2WebErrorStatus.Unknown;
             if (IsActive(webView))
             {
-                _isLoading = true;
                 SyncBrowserState();
             }
         };
         core.NavigationCompleted += (s, e) =>
         {
+            entry.IsLoading = false;
+
             if (e.IsSuccess)
             {
+                entry.FailedUrl = null;
                 RecordHistory(core);
+            }
+            else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+            {
+                // Kullanıcı iptali değilse ve adres gerçek bir web adresiyse hata katmanını göster
+                var failedUrl = !string.IsNullOrWhiteSpace(entry.NavigatingUrl) ? entry.NavigatingUrl : core.Source;
+                if (!string.IsNullOrWhiteSpace(failedUrl) && Uri.TryCreate(failedUrl, UriKind.Absolute, out var failedUri) &&
+                    (failedUri.Scheme == Uri.UriSchemeHttp || failedUri.Scheme == Uri.UriSchemeHttps))
+                {
+                    entry.NavigatingUrl = failedUrl;
+                    entry.FailedUrl = failedUrl;
+                    entry.FailureStatus = e.WebErrorStatus;
+                }
             }
 
             if (IsActive(webView))
             {
-                _isLoading = false;
                 SyncBrowserState();
             }
 
@@ -702,6 +738,28 @@ public sealed partial class MainPage : Page
                 return;
             }
 
+            if (root.TryGetProperty("zenitMediaDownload", out _))
+            {
+                // Instagram gibi sitelerdeki medya üstü "İndir" düğmesi: akışlı ana uygulama indirmesi
+                var mediaUrl = root.TryGetProperty("url", out var mdu) ? mdu.GetString() ?? string.Empty : string.Empty;
+                var fileName = root.TryGetProperty("filename", out var fn) ? fn.GetString() ?? string.Empty : string.Empty;
+                var mediaKind = root.TryGetProperty("kind", out var mk) ? mk.GetString() ?? string.Empty : string.Empty;
+                if (!string.IsNullOrWhiteSpace(mediaUrl))
+                {
+                    _ = DownloadViaHostAsync(webView, mediaUrl, fileName, mediaKind);
+                }
+                return;
+            }
+
+            if (root.TryGetProperty("zenitToast", out _))
+            {
+                var toastMessage = root.TryGetProperty("message", out var tm) ? tm.GetString() ?? string.Empty : string.Empty;
+                if (!string.IsNullOrWhiteSpace(toastMessage))
+                {
+                    ShowToast(toastMessage);
+                }
+                return;
+            }
         }
         catch
         {
@@ -853,6 +911,44 @@ public sealed partial class MainPage : Page
 
     private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args) => CloseTab(args.Tab);
 
+    /// <summary>Sekme çubuğunun boş alanına çift tıklayınca yeni sekme açar.</summary>
+    private void Tabs_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        var source = e.OriginalSource as DependencyObject;
+        if (FindTabItem(source) is not null)
+        {
+            return;
+        }
+
+        // "+" düğmesine çift tıklamak iki sekme açmasın
+        for (var d = source; d is not null; d = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(d))
+        {
+            if (d is ButtonBase)
+            {
+                return;
+            }
+        }
+
+        AddTab(AppSettings.Current.HomeUrl);
+        AddressBar.Focus(FocusState.Programmatic);
+        e.Handled = true;
+    }
+
+    /// <summary>Sekmeye orta tıkla kapat (tarayıcı alışkanlığı).</summary>
+    private void Tabs_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(Tabs).Properties.IsMiddleButtonPressed)
+        {
+            return;
+        }
+
+        if (FindTabItem(e.OriginalSource as DependencyObject) is { } item)
+        {
+            CloseTab(item);
+            e.Handled = true;
+        }
+    }
+
     private void CloseTab(TabViewItem item)
     {
         if (item.Tag is TabEntry entry)
@@ -953,10 +1049,16 @@ public sealed partial class MainPage : Page
     private void GoHome()
     {
         CloseInternalSheet();
+        if (ActiveEntry is { } entry)
+        {
+            entry.FailedUrl = null;
+            entry.FailureStatus = CoreWebView2WebErrorStatus.Unknown;
+        }
         if (ActiveView is { } view && Uri.TryCreate(AppSettings.Current.HomeUrl, UriKind.Absolute, out var uri))
         {
             view.Source = uri;
         }
+        SyncBrowserState();
     }
 
     private void AddressBar_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -1100,6 +1202,17 @@ public sealed partial class MainPage : Page
     {
         var entry = ActiveEntry;
         var view = ActiveView;
+        if (entry is not null)
+        {
+            if (!string.IsNullOrWhiteSpace(entry.FailedUrl))
+            {
+                return entry.FailedUrl;
+            }
+            if (entry.IsLoading && !string.IsNullOrWhiteSpace(entry.NavigatingUrl))
+            {
+                return entry.NavigatingUrl;
+            }
+        }
         var url = view?.CoreWebView2?.Source;
         if (string.IsNullOrEmpty(url))
         {
@@ -1230,7 +1343,102 @@ public sealed partial class MainPage : Page
 
         BtnGeri.IsEnabled = view?.CanGoBack == true;
         BtnIleri.IsEnabled = view?.CanGoForward == true;
+
+        // Yükleniyor: ince ilerleme çizgisi + yenile düğmesi "Durdur" olur
+        var loading = ActiveEntry?.IsLoading == true;
+        ReloadIcon.Glyph = loading ? "\uE711" : "\uE72C";
+        PageProgress.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetName(BtnYenile, loading ? "Durdur" : "Yenile");
+        UpdateErrorOverlay();
     }
+
+    /// <summary>Aktif sekmede açılamayan sayfa varsa anlaşılır hata katmanını gösterir.</summary>
+    private void UpdateErrorOverlay()
+    {
+        var entry = ActiveEntry;
+        if (entry is null || string.IsNullOrWhiteSpace(entry.FailedUrl))
+        {
+            ErrorOverlay.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var (title, message, glyph) = DescribeNavigationError(entry.FailureStatus, entry.FailedUrl);
+        ErrorTitle.Text = title;
+        ErrorMessage.Text = message;
+        ErrorIcon.Glyph = glyph;
+        ErrorUrl.Text = FormatUrlForDisplay(entry.FailedUrl);
+        ErrorOverlay.Visibility = Visibility.Visible;
+    }
+
+    private static (string Title, string Message, string Glyph) DescribeNavigationError(
+        CoreWebView2WebErrorStatus status, string url)
+    {
+        var host = Uri.TryCreate(url, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host)
+            ? uri.Host
+            : url;
+        const string Globe = "\uE774";
+        const string Warning = "\uE7BA";
+
+        return status switch
+        {
+            CoreWebView2WebErrorStatus.HostNameNotResolved =>
+                ("Sunucu bulunamadı", $"\"{host}\" adresinin sunucusu bulunamadı. Adresi ve internet bağlantınızı kontrol edin.", Globe),
+            CoreWebView2WebErrorStatus.Disconnected =>
+                ("İnternet bağlantısı yok", "Cihazınız çevrimdışı görünüyor. Bağlantınız geldiğinde tekrar deneyin.", Globe),
+            CoreWebView2WebErrorStatus.CannotConnect or CoreWebView2WebErrorStatus.ServerUnreachable =>
+                ("Sunucuya bağlanılamadı", $"\"{host}\" şu anda bağlantıyı kabul etmiyor olabilir. Kısa süre sonra tekrar deneyin.", Warning),
+            CoreWebView2WebErrorStatus.Timeout =>
+                ("Bağlantı zaman aşımına uğradı", $"\"{host}\" çok yavaş yanıt veriyor. Bağlantınızı kontrol edip tekrar deneyin.", Warning),
+            CoreWebView2WebErrorStatus.ConnectionAborted or CoreWebView2WebErrorStatus.ConnectionReset or
+            CoreWebView2WebErrorStatus.ErrorHttpInvalidServerResponse or CoreWebView2WebErrorStatus.UnexpectedError =>
+                ("Bağlantı kesildi", $"\"{host}\" ile bağlantı tamamlanamadı. Sayfayı yeniden yüklemeyi deneyin.", Warning),
+            CoreWebView2WebErrorStatus.CertificateCommonNameIsIncorrect or CoreWebView2WebErrorStatus.CertificateExpired or
+            CoreWebView2WebErrorStatus.CertificateIsInvalid or CoreWebView2WebErrorStatus.CertificateRevoked or
+            CoreWebView2WebErrorStatus.ClientCertificateContainsErrors =>
+                ("Güvenli bağlantı kurulamadı", $"\"{host}\" için güvenlik sertifikası geçerli değil. Bağlantınız güvenli olmayabilir.", Warning),
+            CoreWebView2WebErrorStatus.RedirectFailed =>
+                ("Yönlendirme başarısız", $"\"{host}\" adresi başka bir sayfaya yönlendirilirken hata oluştu.", Warning),
+            CoreWebView2WebErrorStatus.ValidAuthenticationCredentialsRequired or CoreWebView2WebErrorStatus.ValidProxyAuthenticationRequired =>
+                ("Kimlik doğrulama gerekli", $"\"{host}\" bu sayfayı açmak için oturum açmanızı istiyor.", Warning),
+            _ => ("Sayfa açılamadı", $"\"{host}\" adresine şu anda ulaşılamıyor. İnternet bağlantınızı kontrol edip yeniden deneyin.", Warning),
+        };
+    }
+
+    private void RetryActiveNavigation()
+    {
+        var entry = ActiveEntry;
+        var url = entry?.FailedUrl;
+        if (entry is null || string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        entry.FailedUrl = null;
+        entry.FailureStatus = CoreWebView2WebErrorStatus.Unknown;
+        entry.IsLoading = true;
+        SyncBrowserState();
+
+        try
+        {
+            if (entry.WebView.CoreWebView2 is { } core)
+            {
+                core.Navigate(url);
+            }
+            else if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            {
+                entry.WebView.Source = uri;
+            }
+        }
+        catch
+        {
+            entry.IsLoading = false;
+            SyncBrowserState();
+        }
+    }
+
+    private void ErrorRetry_Click(object sender, RoutedEventArgs e) => RetryActiveNavigation();
+
+    private void ErrorHome_Click(object sender, RoutedEventArgs e) => GoHome();
 
     /// <summary>
     /// Uzun URL'yi adres çubuğuna sığdırır: baş ve son kısmı korur, ortayı "…" ile kısaltır
@@ -1308,10 +1516,23 @@ public sealed partial class MainPage : Page
 
     private void BtnYenile_Click(object sender, RoutedEventArgs e)
     {
-        var view = ActiveView;
-        if (view is null) return;
-        if (_isLoading) view.CoreWebView2?.Stop();
-        else view.Reload();
+        var entry = ActiveEntry;
+        var view = entry?.WebView;
+        if (entry is null || view is null) return;
+        if (entry.IsLoading)
+        {
+            view.CoreWebView2?.Stop();
+            entry.IsLoading = false;
+            SyncBrowserState();
+        }
+        else if (!string.IsNullOrWhiteSpace(entry.FailedUrl))
+        {
+            RetryActiveNavigation();
+        }
+        else
+        {
+            view.Reload();
+        }
     }
 
     private void BtnAnaSayfa_Click(object sender, RoutedEventArgs e) => GoHome();
@@ -1321,7 +1542,6 @@ public sealed partial class MainPage : Page
         HideCaptureOverlay();
         CloseInternalSheet();
         UpdateTabVisibilityAndSuspension();
-        _isLoading = false;
         SyncBrowserState();
         UpdateWindowTitle();
         SaveSession();
@@ -1350,7 +1570,14 @@ public sealed partial class MainPage : Page
     private void ReloadAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        ActiveView?.Reload();
+        if (ActiveEntry is { } entry && !string.IsNullOrWhiteSpace(entry.FailedUrl))
+        {
+            RetryActiveNavigation();
+        }
+        else
+        {
+            ActiveView?.Reload();
+        }
     }
 
     private async void MenuInstallApp_Click(object sender, RoutedEventArgs e)
@@ -1903,10 +2130,52 @@ public sealed partial class MainPage : Page
         {
             flyout.Items.Add(CreateItem("Kopyala", Symbol.Copy, () => CopyText(selection)));
         }
+        // Seçili yabancı metni doğru çevirip doğrudan panoya kopyalar
+        flyout.Items.Add(CreateItem("Türkçeye çevir ve kopyala", Symbol.World,
+            () => TranslateAndCopyAsync(selection)));
         flyout.Items.Add(CreateItem("Google'da ara", Symbol.Find,
             () => OpenUrl(view, "https://www.google.com/search?q=" + Uri.EscapeDataString(selection))));
-        flyout.Items.Add(CreateItem("Çevir", Symbol.World,
-            () => OpenUrl(view, "https://translate.google.com/?sl=auto&tl=tr&op=translate&text=" + Uri.EscapeDataString(selection))));
+        flyout.Items.Add(CreateItem("Google Çeviri'de aç", Symbol.World,
+            () => AddTab("https://translate.google.com/?sl=auto&tl=tr&op=translate&text=" + Uri.EscapeDataString(selection))));
+    }
+
+    /// <summary>Seçilen metni Türkçeye çevirir ve sonucu panoya kopyalar (zaten Türkçeyse olduğu gibi kopyalar).</summary>
+    private async void TranslateAndCopyAsync(string text)
+    {
+        var source = (text ?? string.Empty).Trim();
+        if (source.Length == 0)
+        {
+            return;
+        }
+
+        ShowToast("Çevriliyor…");
+        try
+        {
+            var (translated, language) = await TranslationService.TranslateToTurkishAsync(source);
+            if (string.IsNullOrWhiteSpace(translated))
+            {
+                ShowToast("Çeviri yapılamadı.");
+                return;
+            }
+
+            var lang = (language ?? string.Empty).Trim().ToLowerInvariant();
+            if (lang == "tr" || lang.StartsWith("tr-", StringComparison.Ordinal))
+            {
+                CopyText(source);
+                ShowToast("Metin zaten Türkçe; olduğu gibi panoya kopyalandı.", success: true);
+                return;
+            }
+
+            CopyText(translated);
+            var sourceName = TranslationService.LanguageName(lang);
+            var preview = translated.Length > 90 ? translated[..90] + "…" : translated;
+            preview = preview.Replace('\n', ' ').Replace('\r', ' ').Trim();
+            ShowToast($"{sourceName} → Türkçe çevrildi ve kopyalandı: {preview}", success: true);
+        }
+        catch
+        {
+            ShowToast("Çeviri yapılamadı. İnternet bağlantınızı kontrol edin.");
+        }
     }
 
     private void AddEditItems(MenuFlyout flyout, WebView2 view)
@@ -2017,6 +2286,7 @@ public sealed partial class MainPage : Page
             var package = new DataPackage();
             package.SetText(text);
             Clipboard.SetContent(package);
+            Clipboard.Flush();
         }
         catch
         {
@@ -2141,59 +2411,161 @@ public sealed partial class MainPage : Page
         }
     }
 
-    private async Task DownloadViaHostAsync(WebView2 view, string url)
+    private async Task DownloadViaHostAsync(WebView2 view, string url, string? suggestedName = null, string? kind = null)
     {
-        var fetched = await FetchMediaAsync(view, url);
-        if (fetched is not { } media || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        var core = view.CoreWebView2;
+        if (core is null || !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
         {
-            await ShowMessageAsync("İndirme", "Medya indirilemedi. Adresi kopyalayıp yeni sekmede açmayı deneyin.");
+            ShowToast("İndirilemedi: geçersiz medya adresi.");
             return;
         }
 
+        var hint = string.IsNullOrWhiteSpace(suggestedName) ? null : suggestedName.Trim();
+        var displayName = hint ?? "Medya";
+
         try
         {
-            var name = Path.GetFileName(uri.LocalPath);
-            if (string.IsNullOrWhiteSpace(name))
+            var cookies = await core.CookieManager.GetCookiesAsync(url);
+            using var handler = new HttpClientHandler
             {
-                name = "medya";
-            }
+                UseCookies = false,
+                AutomaticDecompression = DecompressionMethods.All,
+            };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(15) };
+            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
 
-            if (!Path.HasExtension(name))
+            var cookieHeader = string.Join("; ", cookies.Select(c => c.Name + "=" + c.Value));
+            if (cookieHeader.Length > 0)
             {
-                var ext = media.MediaType switch
-                {
-                    "image/jpeg" => ".jpg",
-                    "image/png" => ".png",
-                    "image/gif" => ".gif",
-                    "image/webp" => ".webp",
-                    "image/avif" => ".avif",
-                    "video/mp4" => ".mp4",
-                    "video/webm" => ".webm",
-                    "audio/mpeg" => ".mp3",
-                    "audio/mp4" => ".m4a",
-                    _ => ".bin",
-                };
-                name += ext;
+                request.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
             }
+            if (Uri.TryCreate(core.Source, UriKind.Absolute, out var referrer))
+            {
+                request.Headers.Referrer = referrer;
+            }
+            if (!string.IsNullOrWhiteSpace(core.Settings.UserAgent))
+            {
+                request.Headers.TryAddWithoutValidation("User-Agent", core.Settings.UserAgent);
+            }
+            request.Headers.TryAddWithoutValidation("Accept", "image/avif,image/webp,image/apng,video/*,*/*;q=0.8");
+
+            using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+
+            var mediaType = response.Content.Headers.ContentType?.MediaType ?? string.Empty;
+            var name = BuildMediaFileName(hint, uri, mediaType, kind);
+            displayName = name;
 
             var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
             Directory.CreateDirectory(folder);
-            var path = Path.Combine(folder, SanitizeFileName(name));
-            var index = 1;
-            while (File.Exists(path))
-            {
-                path = Path.Combine(
-                    folder,
-                    Path.GetFileNameWithoutExtension(name) + " (" + index++ + ")" + Path.GetExtension(name));
-            }
+            var finalPath = UniqueDownloadPath(folder, name);
+            var tempPath = finalPath + ".crdownload";
 
-            await File.WriteAllBytesAsync(path, media.Bytes);
-            DownloadStore.Add(path);
+            ShowToast("İndiriliyor: " + name);
+            DownloadStore.Add(tempPath);
+
+            try
+            {
+                // Diske akış olarak yaz: büyük videolar belleği şişirmez, liste canlı güncellenir
+                await using (var input = await response.Content.ReadAsStreamAsync())
+                await using (var output = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+                {
+                    await input.CopyToAsync(output, 81920);
+                    await output.FlushAsync();
+                }
+
+                File.Move(tempPath, finalPath);
+                DownloadStore.Replace(tempPath, finalPath);
+                ShowToast("İndirme tamamlandı: " + Path.GetFileName(finalPath), success: true);
+            }
+            catch
+            {
+                try
+                {
+                    if (File.Exists(tempPath))
+                    {
+                        File.Delete(tempPath);
+                    }
+                }
+                catch
+                {
+                    // Geçici dosya silinemedi
+                }
+
+                DownloadStore.Remove(tempPath);
+                ShowToast("İndirme başarısız: " + name);
+            }
         }
         catch
         {
-            await ShowMessageAsync("İndirme", "Medya kaydedilemedi.");
+            ShowToast("İndirme başarısız: " + displayName);
         }
+    }
+
+    private static string BuildMediaFileName(string? suggestedName, Uri uri, string mediaType, string? kind)
+    {
+        var name = suggestedName;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            try
+            {
+                name = Uri.UnescapeDataString(Path.GetFileName(uri.LocalPath));
+            }
+            catch
+            {
+                name = null;
+            }
+        }
+
+        name = SanitizeFileName(string.IsNullOrWhiteSpace(name) ? string.Empty : name);
+        if (name.Length == 0)
+        {
+            name = string.Equals(kind, "video", StringComparison.OrdinalIgnoreCase) ? "video" : "medya";
+        }
+
+        if (name.Length > 110)
+        {
+            name = name[..110];
+        }
+
+        if (!Path.HasExtension(name))
+        {
+            var ext = mediaType.ToLowerInvariant() switch
+            {
+                "image/jpeg" or "image/jpg" => ".jpg",
+                "image/png" => ".png",
+                "image/gif" => ".gif",
+                "image/webp" => ".webp",
+                "image/avif" => ".avif",
+                "video/mp4" => ".mp4",
+                "video/webm" => ".webm",
+                "video/quicktime" => ".mov",
+                "audio/mpeg" => ".mp3",
+                "audio/mp4" => ".m4a",
+                "audio/aac" => ".aac",
+                "audio/ogg" => ".ogg",
+                _ => string.Equals(kind, "video", StringComparison.OrdinalIgnoreCase) ? ".mp4"
+                    : string.Equals(kind, "audio", StringComparison.OrdinalIgnoreCase) ? ".mp3" : ".jpg",
+            };
+            name += ext;
+        }
+
+        return name;
+    }
+
+    private static string UniqueDownloadPath(string folder, string name)
+    {
+        var path = Path.Combine(folder, name);
+        var index = 1;
+        while (File.Exists(path))
+        {
+            path = Path.Combine(
+                folder,
+                Path.GetFileNameWithoutExtension(name) + " (" + index++ + ")" + Path.GetExtension(name));
+        }
+
+        return path;
     }
 
     /// <summary>Resmi panoya bitmap olarak kopyalar (çerezli indirme + PNG kodlama).</summary>

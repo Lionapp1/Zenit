@@ -17,12 +17,14 @@
 | Alan | Neler var |
 | --- | --- |
 | **Gezinme** | Çoklu sekme (her sekme kendi WebView2’si), sürükle-bırak sıralama, `Ctrl+T/W/L/R` kısayolları, sekme sağ tık menüsü (yenile, çoğalt, adresi kopyala, kapat, diğerlerini/sağdakileri kapat), oturum kalıcılığı |
+| **Sekmeler ve üst alan** | Cam zemin üzerinde beyaz aktif sekme, gerçek favicon/yükleme durumu, yüklenirken ince ilerleme çizgisi ve “Durdur” düğmesi, sekme çubuğunun boş alanına çift tıkla yeni sekme, sekmeye orta tıkla kapat |
 | **Adres çubuğu** | Sade URL gösterimi (protokol ve son `/` gizli), odakta tam URL ve seçim, uzun URL ortadan kısaltma, kilit ikonu, favori yıldızı |
 | **Gizlilik** | Reklam/izleyici alan adı engelleme (varsayılan açık), JavaScript’i engelleme, seçmeli tarama verisi temizliği, 256 MB disk önbellek sınırı |
-| **Araçlar** | Bağlama duyarlı sağ tık menüsü, sekme sağ tık menüsü, bölge seçerek ekran görüntüsü, resmi panoya kopyalama, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır” |
-| **Eklentiler** | Zenit userscript sistemi + **Chrome eklentileri (WebView2)** + **Eklenti Mağazası**; 8 yerleşik eklenti, anında aç/kapat |
+| **Araçlar** | Bağlama duyarlı sağ tık menüsü, seçili yabancı metni **Türkçeye çevir ve kopyala**, sekme sağ tık menüsü, bölge seçerek ekran görüntüsü, resmi panoya kopyalama, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır” |
+| **Kararlılık** | Sayfa açılamazsa anlaşılır Türkçe hata ekranı (sunucu bulunamadı, bağlantı yok, zaman aşımı, sertifika…) ve tek tıkla **Tekrar dene** / **Ana sayfa** |
+| **Eklentiler** | Zenit userscript sistemi + **Chrome eklentileri (WebView2)** + **Eklenti Mağazası**; 9 yerleşik eklenti, anında aç/kapat |
 | **Görünüm** | Her zaman aydınlık: 4 ışık tonu (Berrak, Buz, Kum, Adaçayı), 4 vurgu rengi, buzlu cam üst bar, kompakt yerleşim |
-| **Performans** | Arka plan sekmeleri askıya alınır, sekmeler tembel başlatılır, eklentiler hedefli tarama yapar, tek katman akrilik |
+| **Performans** | WebView2 ortamı açılışta önceden hazırlanır, arka plan sekmeleri askıya alınır, sekmeler tembel başlatılır, medya indirmeleri diske akışla yazılır, eklentiler hedefli tarama yapar |
 
 ## Yerleşik eklentiler
 
@@ -36,6 +38,7 @@
 | En İyi Kalite Görsel İndir | X, Instagram, Threads, Pinterest’te en yüksek çözünürlüğü kullanır |
 | Görünmeyen Videoları Duraklat | Ekrandan çıkan videoları duraklatır (CPU/pil tasarrufu) |
 | X Sade Mod | X’te sponsorlu gönderileri, yan paneli ve Premium/Grok tanıtımlarını gizler |
+| Instagram Medya İndirici | Instagram’da görsel ve videoların üzerine gelince **Görseli indir / Videoyu indir** düğmesi gösterir; en yüksek çözünürlüklü görseli ve videoyu çerezlerle birlikte diske indirir |
 
 Eklentiler `zenit://extensions` sayfasından yönetilir; değişiklik açık sayfalara anında uygulanır.
 
@@ -60,7 +63,19 @@ WebView2'nin yerel Chrome eklentisi desteği açıktır (`AreBrowserExtensionsEn
 
 Bağlama göre değişir: bağlantı, resim/video/ses, seçili metin ve yazı alanı için doğru seçenekler. WebView2 bir bağlantı/medya bildirmezse sayfada imlecin altındaki öğe algılanır; sağ tıkı engelleyen sitelerde de çalışır.
 
-Medya indirme iki aşamalıdır: sayfa içi `fetch` + blob; CORS engellerse WebView2 çerezleri ve referer ile ana uygulama indirir. Görseller ayrıca doğrudan panoya kopyalanabilir.
+Seçili yabancı metinde **Türkçeye çevir ve kopyala** seçeneği metni doğrudan Türkçeye çevirir, sonucu panoya kopyalar ve kısa bildirimle kaynak dili gösterir; metin zaten Türkçeyse olduğu gibi kopyalar. **Google Çeviri’de aç** seçeneği çeviriyi yeni sekmede açar.
+
+Medya indirme iki aşamalıdır: sayfa içi `fetch` + blob; CORS engellerse WebView2 çerezleri ve referer ile ana uygulama dosyayı diske akış olarak indirir. Görseller ayrıca doğrudan panoya kopyalanabilir.
+
+### Instagram medya indirme
+
+Yerleşik **Instagram Medya İndirici** eklentisi `instagram.com` üzerinde çalışır. Görsel veya videonun üzerine gelindiğinde sağ üstte beliren düğmeyle:
+
+- **Görseller:** `srcset` içindeki en büyük aday seçilir, dosya adı gönderi koduna göre oluşturulur (`instagram-gorsel-<kod>.jpg`).
+- **Videolar:** Akış (MSE) `blob:` adresi kullanılsa bile ağdan geçen `.mp4` istekleri ve `performance` kayıtları izlenerek gerçek video adresi bulunur (`instagram-video-<kod>.mp4`).
+- İndirme işini ana uygulama WebView2 çerezleri ve Instagram referer’ıyla yapar; ilerleme İndirmeler sayfasında canlı görünür, iptal/hata durumunda geçici dosya temizlenir.
+
+Eklenti diğer sitelerde hiç çalışmaz; kapatıldığında düğmesi, olay dinleyicileri ve ağ kancaları anında temizlenir.
 
 ## Kurulum
 
@@ -123,7 +138,7 @@ Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
 `main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.8.5`) push edildiğinde GitHub Release otomatik oluşturulur:
 
 ```bash
-git tag v2.10.0 && git push origin v2.10.0
+git tag v2.11.0 && git push origin v2.11.0
 ```
 
 ## Proje yapısı
@@ -146,6 +161,7 @@ Zenit/
 │   ├── ExtensionService.cs       # Userscript eklenti sistemi + runtime
 │   ├── ExtensionStoreService.cs  # Eklenti Mağazası kataloğu/kurulumu
 │   ├── AppearanceService.cs      # Görünüm: açık tonlar + vurgu renkleri
+│   ├── TranslationService.cs     # Seçili metni Türkçeye çevirme + kopyalama
 │   ├── PrivacyService.cs         # İzleyici engelleme / betik ayarı
 │   ├── UpdateService.cs          # GitHub Releases tabanlı güncelleme
 │   ├── Storage.cs                # Atomik JSON yazımı

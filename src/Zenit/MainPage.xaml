@@ -26,10 +26,25 @@
              AddTabButtonClick="Tabs_AddTabButtonClick"
              TabCloseRequested="Tabs_TabCloseRequested"
              SelectionChanged="Tabs_SelectionChanged"
-             RightTapped="Tabs_RightTapped">
+             RightTapped="Tabs_RightTapped"
+             DoubleTapped="Tabs_DoubleTapped"
+             PointerPressed="Tabs_PointerPressed">
       <TabView.Resources>
-        <x:Double x:Key="TabViewItemMaxWidth">180</x:Double>
-        <x:Double x:Key="TabViewItemMinWidth">72</x:Double>
+        <x:Double x:Key="TabViewItemMaxWidth">190</x:Double>
+        <x:Double x:Key="TabViewItemMinWidth">80</x:Double>
+        <!-- Zenit sekme görünümü: cam zemin üzerinde beyaz aktif sekme, sakin pasif sekmeler -->
+        <SolidColorBrush x:Key="TabViewItemHeaderBackground" Color="Transparent" />
+        <SolidColorBrush x:Key="TabViewItemHeaderBackgroundSelected" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TabViewItemHeaderBackgroundPointerOver" Color="#0F000000" />
+        <SolidColorBrush x:Key="TabViewItemHeaderBackgroundPressed" Color="#1A000000" />
+        <SolidColorBrush x:Key="TabViewItemHeaderForegroundSelected" Color="#111827" />
+        <SolidColorBrush x:Key="TabViewItemHeaderForeground" Color="#5B6472" />
+        <SolidColorBrush x:Key="TabViewItemHeaderForegroundPointerOver" Color="#111827" />
+        <SolidColorBrush x:Key="TabViewItemIconForeground" Color="#6B7280" />
+        <SolidColorBrush x:Key="TabViewItemHeaderCloseButtonForeground" Color="#4B5563" />
+        <SolidColorBrush x:Key="TabViewItemHeaderSelectedCloseButtonForeground" Color="#374151" />
+        <SolidColorBrush x:Key="TabViewItemSeparator" Color="Transparent" />
+        <SolidColorBrush x:Key="TabViewBorderBrush" Color="Transparent" />
       </TabView.Resources>
       <TabView.KeyboardAccelerators>
         <KeyboardAccelerator Key="T" Modifiers="Control" Invoked="NewTabAccelerator_Invoked" />
@@ -42,6 +57,7 @@
     <!-- Araç çubuğu: Geri, İleri, Yenile, Ana Sayfa + adres çubuğu + menü -->
     <Border x:Name="ToolbarBorder" Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{StaticResource ZenitDividerBrush}"
             Background="Transparent">
+    <Grid>
     <Grid x:Name="ToolbarGrid" Margin="8,2,8,4" ColumnSpacing="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
@@ -65,7 +81,7 @@
       <Button x:Name="BtnYenile" Grid.Column="2"
               Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               Click="BtnYenile_Click" AutomationProperties.Name="Yenile">
-        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="16" />
+        <FontIcon x:Name="ReloadIcon" FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="16" />
       </Button>
       <Button x:Name="BtnAnaSayfa" Grid.Column="3"
               Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
@@ -163,10 +179,50 @@
       </Button>
 
     </Grid>
+
+    <!-- Sayfa yüklenirken ince ilerleme çizgisi -->
+    <ProgressBar x:Name="PageProgress" Height="2" VerticalAlignment="Bottom" Margin="0"
+                 IsIndeterminate="True" Visibility="Collapsed"
+                 Foreground="{StaticResource ZenitAccentBrush}" Background="Transparent" />
+    </Grid>
     </Border>
 
     <!-- Sekmelerin WebView2 alanı -->
     <Grid x:Name="WebViewHost" Grid.Row="2" />
+
+    <!-- Sayfa açılamadı katmanı: bağlantı hatalarında anlaşılır mesaj ve yeniden deneme -->
+    <Grid x:Name="ErrorOverlay" Grid.Row="2" Visibility="Collapsed"
+          Background="{StaticResource ZenitPageBackgroundBrush}">
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+              MinWidth="360" MaxWidth="480"
+              Background="{StaticResource ZenitCardBrush}"
+              BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1"
+              CornerRadius="18" Padding="28,26">
+        <StackPanel Spacing="10" HorizontalAlignment="Center">
+          <Border Width="56" Height="56" CornerRadius="28" HorizontalAlignment="Center"
+                  Background="{StaticResource ZenitAccentSoftBrush}">
+            <FontIcon x:Name="ErrorIcon" Glyph="&#xE774;" FontSize="24"
+                      Foreground="{StaticResource ZenitAccentBrush}" />
+          </Border>
+          <TextBlock x:Name="ErrorTitle" Text="Sayfa açılamadı"
+                     FontSize="20" FontWeight="SemiBold"
+                     HorizontalAlignment="Center" TextAlignment="Center" />
+          <TextBlock x:Name="ErrorMessage"
+                     Text="İnternet bağlantınızı ve adresi kontrol edip yeniden deneyin."
+                     FontSize="13" Foreground="{StaticResource ZenitSecondaryTextBrush}"
+                     TextWrapping="Wrap" TextAlignment="Center" MaxWidth="400" />
+          <TextBlock x:Name="ErrorUrl" FontSize="11"
+                     Foreground="{StaticResource ZenitSecondaryTextBrush}"
+                     TextTrimming="CharacterEllipsis"
+                     HorizontalAlignment="Center" MaxWidth="400" Margin="0,2,0,8" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+            <Button Content="Tekrar dene" Style="{StaticResource ZenitAccentButtonStyle}"
+                    Click="ErrorRetry_Click" />
+            <Button Content="Ana sayfa" Click="ErrorHome_Click" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
 
     <!-- Dahili sayfa katmanı: zenit:// sayfaları açılır pencere olarak -->
     <Grid x:Name="InternalOverlay" Grid.Row="2" Visibility="Collapsed" SizeChanged="InternalOverlay_SizeChanged"

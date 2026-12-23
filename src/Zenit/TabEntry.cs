@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Web.WebView2.Core;
 
 namespace Zenit;
 
@@ -20,4 +21,16 @@ internal sealed class TabEntry
 
     /// <summary>CoreWebView2 olayları bir kez bağlandı mı.</summary>
     public bool EventsAttached { get; set; }
+
+    /// <summary>Bu sekmede bir sayfa yükleniyor mu (ilerleme çizgisi için).</summary>
+    public bool IsLoading { get; set; }
+
+    /// <summary>Şu an yüklenen (veya son denenen) ana çerçeve adresi.</summary>
+    public string? NavigatingUrl { get; set; }
+
+    /// <summary>Son gezinme başarısız olduysa açılamayan adres; başarıda/null olur.</summary>
+    public string? FailedUrl { get; set; }
+
+    /// <summary>Son gezinme hatasının WebView2 nedeni.</summary>
+    public CoreWebView2WebErrorStatus FailureStatus { get; set; }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 
 namespace Zenit;
@@ -23,6 +24,9 @@ public partial class App : Application
         // Kaydedilmiş görünüm (ton + vurgu) pencere oluşmadan uygulanır
         AppearanceService.Apply();
 
+        // WebView2 ortamını pencereyle paralel başlat: ilk sayfa daha hızlı açılır
+        _ = WarmUpWebViewAsync();
+
         var appModeUrl = GetAppModeUrl();
         if (appModeUrl is not null)
         {
@@ -35,6 +39,19 @@ public partial class App : Application
         _window = new MainWindow();
         _window.Activate();
         PrimaryWindow = _window;
+    }
+
+    /// <summary>WebView2 ortamını önceden hazırlar; hata sekme açılışında ayrıca ele alınır.</summary>
+    private static async Task WarmUpWebViewAsync()
+    {
+        try
+        {
+            await WebViewEnvironment.GetAsync();
+        }
+        catch
+        {
+            // Ortam başlatma hatası sekme açılışında ele alınır
+        }
     }
 
     /// <summary>Komut satırında "--app=URL" varsa URL'yi döner.</summary>
