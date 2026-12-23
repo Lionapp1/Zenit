@@ -30,6 +30,8 @@ internal static class WebViewEnvironment
         {
             // Disk önbelleğini sınırla (Chromium anahtarı): profil klasörü şişmesin
             AdditionalBrowserArguments = "--disk-cache-size=268435456",
+            // Chrome (WebView2) eklentilerini etkinleştir: profil üzerinden yüklenip yönetilir
+            AreBrowserExtensionsEnabled = true,
         };
 
         return await CoreWebView2Environment.CreateWithOptionsAsync(null, userDataFolder, options);

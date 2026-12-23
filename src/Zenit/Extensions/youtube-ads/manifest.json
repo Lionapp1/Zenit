@@ -1,4 +1,6 @@
 {
   "name": "YouTube Reklam Engelleyici",
+  "description": "YouTube reklamlarını kaldırır ve video reklamlarını atlar.",
+  "version": "1.0.0",
   "script": "youtube-ads.js"
 }

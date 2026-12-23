@@ -3,7 +3,7 @@
     x:Class="Zenit.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="#F6F7F9"
+    Background="{StaticResource ZenitPageBackgroundBrush}"
     NavigationCacheMode="Required">
   <Grid>
     <Grid.RowDefinitions>
@@ -11,36 +11,40 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <ScrollViewer>
-      <StackPanel Margin="20,16,20,20" Spacing="20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="20,16,20,24" Spacing="18">
 
         <!-- GENEL -->
         <StackPanel Spacing="8">
           <TextBlock Text="GENEL" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
           <Border Style="{StaticResource ZenitCardStyle}">
             <StackPanel>
-              <Grid Padding="16" ColumnSpacing="12">
+              <Grid Padding="16,14" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE80F;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Top">
+                  <FontIcon Glyph="&#xE80F;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <StackPanel Grid.Column="1" Spacing="6">
                   <TextBlock Text="Ana sayfa adresi" FontWeight="SemiBold" />
                   <TextBlock Text="Yeni sekme ve ana sayfa düğmesi bu adresi kullanır." Style="{StaticResource ZenitCaptionStyle}" />
-                  <TextBox x:Name="HomeUrlBox" PlaceholderText="https://www.google.com" Margin="0,4,0,0" />
+                  <TextBox x:Name="HomeUrlBox" PlaceholderText="https://www.google.com" Margin="0,2,0,0" />
                 </StackPanel>
               </Grid>
 
               <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 
-              <Grid Padding="16" ColumnSpacing="12">
+              <Grid Padding="16,14" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE895;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE895;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Başlangıçta güncellemeleri denetle" FontWeight="SemiBold" />
                   <TextBlock Text="Yeni sürüm çıktığında bildirim gösterilir." Style="{StaticResource ZenitCaptionStyle}" />
@@ -51,18 +55,149 @@
           </Border>
         </StackPanel>
 
-        <!-- GİZLİLİK -->
+        <!-- GÖRÜNÜM -->
         <StackPanel Spacing="8">
-          <TextBlock Text="GİZLİLİK" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
+          <Grid Margin="6,0,0,0">
+            <TextBlock Text="GÖRÜNÜM" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="0" VerticalAlignment="Center" />
+            <TextBlock Text="Değişiklikler hemen uygulanır" FontSize="12" Foreground="{StaticResource ZenitSecondaryTextBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
           <Border Style="{StaticResource ZenitCardStyle}">
             <StackPanel>
-              <Grid Padding="16" ColumnSpacing="12">
+              <!-- 1) Aydınlık ton -->
+              <Grid Padding="16,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Top">
+                  <FontIcon Glyph="&#xE706;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Işık teması" FontWeight="SemiBold" />
+                  <TextBlock Text="Her zaman aydınlık; dört yumuşak ton arasından seçin." Style="{StaticResource ZenitCaptionStyle}" />
+                  <Grid Margin="0,6,0,0" ColumnSpacing="4" RowSpacing="0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <RadioButton x:Name="ToneClearRadio" Grid.Row="0" Grid.Column="0" GroupName="ZenitTone" Tag="clear" Content="Berrak" MinWidth="0" FontSize="12" HorizontalAlignment="Left" Checked="Tone_Checked" />
+                    <RadioButton x:Name="ToneIceRadio" Grid.Row="0" Grid.Column="1" GroupName="ZenitTone" Tag="ice" Content="Buz" MinWidth="0" FontSize="12" HorizontalAlignment="Left" Checked="Tone_Checked" />
+                    <RadioButton x:Name="ToneSandRadio" Grid.Row="1" Grid.Column="0" GroupName="ZenitTone" Tag="sand" Content="Kum" MinWidth="0" FontSize="12" HorizontalAlignment="Left" Checked="Tone_Checked" />
+                    <RadioButton x:Name="ToneSageRadio" Grid.Row="1" Grid.Column="1" GroupName="ZenitTone" Tag="sage" Content="Adaçayı" MinWidth="0" FontSize="12" HorizontalAlignment="Left" Checked="Tone_Checked" />
+                  </Grid>
+                </StackPanel>
+              </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <!-- 2) Vurgu rengi -->
+              <Grid Padding="16,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Top">
+                  <FontIcon Glyph="&#xE790;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="Vurgu rengi" FontWeight="SemiBold" />
+                  <TextBlock Text="Düğmeler, seçimler ve simgeler bu rengi kullanır." Style="{StaticResource ZenitCaptionStyle}" />
+                  <Grid Margin="0,6,0,0" ColumnSpacing="4" RowSpacing="0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <RadioButton x:Name="AccentBlueRadio" Grid.Row="0" Grid.Column="0" GroupName="ZenitAccent" Tag="blue" MinWidth="0" FontSize="12" HorizontalAlignment="Left" Checked="Accent_Checked">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Width="12" Height="12" CornerRadius="6" Background="#2B7FFF" VerticalAlignment="Center" />
+                        <TextBlock Text="Mavi" />
+                      </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="AccentVioletRadio" Grid.Row="0" Grid.Column="1" GroupName="ZenitAccent" Tag="violet" MinWidth="0" FontSize="12" HorizontalAlignment="Left" Checked="Accent_Checked">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Width="12" Height="12" CornerRadius="6" Background="#7C5CFF" VerticalAlignment="Center" />
+                        <TextBlock Text="Mor" />
+                      </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="AccentGreenRadio" Grid.Row="1" Grid.Column="0" GroupName="ZenitAccent" Tag="green" MinWidth="0" FontSize="12" HorizontalAlignment="Left" Checked="Accent_Checked">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Width="12" Height="12" CornerRadius="6" Background="#16A36A" VerticalAlignment="Center" />
+                        <TextBlock Text="Yeşil" />
+                      </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="AccentOrangeRadio" Grid.Row="1" Grid.Column="1" GroupName="ZenitAccent" Tag="orange" MinWidth="0" FontSize="12" HorizontalAlignment="Left" Checked="Accent_Checked">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Border Width="12" Height="12" CornerRadius="6" Background="#EA6C1B" VerticalAlignment="Center" />
+                        <TextBlock Text="Turuncu" />
+                      </StackPanel>
+                    </RadioButton>
+                  </Grid>
+                </StackPanel>
+              </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <!-- 3) Buzlu cam -->
+              <Grid Padding="16,14" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE72E;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE7F4;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Buzlu cam üst bar" FontWeight="SemiBold" />
+                  <TextBlock Text="Sekme ve araç çubuğu arkasında akrilik efekt." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="GlassToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" Toggled="Glass_Toggled" />
+              </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <!-- 4) Kompakt yerleşim -->
+              <Grid Padding="16,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE740;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Kompakt yerleşim" FontWeight="SemiBold" />
+                  <TextBlock Text="Araç çubuğu ve adres çubuğu daha ince görünür." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="CompactToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" Toggled="Compact_Toggled" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- GİZLİLİK -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="GİZLİLİK" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
+          <Border Style="{StaticResource ZenitCardStyle}">
+            <StackPanel>
+              <Grid Padding="16,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE72E;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Reklam ve izleyici engelleme" FontWeight="SemiBold" />
                   <TextBlock Text="Bilinen reklam/izleyici alan adlarına yapılan istekler engellenir." Style="{StaticResource ZenitCaptionStyle}" />
@@ -72,13 +207,15 @@
 
               <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 
-              <Grid Padding="16" ColumnSpacing="12">
+              <Grid Padding="16,14" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE943;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE943;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="JavaScript'i engelle" FontWeight="SemiBold" />
                   <TextBlock Text="Güvenlik/gizlilik için; çoğu site çalışmaz. Yeniden yüklemede etkili olur." Style="{StaticResource ZenitCaptionStyle}" />
@@ -88,13 +225,15 @@
 
               <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 
-              <Grid Padding="16" ColumnSpacing="12">
+              <Grid Padding="16,14" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE74D;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE74D;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Tarama verileri" FontWeight="SemiBold" />
                   <TextBlock Text="Geçmiş, çerezler, önbellek ve site verilerini temizle." Style="{StaticResource ZenitCaptionStyle}" />
@@ -104,13 +243,15 @@
 
               <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 
-              <Grid Padding="16" ColumnSpacing="12">
+              <Grid Padding="16,14" ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <FontIcon Glyph="&#xE74C;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE74C;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                   <TextBlock Text="Önbelleği temizle" FontWeight="SemiBold" />
                   <TextBlock Text="Geçici dosyaları silerek disk alanı açar." Style="{StaticResource ZenitCaptionStyle}" />
@@ -131,8 +272,8 @@
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="#F3F4F6" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
-                  <TextBlock Text="Ctrl + T" Style="{StaticResource ZenitKbdStyle}" />
+                <Border Background="{StaticResource ZenitSurfaceBrush}" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3" MinWidth="68" VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl + T" Style="{StaticResource ZenitKbdStyle}" HorizontalAlignment="Center" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="Yeni sekme" VerticalAlignment="Center" />
               </Grid>
@@ -142,8 +283,8 @@
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="#F3F4F6" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
-                  <TextBlock Text="Ctrl + W" Style="{StaticResource ZenitKbdStyle}" />
+                <Border Background="{StaticResource ZenitSurfaceBrush}" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3" MinWidth="68" VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl + W" Style="{StaticResource ZenitKbdStyle}" HorizontalAlignment="Center" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="Sekmeyi kapat" VerticalAlignment="Center" />
               </Grid>
@@ -153,8 +294,8 @@
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="#F3F4F6" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
-                  <TextBlock Text="Ctrl + L" Style="{StaticResource ZenitKbdStyle}" />
+                <Border Background="{StaticResource ZenitSurfaceBrush}" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3" MinWidth="68" VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl + L" Style="{StaticResource ZenitKbdStyle}" HorizontalAlignment="Center" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="Adres çubuğuna odaklan" VerticalAlignment="Center" />
               </Grid>
@@ -164,8 +305,8 @@
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Background="#F3F4F6" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
-                  <TextBlock Text="Ctrl + R" Style="{StaticResource ZenitKbdStyle}" />
+                <Border Background="{StaticResource ZenitSurfaceBrush}" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="6" Padding="8,3" MinWidth="68" VerticalAlignment="Center">
+                  <TextBlock Text="Ctrl + R" Style="{StaticResource ZenitKbdStyle}" HorizontalAlignment="Center" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="Sayfayı yenile" VerticalAlignment="Center" />
               </Grid>
@@ -177,11 +318,16 @@
     </ScrollViewer>
 
     <!-- Kaydet çubuğu -->
-    <Border Grid.Row="1" Background="#FFFFFF" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,1,0,0" Padding="0,8">
-      <Grid Margin="20,0">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource AccentButtonStyle}" MinWidth="120" />
-          <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+    <Border Grid.Row="1" Background="{StaticResource ZenitCardBrush}" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,1,0,0" Padding="0,10">
+      <Grid Margin="20,0" ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="SavedText" VerticalAlignment="Center" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Varsayılana sıfırla" Click="ResetDefaults_Click" />
+          <Button Content="Kaydet" Click="Save_Click" Style="{StaticResource ZenitAccentButtonStyle}" MinWidth="110" />
         </StackPanel>
       </Grid>
     </Border>

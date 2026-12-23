@@ -3,47 +3,64 @@
     x:Class="Zenit.NewTabPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="#F6F7F9"
+    Background="{StaticResource ZenitPageBackgroundBrush}"
     NavigationCacheMode="Required">
-  <ScrollViewer>
-    <StackPanel Margin="20,16,20,20" Spacing="12">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="20,16,20,24" Spacing="14">
       <Border Style="{StaticResource ZenitCardStyle}">
         <StackPanel Padding="18" Spacing="12">
-          <TextBlock Text="HIZLI ERİŞİM" Style="{StaticResource ZenitSectionHeaderStyle}" />
-          <TextBlock Text="Adres çubuğuna bir URL yazın veya arama yapın."
-                     Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Click="OpenGoogle_Click">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE721;" FontSize="14" />
-                <TextBlock Text="Google" />
+          <TextBlock Text="HIZLI ERİŞİM" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="0" />
+          <TextBlock Text="Adres çubuğuna bir URL yazın veya arama yapın." Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+          <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Button Grid.Column="0" Click="OpenGoogle_Click" Height="78" Padding="0" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" Background="{StaticResource ZenitSurfaceBrush}"
+                    BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="12">
+              <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <FontIcon Glyph="&#xE721;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="Google" FontSize="12" FontWeight="SemiBold" TextAlignment="Center" />
               </StackPanel>
             </Button>
-            <Button Click="OpenYouTube_Click">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE714;" FontSize="14" />
-                <TextBlock Text="YouTube" />
+
+            <Button Grid.Column="1" Click="OpenYouTube_Click" Height="78" Padding="0" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" Background="{StaticResource ZenitSurfaceBrush}"
+                    BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="12">
+              <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <FontIcon Glyph="&#xE714;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="YouTube" FontSize="12" FontWeight="SemiBold" TextAlignment="Center" />
               </StackPanel>
             </Button>
-            <Button Click="OpenInstagram_Click">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE722;" FontSize="14" />
-                <TextBlock Text="Instagram" />
+
+            <Button Grid.Column="2" Click="OpenInstagram_Click" Height="78" Padding="0" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" Background="{StaticResource ZenitSurfaceBrush}"
+                    BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="12">
+              <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <FontIcon Glyph="&#xE722;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="Instagram" FontSize="12" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </Button>
-            <Button Click="OpenX_Click">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE8BD;" FontSize="14" />
-                <TextBlock Text="X" />
+
+            <Button Grid.Column="3" Click="OpenX_Click" Height="78" Padding="0" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" Background="{StaticResource ZenitSurfaceBrush}"
+                    BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1" CornerRadius="12">
+              <StackPanel Spacing="6" HorizontalAlignment="Center">
+                <FontIcon Glyph="&#xE8BD;" FontSize="18" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="X" FontSize="12" FontWeight="SemiBold" TextAlignment="Center" />
               </StackPanel>
             </Button>
-          </StackPanel>
+          </Grid>
         </StackPanel>
       </Border>
 
       <Border Style="{StaticResource ZenitCardStyle}">
         <StackPanel Padding="18" Spacing="6">
-          <TextBlock Text="İPUCU" Style="{StaticResource ZenitSectionHeaderStyle}" />
+          <TextBlock Text="İPUCU" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="0" />
           <TextBlock Text="Sağ tık menüsü bağlama göre değişir: bağlantı, resim/video veya seçili metin üzerinde farklı seçenekler görürsünüz."
                      Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
         </StackPanel>

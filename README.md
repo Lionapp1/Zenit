@@ -19,8 +19,9 @@
 | **Gezinme** | Çoklu sekme (her sekme kendi WebView2’si), sürükle-bırak sıralama, `Ctrl+T/W/L/R` kısayolları, sekme sağ tık menüsü (yenile, çoğalt, adresi kopyala, kapat, diğerlerini/sağdakileri kapat), oturum kalıcılığı |
 | **Adres çubuğu** | Sade URL gösterimi (protokol ve son `/` gizli), odakta tam URL ve seçim, uzun URL ortadan kısaltma, kilit ikonu, favori yıldızı |
 | **Gizlilik** | Reklam/izleyici alan adı engelleme (varsayılan açık), JavaScript’i engelleme, seçmeli tarama verisi temizliği, 256 MB disk önbellek sınırı |
-| **Araçlar** | Bağlama duyarlı sağ tık menüsü, bölge seçerek ekran görüntüsü, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır” |
-| **Eklentiler** | Userscript tabanlı eklenti sistemi, 8 yerleşik eklenti, aç/kapat anında uygulanır |
+| **Araçlar** | Bağlama duyarlı sağ tık menüsü, sekme sağ tık menüsü, bölge seçerek ekran görüntüsü, resmi panoya kopyalama, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır” |
+| **Eklentiler** | Zenit userscript sistemi + **Chrome eklentileri (WebView2)** + **Eklenti Mağazası**; 8 yerleşik eklenti, anında aç/kapat |
+| **Görünüm** | Her zaman aydınlık: 4 ışık tonu (Berrak, Buz, Kum, Adaçayı), 4 vurgu rengi, buzlu cam üst bar, kompakt yerleşim |
 | **Performans** | Arka plan sekmeleri askıya alınır, sekmeler tembel başlatılır, eklentiler hedefli tarama yapar, tek katman akrilik |
 
 ## Yerleşik eklentiler
@@ -37,6 +38,23 @@
 | X Sade Mod | X’te sponsorlu gönderileri, yan paneli ve Premium/Grok tanıtımlarını gizler |
 
 Eklentiler `zenit://extensions` sayfasından yönetilir; değişiklik açık sayfalara anında uygulanır.
+
+### Eklenti Mağazası
+
+`Eklentiler` sayfasındaki **Eklenti Mağazası**, GitHub deposundaki [`store/catalog.json`](store/catalog.json) kataloğunu okur. Tek tıkla yüklenen eklentiler `%LOCALAPPDATA%\Zenit\Extensions` altına kurulur; kaldırınca hem dosyaları silinir hem açık sayfalardaki etkisi temizlenir. Katalog şu anda 4 seçilmiş eklenti içerir: Gece Okuyucu, Element Gizle, Görsel Büyütücü ve Okunaklı Metin.
+
+### Chrome eklentileri
+
+WebView2'nin yerel Chrome eklentisi desteği açıktır (`AreBrowserExtensionsEnabled`). Eklentiler sayfasından **Klasörden yükle** ile `manifest.json` içeren bir Chrome eklentisi klasörü (unpacked) seçilir; eklenti profil üzerinde kalıcı olarak yüklenir, aç/kapat ve kaldır işlemleri aynı sayfadan yapılır. **Chrome Web Store'u aç** düğmesi mağazayı yeni sekmede açar. Chrome eklentileri tüm sekmelerde ve uygulama modu penceresinde çalışır.
+
+### Görünüm
+
+`Ayarlar → Görünüm` bölümünde her zaman aydınlık tema üzerinde 4 seçenek bulunur ve değişiklikler anında uygulanır:
+
+- **Işık teması:** Berrak, Buz, Kum, Adaçayı
+- **Vurgu rengi:** Mavi, Mor, Yeşil, Turuncu
+- **Buzlu cam üst bar:** akrilik efekti aç/kapat
+- **Kompakt yerleşim:** daha ince araç çubuğu ve adres çubuğu
 
 ## Sağ tık menüsü
 
@@ -105,7 +123,7 @@ Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
 `main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.8.5`) push edildiğinde GitHub Release otomatik oluşturulur:
 
 ```bash
-git tag v2.9.0 && git push origin v2.9.0
+git tag v2.10.0 && git push origin v2.10.0
 ```
 
 ## Proje yapısı
@@ -125,7 +143,9 @@ Zenit/
 │   ├── AppSettings.cs            # Ayarlar (settings.json)
 │   ├── SessionState.cs           # Sekme oturumu
 │   ├── HistoryStore.cs / BookmarkStore.cs / DownloadStore.cs / InstalledAppsStore.cs
-│   ├── ExtensionService.cs       # Eklenti sistemi + runtime
+│   ├── ExtensionService.cs       # Userscript eklenti sistemi + runtime
+│   ├── ExtensionStoreService.cs  # Eklenti Mağazası kataloğu/kurulumu
+│   ├── AppearanceService.cs      # Görünüm: açık tonlar + vurgu renkleri
 │   ├── PrivacyService.cs         # İzleyici engelleme / betik ayarı
 │   ├── UpdateService.cs          # GitHub Releases tabanlı güncelleme
 │   ├── Storage.cs                # Atomik JSON yazımı
@@ -133,6 +153,7 @@ Zenit/
 │   ├── TabEntry.cs               # Sekme modeli
 │   ├── Extensions/               # Yerleşik eklentiler
 │   └── Assets/                   # Uygulama ikonu
+├── store/                         # Eklenti Mağazası kataloğu ve eklenti betikleri
 ├── README.md
 └── LICENSE                        # MIT
 ```

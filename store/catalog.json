@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "extensions": [
+    {
+      "id": "gece-okuyucu",
+      "name": "Gece Okuyucu",
+      "description": "Sayfayı koyu, göz yormayan bir görünüme çevirir; resim ve videoları doğal renginde bırakır. Kapatınca sayfa anında eski haline döner.",
+      "author": "Zenit",
+      "version": "1.0.0",
+      "category": "Görünüm",
+      "script": "extensions/gece-okuyucu.js"
+    },
+    {
+      "id": "element-gizle",
+      "name": "Element Gizle",
+      "description": "Alt + tık ile sayfadaki rahatsız edici öğeleri (banner, gereksiz kutu, reklam) tek tıkla gizleyin.",
+      "author": "Zenit",
+      "version": "1.0.0",
+      "category": "Araç",
+      "script": "extensions/element-gizle.js"
+    },
+    {
+      "id": "gorsel-buyutucu",
+      "name": "Görsel Büyütücü",
+      "description": "Sayfadaki bir resme tıklayınca tam ekran görüntüleyici açar. Kapatmak için tıklayın veya Esc’e basın.",
+      "author": "Zenit",
+      "version": "1.0.0",
+      "category": "Medya",
+      "script": "extensions/gorsel-buyutucu.js"
+    },
+    {
+      "id": "okunakli-metin",
+      "name": "Okunaklı Metin",
+      "description": "Paragraf satır aralığını ve harf boşluğunu artırarak uzun yazıları daha rahat okunur hale getirir.",
+      "author": "Zenit",
+      "version": "1.0.0",
+      "category": "Okuma",
+      "script": "extensions/okunakli-metin.js"
+    }
+  ]
+}

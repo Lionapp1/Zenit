@@ -1,4 +1,6 @@
 {
   "name": "Görünmeyen Videoları Duraklat",
+  "description": "Ekrandan çıkan videoları duraklatır; CPU ve pil tasarrufu sağlar.",
+  "version": "1.0.0",
   "script": "pause-offscreen-videos.js"
 }

@@ -7,6 +7,8 @@ namespace Zenit;
 
 public sealed partial class SettingsPage : Page
 {
+    private bool _loading;
+
     public SettingsPage()
     {
         InitializeComponent();
@@ -17,10 +19,90 @@ public sealed partial class SettingsPage : Page
 
     private void Load()
     {
-        HomeUrlBox.Text = AppSettings.Current.HomeUrl;
-        UpdatesToggle.IsOn = AppSettings.Current.CheckUpdatesOnStartup;
-        TrackerToggle.IsOn = AppSettings.Current.BlockTrackers;
-        ScriptsToggle.IsOn = AppSettings.Current.BlockScripts;
+        _loading = true;
+        try
+        {
+            HomeUrlBox.Text = AppSettings.Current.HomeUrl;
+            UpdatesToggle.IsOn = AppSettings.Current.CheckUpdatesOnStartup;
+            TrackerToggle.IsOn = AppSettings.Current.BlockTrackers;
+            ScriptsToggle.IsOn = AppSettings.Current.BlockScripts;
+
+            ToneClearRadio.IsChecked = AppSettings.Current.ThemeTone == "clear";
+            ToneIceRadio.IsChecked = AppSettings.Current.ThemeTone == "ice";
+            ToneSandRadio.IsChecked = AppSettings.Current.ThemeTone == "sand";
+            ToneSageRadio.IsChecked = AppSettings.Current.ThemeTone == "sage";
+
+            AccentBlueRadio.IsChecked = AppSettings.Current.AccentColor == "blue";
+            AccentVioletRadio.IsChecked = AppSettings.Current.AccentColor == "violet";
+            AccentGreenRadio.IsChecked = AppSettings.Current.AccentColor == "green";
+            AccentOrangeRadio.IsChecked = AppSettings.Current.AccentColor == "orange";
+
+            GlassToggle.IsOn = AppSettings.Current.UseGlass;
+            CompactToggle.IsOn = AppSettings.Current.CompactLayout;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Tone_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not RadioButton { Tag: string tone } || !((RadioButton)sender).IsChecked.GetValueOrDefault())
+        {
+            return;
+        }
+
+        AppSettings.Current.ThemeTone = AppearanceService.NormalizeTone(tone);
+        ApplyAppearance("Işık teması güncellendi.");
+    }
+
+    private void Accent_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not RadioButton { Tag: string accent } || !((RadioButton)sender).IsChecked.GetValueOrDefault())
+        {
+            return;
+        }
+
+        AppSettings.Current.AccentColor = AppearanceService.NormalizeAccent(accent);
+        ApplyAppearance("Vurgu rengi güncellendi.");
+    }
+
+    private void Glass_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        AppSettings.Current.UseGlass = GlassToggle.IsOn;
+        ApplyAppearance(GlassToggle.IsOn ? "Buzlu cam açıldı." : "Buzlu cam kapatıldı.");
+    }
+
+    private void Compact_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        AppSettings.Current.CompactLayout = CompactToggle.IsOn;
+        ApplyAppearance(CompactToggle.IsOn ? "Kompakt yerleşim açıldı." : "Kompakt yerleşim kapatıldı.");
+    }
+
+    /// <summary>Görünüm değişikliğini hemen kaydeder ve tüm açık yüzeylere uygular.</summary>
+    private void ApplyAppearance(string status)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        AppearanceService.Apply();
+        AppSettings.Save();
+        (App.PrimaryWindow as MainWindow)?.ApplyAppearance();
+        MainPage.Current?.ApplyAppearance();
+        SavedText.Text = status;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -32,6 +114,27 @@ public sealed partial class SettingsPage : Page
         AppSettings.Save();
         MainPage.Current?.ApplyPrivacySettings();
         SavedText.Text = "Kaydedildi.";
+    }
+
+    private void ResetDefaults_Click(object sender, RoutedEventArgs e)
+    {
+        var s = AppSettings.Current;
+        s.HomeUrl = "https://www.google.com";
+        s.CheckUpdatesOnStartup = true;
+        s.BlockTrackers = true;
+        s.BlockScripts = false;
+        s.ThemeTone = "clear";
+        s.AccentColor = "blue";
+        s.UseGlass = true;
+        s.CompactLayout = false;
+
+        AppearanceService.Apply();
+        AppSettings.Save();
+        (App.PrimaryWindow as MainWindow)?.ApplyAppearance();
+        MainPage.Current?.ApplyAppearance();
+        MainPage.Current?.ApplyPrivacySettings();
+        Load();
+        SavedText.Text = "Varsayılan ayarlar geri yüklendi.";
     }
 
     /// <summary>Disk önbelleğini hemen temizler (profil klasörünü küçültür).</summary>

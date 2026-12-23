@@ -1,4 +1,6 @@
 {
   "name": "Metin Kopyalama Kilidini Aç",
+  "description": "Metin seçmeyi ve kopyalamayı engelleyen sitelerde seçimi açar.",
+  "version": "1.0.0",
   "script": "copy-unlock.js"
 }

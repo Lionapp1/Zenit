@@ -3,20 +3,20 @@
     x:Class="Zenit.AboutPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="#F6F7F9"
+    Background="{StaticResource ZenitPageBackgroundBrush}"
     NavigationCacheMode="Required">
-  <ScrollViewer>
-    <StackPanel Margin="20,16,20,20" Spacing="12">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="20,16,20,24" Spacing="14">
       <Border Style="{StaticResource ZenitCardStyle}">
         <StackPanel Padding="22" Spacing="10">
           <StackPanel Orientation="Horizontal" Spacing="14">
-            <Border Width="48" Height="48" CornerRadius="12" Background="#EEF4FF">
-              <FontIcon Glyph="&#xE734;" FontSize="22" Foreground="{StaticResource ZenitAccentBrush}" />
+            <Border Width="48" Height="48" CornerRadius="13" Background="{StaticResource ZenitAccentSoftBrush}">
+              <FontIcon Glyph="&#xE734;" FontSize="22" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
-            <StackPanel VerticalAlignment="Center" Spacing="2">
+            <StackPanel VerticalAlignment="Center" Spacing="3">
               <TextBlock Text="Zenit" FontSize="22" FontWeight="SemiBold" />
-              <Border Background="#EEF4FF" CornerRadius="999" Padding="10,3" HorizontalAlignment="Left">
-                <TextBlock x:Name="VersionText" Foreground="#2457B2" FontSize="12" />
+              <Border Background="{StaticResource ZenitAccentSoftBrush}" CornerRadius="999" Padding="10,3" HorizontalAlignment="Left">
+                <TextBlock x:Name="VersionText" Foreground="{StaticResource ZenitAccentBrush}" FontSize="12" />
               </Border>
             </StackPanel>
           </StackPanel>
@@ -27,16 +27,20 @@
       </Border>
 
       <Border Style="{StaticResource ZenitCardStyle}">
-        <Grid Padding="16" ColumnSpacing="12">
+        <Grid Padding="16,14" ColumnSpacing="12">
           <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <StackPanel Spacing="2" VerticalAlignment="Center">
+          <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+            <FontIcon Glyph="&#xE895;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
             <TextBlock Text="Güncellemeler" FontWeight="SemiBold" />
-            <TextBlock Text="Yeni sürüm var mı denetle" Style="{StaticResource ZenitCaptionStyle}" />
+            <TextBlock Text="Yeni sürüm var mı denetle; indir, doğrula ve yeniden başlat." Style="{StaticResource ZenitCaptionStyle}" />
           </StackPanel>
-          <Button Grid.Column="1" Content="Denetle" Click="CheckUpdates_Click" />
+          <Button Grid.Column="2" Content="Denetle" Click="CheckUpdates_Click" VerticalAlignment="Center" />
         </Grid>
       </Border>
 
@@ -45,20 +49,26 @@
         <Border Style="{StaticResource ZenitCardStyle}">
           <Grid Padding="16" ColumnSpacing="16" RowSpacing="10">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="140" />
+              <ColumnDefinition Width="130" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <TextBlock Text="Motor" FontWeight="SemiBold" />
             <TextBlock Grid.Column="1" Text="WebView2 (Chromium)" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-            <TextBlock Grid.Row="1" Text="Platform" FontWeight="SemiBold" />
-            <TextBlock Grid.Row="1" Grid.Column="1" Text="Windows 10 / 11 (x64)" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-            <TextBlock Grid.Row="2" Text="Geliştirici" FontWeight="SemiBold" />
-            <TextBlock Grid.Row="2" Grid.Column="1" Text="Lionapp1" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+            <TextBlock Grid.Row="1" Text="Arayüz" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="WinUI 3 · .NET 8" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+            <TextBlock Grid.Row="2" Text="Platform" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="Windows 10 / 11 (x64)" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+            <TextBlock Grid.Row="3" Text="Eklentiler" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="Zenit userscript + Chrome (WebView2)" Foreground="{StaticResource ZenitSecondaryTextBrush}" TextWrapping="Wrap" />
+            <TextBlock Grid.Row="4" Text="Geliştirici" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="4" Grid.Column="1" Text="Lionapp1" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
           </Grid>
         </Border>
       </StackPanel>

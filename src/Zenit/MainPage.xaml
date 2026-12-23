@@ -40,9 +40,9 @@
     </TabView>
 
     <!-- Araç çubuğu: Geri, İleri, Yenile, Ana Sayfa + adres çubuğu + menü -->
-    <Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{StaticResource ZenitDividerBrush}"
+    <Border x:Name="ToolbarBorder" Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{StaticResource ZenitDividerBrush}"
             Background="Transparent">
-    <Grid Margin="8,2,8,4" ColumnSpacing="2">
+    <Grid x:Name="ToolbarGrid" Margin="8,2,8,4" ColumnSpacing="2">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />
@@ -79,7 +79,7 @@
                  VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
                  TextAlignment="Center"
                  CornerRadius="17" FontSize="13" Padding="36,0,40,0"
-                 BorderThickness="1" BorderBrush="#DADCE0"
+                 BorderThickness="1" BorderBrush="{StaticResource ZenitDividerBrush}"
                  Background="{StaticResource ZenitAddressBarBrush}"
                  PlaceholderText="Ara veya URL yaz..." KeyDown="AddressBar_KeyDown"
                  GotFocus="AddressBar_GotFocus" LostFocus="AddressBar_LostFocus" />
@@ -179,8 +179,8 @@
 
       <Border x:Name="InternalSheet"
               HorizontalAlignment="Center" VerticalAlignment="Center"
-              Background="#F6F7F9"
-              BorderBrush="#E3E5E8" BorderThickness="1"
+              Background="{StaticResource ZenitPageBackgroundBrush}"
+              BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1"
               CornerRadius="18">
         <Grid>
           <Grid.RowDefinitions>
@@ -230,7 +230,7 @@
         <Rectangle x:Name="CaptureDimBottom" Fill="#66000000" IsHitTestVisible="False" />
         <Rectangle x:Name="CaptureDimLeft" Fill="#66000000" IsHitTestVisible="False" />
         <Rectangle x:Name="CaptureDimRight" Fill="#66000000" IsHitTestVisible="False" />
-        <Rectangle x:Name="CaptureSelection" Stroke="#2B7FFF" StrokeThickness="2" Fill="#142B7FFF"
+        <Rectangle x:Name="CaptureSelection" Stroke="{StaticResource ZenitAccentBrush}" StrokeThickness="2"
                    Visibility="Collapsed" IsHitTestVisible="False" />
       </Canvas>
 
@@ -241,10 +241,10 @@
 
       <Border x:Name="CaptureActions" Visibility="Collapsed"
               HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,20"
-              Background="#FFFFFF" BorderBrush="#E3E5E8" BorderThickness="1"
+              Background="{StaticResource ZenitCardBrush}" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1"
               CornerRadius="12" Padding="8">
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Content="Kopyala" Click="CaptureCopy_Click" Style="{StaticResource AccentButtonStyle}" />
+          <Button Content="Kopyala" Click="CaptureCopy_Click" Style="{StaticResource ZenitAccentButtonStyle}" />
           <Button Content="Kaydet" Click="CaptureSave_Click" />
           <Button Content="Tüm sayfa" Click="CaptureFull_Click" />
           <Button Content="İptal" Click="CaptureCancel_Click" />
@@ -253,7 +253,7 @@
     </Grid>
     <!-- Kısa bildirim (indirme vb.) -->
     <Border x:Name="ToastBar" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-            Margin="0,0,20,20" Background="#FFFFFF" BorderBrush="{StaticResource ZenitDividerBrush}"
+            Margin="0,0,20,20" Background="{StaticResource ZenitCardBrush}" BorderBrush="{StaticResource ZenitDividerBrush}"
             BorderThickness="1" CornerRadius="12" Padding="14,10" Visibility="Collapsed" IsHitTestVisible="False">
       <StackPanel Orientation="Horizontal" Spacing="10">
         <FontIcon x:Name="ToastIcon" Glyph="&#xE896;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />

@@ -1,5 +1,5 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Diagnostics;
@@ -37,15 +37,11 @@ public sealed partial class DownloadsPage : Page
         DownloadsList.Items.Clear();
         CountText.Text = files.Count == 0 ? "Henüz indirme yok" : $"{files.Count} öğe";
 
-        if (files.Count == 0)
+        var empty = files.Count == 0;
+        EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        DownloadsList.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        if (empty)
         {
-            var empty = new TextBlock
-            {
-                Text = "Zenit ile bir dosya indirdiğinizde burada görünecek.",
-                Margin = new Thickness(16, 12, 16, 12),
-                Foreground = InternalUi.SecondaryText,
-            };
-            DownloadsList.Items.Add(empty);
             return;
         }
 
@@ -63,31 +59,27 @@ public sealed partial class DownloadsPage : Page
         }
     }
 
-    /// <summary>Sade satır: ikon + dosya adı + boyut/durum; tıklayınca açılır.</summary>
+    /// <summary>Sade satır: ikon + dosya adı/tür + boyut/durum + kaldır; tıklayınca açılır.</summary>
     private static Grid Row(string path)
     {
-        var row = new Grid { Padding = new Thickness(12, 6, 12, 6), ColumnSpacing = 12, Tag = path };
+        var row = new Grid
+        {
+            Padding = new Thickness(10, 4, 8, 4),
+            ColumnSpacing = 12,
+            MinHeight = 48,
+            Tag = path,
+        };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var icon = new FontIcon
-        {
-            Glyph = "\uE8A5",
-            FontSize = 15,
-            Foreground = InternalUi.SecondaryText,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        var name = Path.GetFileName(path);
+        var ext = Path.GetExtension(path).TrimStart('.');
+        var kind = string.IsNullOrWhiteSpace(ext) ? "Dosya" : ext.ToUpperInvariant() + " dosyası";
 
-        var name = new TextBlock
-        {
-            Text = Path.GetFileName(path),
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(name, 1);
+        var text = InternalUi.TextBlockStack(name, kind);
+        Grid.SetColumn(text, 1);
 
         var status = new TextBlock
         {
@@ -98,20 +90,13 @@ public sealed partial class DownloadsPage : Page
         };
         Grid.SetColumn(status, 2);
 
-        var delete = new Button
-        {
-            Content = new FontIcon { Glyph = "\uE74D", FontSize = 11 },
-            Padding = new Thickness(6),
-            MinWidth = 0,
-            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        var delete = InternalUi.GhostIconButton("\uE74D", 30, 12);
+        AutomationProperties.SetName(delete, "İndirmeyi listeden kaldır");
         delete.Click += (s, e) => DownloadStore.Remove(path);
         Grid.SetColumn(delete, 3);
 
-        row.Children.Add(icon);
-        row.Children.Add(name);
+        row.Children.Add(InternalUi.IconTile("\uE8A5", 34, 15));
+        row.Children.Add(text);
         row.Children.Add(status);
         row.Children.Add(delete);
         return row;

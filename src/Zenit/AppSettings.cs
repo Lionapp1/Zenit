@@ -26,6 +26,20 @@ public sealed class AppSettings
     /// <summary>Eklenti kimliği → açık/kapalı durumu.</summary>
     public System.Collections.Generic.Dictionary<string, bool> Extensions { get; set; } = new();
 
+    // ----- Görünüm (her zaman aydınlık) -----
+
+    /// <summary>Aydınlık ton: clear, ice, sand, sage.</summary>
+    public string ThemeTone { get; set; } = "clear";
+
+    /// <summary>Vurgu rengi: blue, violet, green, orange.</summary>
+    public string AccentColor { get; set; } = "blue";
+
+    /// <summary>Üst barda buzlu cam (akrilik) efekti.</summary>
+    public bool UseGlass { get; set; } = true;
+
+    /// <summary>Daha sıkı araç çubuğu / sekme yerleşimi.</summary>
+    public bool CompactLayout { get; set; }
+
     private static string FilePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Zenit",
@@ -71,5 +85,8 @@ public sealed class AppSettings
         {
             HomeUrl = "https://www.google.com";
         }
+
+        ThemeTone = AppearanceService.NormalizeTone(ThemeTone);
+        AccentColor = AppearanceService.NormalizeAccent(AccentColor);
     }
 }

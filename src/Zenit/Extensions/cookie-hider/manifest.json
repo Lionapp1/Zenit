@@ -1,4 +1,6 @@
 {
   "name": "Çerez Bildirimi Gizleyici",
+  "description": "Yaygın çerez/onay katmanlarını kaldırır ve sayfa kaydırmayı açar.",
+  "version": "1.0.0",
   "script": "cookie-hider.js"
 }

@@ -20,6 +20,9 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        // Kaydedilmiş görünüm (ton + vurgu) pencere oluşmadan uygulanır
+        AppearanceService.Apply();
+
         var appModeUrl = GetAppModeUrl();
         if (appModeUrl is not null)
         {

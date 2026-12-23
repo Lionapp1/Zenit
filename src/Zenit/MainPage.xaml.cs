@@ -54,6 +54,8 @@ public sealed partial class MainPage : Page
             }
 
             _started = true;
+            ApplyAppearance();
+            (App.PrimaryWindow as MainWindow)?.ApplyAppearance();
             RestoreSession();
             CheckUpdatesOnStartupAsync();
         };
@@ -124,6 +126,62 @@ public sealed partial class MainPage : Page
         var url = entry.PendingUrl ?? AppSettings.Current.HomeUrl;
         entry.PendingUrl = null;
         InitializeTabAsync(entry, entry.Tab, url);
+    }
+
+    /// <summary>Görünüm ayarlarını (kompakt yerleşim, kompakt sheet) uygular.</summary>
+    public void ApplyAppearance()
+    {
+        try
+        {
+            var compact = AppSettings.Current.CompactLayout;
+            ToolbarGrid.Margin = compact ? new Thickness(6, 1, 6, 2) : new Thickness(8, 2, 8, 4);
+            Tabs.Padding = compact ? new Thickness(4, 2, 0, 0) : new Thickness(6, 4, 0, 0);
+            AddressBar.Height = compact ? 32 : 34;
+            AddressBar.CornerRadius = new CornerRadius(compact ? 16 : 17);
+            if (InternalOverlay.Visibility == Visibility.Visible)
+            {
+                SizeInternalSheet();
+            }
+        }
+        catch
+        {
+            // Denetimler henüz hazır değil
+        }
+    }
+
+    /// <summary>Verilen adresi yeni sekmede açar ve açık iç sayfa penceresini kapatır.</summary>
+    public void OpenInNewTab(string url)
+    {
+        CloseInternalSheet();
+        AddTab(url);
+    }
+
+    /// <summary>Bir eklentiyi açık tüm sekmelerde kapatır (kaldırma öncesi temizlik).</summary>
+    public async Task DisableExtensionAsync(string id)
+    {
+        var json = JsonSerializer.Serialize(id);
+        foreach (var obj in Tabs.TabItems)
+        {
+            if (obj is not TabViewItem item || item.Tag is not TabEntry entry)
+            {
+                continue;
+            }
+
+            var core = entry.WebView.CoreWebView2;
+            if (core is null)
+            {
+                continue;
+            }
+
+            try
+            {
+                await core.ExecuteScriptAsync("window.__zenit && window.__zenit.disable(" + json + ");");
+            }
+            catch
+            {
+                // Sayfa hazır değil
+            }
+        }
     }
 
     // ----- Gizlilik -----
@@ -253,6 +311,16 @@ public sealed partial class MainPage : Page
         var core = webView.CoreWebView2;
 
         ApplyBrowserIdentity(core);
+        // Her sayfa beyaz zemin + açık renk şemasıyla açılsın (siyah flaş olmasın)
+        webView.DefaultBackgroundColor = Microsoft.UI.Colors.White;
+        try
+        {
+            core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
+        }
+        catch
+        {
+            // Eski WebView2 sürümünde olmayabilir
+        }
         _ = core.AddScriptToExecuteOnDocumentCreatedAsync(BuildDocumentScript());
         PrivacyService.Apply(core);
 
@@ -1114,9 +1182,9 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        // Boyut degismediyse layout'u gecersiz kilma
-        var width = Math.Min(w, Math.Min(1100, Math.Max(280, w - 64)));
-        var height = Math.Min(h, Math.Min(780, Math.Max(220, h - 48)));
+        // Boyut degismediyse layout'u gecersiz kilma (sayfalar sikismasin: en az 380 genislik)
+        var width = Math.Min(w, Math.Min(1100, Math.Max(380, w - 64)));
+        var height = Math.Min(h, Math.Min(780, Math.Max(260, h - 48)));
         if (InternalSheet.Width != width)
         {
             InternalSheet.Width = width;

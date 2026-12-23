@@ -1,4 +1,6 @@
 {
   "name": "En İyi Kalite Görsel İndir",
+  "description": "X, Instagram, Threads ve Pinterest görsellerinde en yüksek çözünürlüğü kullanır.",
+  "version": "1.0.0",
   "script": "high-res-media.js"
 }

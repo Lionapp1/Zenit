@@ -3,7 +3,7 @@
     x:Class="Zenit.DownloadsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="#F6F7F9"
+    Background="{StaticResource ZenitPageBackgroundBrush}"
     NavigationCacheMode="Required">
   <Grid Margin="20,16,20,20" RowSpacing="12">
     <Grid.RowDefinitions>
@@ -11,18 +11,28 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Grid ColumnSpacing="8">
+    <Grid ColumnSpacing="8" MinHeight="34">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
       <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <FontIcon Glyph="&#xE896;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" />
+        <FontIcon Glyph="&#xE896;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
         <TextBlock x:Name="CountText" FontWeight="SemiBold" VerticalAlignment="Center" />
       </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-        <Button Content="Klasörü aç" Click="OpenFolder_Click" />
-        <Button Content="Temizle" Click="Clear_Click" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button Click="OpenFolder_Click" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE8B7;" FontSize="14" VerticalAlignment="Center" />
+            <TextBlock Text="Klasörü aç" />
+          </StackPanel>
+        </Button>
+        <Button Click="Clear_Click" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE74D;" FontSize="14" VerticalAlignment="Center" />
+            <TextBlock Text="Temizle" />
+          </StackPanel>
+        </Button>
       </StackPanel>
     </Grid>
 
@@ -34,8 +44,25 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ListView x:Name="DownloadsList" Margin="8" SelectionMode="None"
-                  IsItemClickEnabled="True" ItemClick="DownloadsList_ItemClick" />
+        <ListView x:Name="DownloadsList" Grid.Row="0" Margin="6" SelectionMode="None"
+                  IsItemClickEnabled="True" ItemClick="DownloadsList_ItemClick">
+          <ListView.ItemContainerStyle>
+            <Style TargetType="ListViewItem">
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="Padding" Value="4,2" />
+              <Setter Property="MinHeight" Value="54" />
+            </Style>
+          </ListView.ItemContainerStyle>
+        </ListView>
+
+        <StackPanel x:Name="EmptyState" Grid.Row="0" Visibility="Collapsed"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="360" Margin="24">
+          <Border Width="52" Height="52" CornerRadius="15" Background="{StaticResource ZenitAccentSoftBrush}" HorizontalAlignment="Center">
+            <FontIcon Glyph="&#xE896;" FontSize="22" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="Henüz indirme yok" FontWeight="SemiBold" FontSize="15" HorizontalAlignment="Center" />
+          <TextBlock Text="Zenit ile bir dosya indirdiğinizde burada görünecek." Style="{StaticResource ZenitCaptionStyle}" TextAlignment="Center" HorizontalAlignment="Center" />
+        </StackPanel>
 
         <Border Grid.Row="1" Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
 

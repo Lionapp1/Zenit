@@ -28,10 +28,35 @@ public sealed partial class MainWindow : Window
             presenter.Maximize();
         }
 
+        ApplyAppearance();
+
         // Bekleyen geçmiş kayıtlarını kapanmadan önce diske yaz
         Closed += (s, e) => HistoryStore.Flush();
 
         // Navigate the root frame to the main page on startup.
         RootFrame.Navigate(typeof(MainPage));
+    }
+
+    /// <summary>Görünüm ayarlarını pencereye uygular: buzlu cam ve sayfa zemini.</summary>
+    public void ApplyAppearance()
+    {
+        try
+        {
+            if (AppSettings.Current.UseGlass)
+            {
+                SystemBackdrop = new Microsoft.UI.Xaml.Media.DesktopAcrylicBackdrop();
+                RootGrid.Background = null;
+            }
+            else
+            {
+                SystemBackdrop = null;
+                RootGrid.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitPageBackgroundBrush"];
+            }
+        }
+        catch
+        {
+            // Arka plan efekti desteklenmiyorsa sayfa zemini kullanılır
+            RootGrid.Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitPageBackgroundBrush"];
+        }
     }
 }

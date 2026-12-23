@@ -1,4 +1,6 @@
 {
   "name": "Yukarı Çık Butonu",
+  "description": "Uzun sayfalarda sağ altta hızlıca yukarı dönme düğmesi gösterir.",
+  "version": "1.0.0",
   "script": "scroll-top.js"
 }

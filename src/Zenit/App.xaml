@@ -11,22 +11,71 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- Zenit ortak renk ve stilleri -->
+            <!-- Zenit ortak renk ve stilleri (Görünüm ayarları bu fırçaların rengini canlı değiştirir) -->
             <SolidColorBrush x:Key="ZenitAccentBrush" Color="#2B7FFF" />
+            <SolidColorBrush x:Key="ZenitAccentSoftBrush" Color="#EEF4FF" />
             <SolidColorBrush x:Key="ZenitSecondaryTextBrush" Color="#6B7280" />
             <SolidColorBrush x:Key="ZenitDividerBrush" Color="#E8EAED" />
 
-            <!-- macOS tarzı buzlu cam üst bar -->
+            <!-- macOS tarzı buzlu cam üst bar (yedek fırça; ana efekt pencere SystemBackdrop'undan gelir) -->
             <AcrylicBrush x:Key="ZenitGlassBrush" TintColor="#F7F8FA" TintOpacity="0.55" FallbackColor="#F2F3F5" />
             <SolidColorBrush x:Key="ZenitSurfaceBrush" Color="#F7F8FA" />
+            <SolidColorBrush x:Key="ZenitPageBackgroundBrush" Color="#F6F7F9" />
+            <SolidColorBrush x:Key="ZenitCardBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ZenitAddressBarBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ZenitRowDividerBrush" Color="#F0F1F3" />
 
             <Style x:Key="ZenitCardStyle" TargetType="Border">
-                <Setter Property="Background" Value="White" />
+                <Setter Property="Background" Value="{StaticResource ZenitCardBrush}" />
                 <Setter Property="BorderBrush" Value="{StaticResource ZenitDividerBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="16" />
+            </Style>
+
+            <!-- Vurgu renkli ana düğme: renk ZenitAccentBrush'tan gelir ve Görünüm değişince anında güncellenir -->
+            <Style x:Key="ZenitAccentButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="{StaticResource ZenitAccentBrush}" />
+                <Setter Property="Foreground" Value="White" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="14,6" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="RootGrid" Background="{TemplateBinding Background}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    Padding="{TemplateBinding Padding}" BorderThickness="0">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Opacity" Value="0.9" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Opacity" Value="0.78" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Opacity" Value="0.45" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <ContentPresenter Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                  Foreground="{TemplateBinding Foreground}"
+                                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
             <Style x:Key="ZenitKbdStyle" TargetType="TextBlock">

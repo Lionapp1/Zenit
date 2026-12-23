@@ -1,5 +1,5 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Linq;
@@ -39,16 +39,16 @@ public sealed partial class BookmarksPage : Page
             .ToList();
 
         BookmarksList.Items.Clear();
-        if (items.Count == 0)
+        var empty = items.Count == 0;
+        EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        BookmarksList.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+
+        if (empty)
         {
-            BookmarksList.Items.Add(new TextBlock
-            {
-                Text = query.Length == 0
-                    ? "Henüz favori yok. Adres çubuğundaki yıldıza basarak ekleyin."
-                    : "Sonuç bulunamadı.",
-                Margin = new Thickness(16, 12, 16, 12),
-                Foreground = InternalUi.SecondaryText,
-            });
+            EmptyTitle.Text = query.Length == 0 ? "Henüz favori yok" : "Sonuç bulunamadı";
+            EmptySubtitle.Text = query.Length == 0
+                ? "Adres çubuğundaki yıldıza basarak sayfa ekleyin."
+                : "Farklı bir kelimeyle aramayı deneyin.";
             return;
         }
 
@@ -58,45 +58,31 @@ public sealed partial class BookmarksPage : Page
         }
     }
 
-    /// <summary>Sade satır: yıldız + başlık; tamamına tıklayınca açılır.</summary>
+    /// <summary>Sade satır: yıldız + başlık/adres + kaldır; tamamına tıklayınca açılır.</summary>
     private static Grid Row(Bookmark bookmark)
     {
-        var row = new Grid { Padding = new Thickness(12, 6, 12, 6), ColumnSpacing = 12, Tag = bookmark };
+        var row = new Grid
+        {
+            Padding = new Thickness(10, 4, 8, 4),
+            ColumnSpacing = 12,
+            MinHeight = 48,
+            Tag = bookmark,
+        };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var icon = new FontIcon
-        {
-            Glyph = "\uE734",
-            FontSize = 15,
-            Foreground = InternalUi.SecondaryText,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        var host = Uri.TryCreate(bookmark.Url, UriKind.Absolute, out var uri) ? uri.Host : bookmark.Url;
+        var text = InternalUi.TextBlockStack(bookmark.Title, host);
+        Grid.SetColumn(text, 1);
 
-        var title = new TextBlock
-        {
-            Text = bookmark.Title,
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(title, 1);
-
-        var delete = new Button
-        {
-            Content = new FontIcon { Glyph = "\uE74D", FontSize = 11 },
-            Padding = new Thickness(6),
-            MinWidth = 0,
-            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        var delete = InternalUi.GhostIconButton("\uE74D", 30, 12);
+        AutomationProperties.SetName(delete, "Favoriyi kaldır");
         delete.Click += (s, e) => BookmarkStore.Remove(bookmark.Url);
         Grid.SetColumn(delete, 2);
 
-        row.Children.Add(icon);
-        row.Children.Add(title);
+        row.Children.Add(InternalUi.IconTile("\uE734", 34, 15));
+        row.Children.Add(text);
         row.Children.Add(delete);
         return row;
     }

@@ -1,5 +1,5 @@
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Linq;
@@ -39,14 +39,16 @@ public sealed partial class HistoryPage : Page
             .ToList();
 
         HistoryList.Items.Clear();
-        if (entries.Count == 0)
+        var empty = entries.Count == 0;
+        EmptyState.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        HistoryList.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+
+        if (empty)
         {
-            HistoryList.Items.Add(new TextBlock
-            {
-                Text = query.Length == 0 ? "Henüz gezinme geçmişi yok." : "Sonuç bulunamadı.",
-                Margin = new Thickness(16, 12, 16, 12),
-                Foreground = InternalUi.SecondaryText,
-            });
+            EmptyTitle.Text = query.Length == 0 ? "Henüz gezinme geçmişi yok" : "Sonuç bulunamadı";
+            EmptySubtitle.Text = query.Length == 0
+                ? "Ziyaret ettiğiniz sayfalar burada listelenir."
+                : "Farklı bir kelimeyle aramayı deneyin.";
             return;
         }
 
@@ -56,31 +58,24 @@ public sealed partial class HistoryPage : Page
         }
     }
 
-    /// <summary>Sade satır: ikon + başlık + saat; tamamına tıklayınca açılır.</summary>
+    /// <summary>Sade satır: ikon + başlık/adres + saat + kaldır; tamamına tıklayınca açılır.</summary>
     private static Grid Row(HistoryEntry entry)
     {
-        var row = new Grid { Padding = new Thickness(12, 6, 12, 6), ColumnSpacing = 12, Tag = entry };
+        var row = new Grid
+        {
+            Padding = new Thickness(10, 4, 8, 4),
+            ColumnSpacing = 12,
+            MinHeight = 48,
+            Tag = entry,
+        };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var icon = new FontIcon
-        {
-            Glyph = "\uE81C",
-            FontSize = 15,
-            Foreground = InternalUi.SecondaryText,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        var title = new TextBlock
-        {
-            Text = entry.Title,
-            FontWeight = FontWeights.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        Grid.SetColumn(title, 1);
+        var host = Uri.TryCreate(entry.Url, UriKind.Absolute, out var uri) ? uri.Host : entry.Url;
+        var text = InternalUi.TextBlockStack(entry.Title, host);
+        Grid.SetColumn(text, 1);
 
         var time = new TextBlock
         {
@@ -91,20 +86,13 @@ public sealed partial class HistoryPage : Page
         };
         Grid.SetColumn(time, 2);
 
-        var delete = new Button
-        {
-            Content = new FontIcon { Glyph = "\uE74D", FontSize = 11 },
-            Padding = new Thickness(6),
-            MinWidth = 0,
-            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        var delete = InternalUi.GhostIconButton("\uE74D", 30, 12);
+        AutomationProperties.SetName(delete, "Geçmiş kaydını sil");
         delete.Click += (s, e) => HistoryStore.Remove(entry);
         Grid.SetColumn(delete, 3);
 
-        row.Children.Add(icon);
-        row.Children.Add(title);
+        row.Children.Add(InternalUi.IconTile("\uE81C", 34, 15));
+        row.Children.Add(text);
         row.Children.Add(time);
         row.Children.Add(delete);
         return row;

@@ -1,4 +1,6 @@
 {
   "name": "YouTube Shorts Gizle",
+  "description": "YouTube ana sayfasındaki Shorts raflarını ve kısa video kartlarını gizler.",
+  "version": "1.0.0",
   "script": "youtube-shorts.js"
 }
