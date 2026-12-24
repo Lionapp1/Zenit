@@ -8,7 +8,7 @@
     xmlns:controls="using:Microsoft.UI.Xaml.Controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-  <Grid>
+  <Grid PointerPressed="RootGrid_PointerPressed">
     <Grid.KeyboardAccelerators>
       <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="FindAccelerator_Invoked" />
       <KeyboardAccelerator Key="P" Modifiers="Control" Invoked="PrintAccelerator_Invoked" />
@@ -221,7 +221,7 @@
     <Grid x:Name="WebViewHost" Grid.Row="2" />
 
     <!-- Omnibox öneri açılır listesi -->
-    <Popup x:Name="OmniboxPopup" Grid.Row="1" IsLightDismissEnabled="True" ShouldConstrainToRootBounds="True"
+    <Popup x:Name="OmniboxPopup" Grid.Row="1" IsLightDismissEnabled="False" ShouldConstrainToRootBounds="True"
            HorizontalOffset="0" VerticalOffset="0" Closed="OmniboxPopup_Closed">
       <Border x:Name="OmniboxBorder" Background="{StaticResource ZenitCardBrush}" BorderBrush="{StaticResource ZenitDividerBrush}"
               BorderThickness="1" CornerRadius="10" Padding="4" MinWidth="420" MaxWidth="760">

@@ -47,6 +47,8 @@ public sealed partial class MainPage : Page
     {
         Current = this;
         InitializeComponent();
+        // WebView2 ortamını önceden ısıt (açılış hızlanır)
+        _ = WebViewEnvironment.GetAsync();
         Loaded += (s, e) =>
         {
             if (_started)
@@ -1466,6 +1468,25 @@ public sealed partial class MainPage : Page
     private void OmniboxPopup_Closed(object? sender, object e)
     {
         try { OmniboxList.SelectedIndex = -1; } catch { }
+    }
+
+    private void RootGrid_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        // Omnibox açıksa ve tıklama adres çubuğu dışında ise kapat
+        if (!OmniboxPopup.IsOpen) return;
+        try
+        {
+            var src = e.OriginalSource as DependencyObject;
+            var cur = src;
+            while (cur is not null)
+            {
+                if (ReferenceEquals(cur, AddressBar) || ReferenceEquals(cur, OmniboxBorder) || ReferenceEquals(cur, OmniboxList))
+                    return;
+                cur = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(cur);
+            }
+        }
+        catch { }
+        HideOmnibox();
     }
 
     private void AddressBar_TextChanged(object sender, TextChangedEventArgs e)
