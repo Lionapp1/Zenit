@@ -20,8 +20,23 @@ public sealed class AppSettings
     /// <summary>Reklam ve izleyici alan adlarını engelle (gizlilik).</summary>
     public bool BlockTrackers { get; set; } = true;
 
+    /// <summary>İzleme koruması düzeyi: off, basic, balanced, strict.</summary>
+    public string TrackingProtection { get; set; } = "balanced";
+
     /// <summary>Sayfalarda JavaScript çalıştırma (gizlilik; bazı siteler bozulabilir).</summary>
     public bool BlockScripts { get; set; }
+
+    /// <summary>Üçüncü taraf çerezleri engelle (gelişmiş gizlilik).</summary>
+    public bool BlockThirdPartyCookies { get; set; } = true;
+
+    /// <summary>Sitelere "Do Not Track" sinyali gönder.</summary>
+    public bool SendDoNotTrack { get; set; } = true;
+
+    /// <summary>Yerel parola yöneticisi: oturum açma bilgilerini kaydetmeyi öner.</summary>
+    public bool SavePasswords { get; set; } = true;
+
+    /// <summary>Kaydedilmiş parolaları ve form verilerini otomatik doldur.</summary>
+    public bool AutofillEnabled { get; set; } = true;
 
     /// <summary>Eklenti kimliği → açık/kapalı durumu.</summary>
     public System.Collections.Generic.Dictionary<string, bool> Extensions { get; set; } = new();
@@ -88,5 +103,15 @@ public sealed class AppSettings
 
         ThemeTone = AppearanceService.NormalizeTone(ThemeTone);
         AccentColor = AppearanceService.NormalizeAccent(AccentColor);
+        TrackingProtection = NormalizeTrackingProtection(TrackingProtection);
     }
+
+    public static string NormalizeTrackingProtection(string? value)
+        => value?.Trim().ToLowerInvariant() switch
+        {
+            "off" => "off",
+            "basic" => "basic",
+            "strict" => "strict",
+            _ => "balanced",
+        };
 }

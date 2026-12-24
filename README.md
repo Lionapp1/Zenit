@@ -24,9 +24,10 @@
 | --- | --- |
 | **Gezinme** | Çoklu sekme (her sekme kendi WebView2’si), sürükle-bırak sıralama, `Ctrl+T/W/L/R` kısayolları, sekme sağ tık menüsü (yenile, çoğalt, adresi kopyala, kapat, diğerlerini/sağdakileri kapat), oturum kalıcılığı |
 | **Sekmeler ve üst alan** | Cam zemin üzerinde beyaz aktif sekme, gerçek favicon/yükleme durumu, yüklenirken ince ilerleme çizgisi ve “Durdur” düğmesi, sekme çubuğunun boş alanına çift tıkla yeni sekme, sekmeye orta tıkla kapat, sekme sabitleme (pin: sabit sekmeler en solda kalır, kapatılamaz, oturumda geri gelir) |
-| **Adres çubuğu** | Sade URL gösterimi (protokol ve son `/` gizli), odakta tam URL ve seçim, uzun URL ortadan kısaltma, kilit ikonu, favori yıldızı |
+| **Akıllı adres çubuğu (Omnibox)** | Geçmiş, favoriler ve yerleşik aramadan öneriler; URL/arama otomatik ayrımı; sade URL gösterimi, odakta tam URL, uzun URL kısaltma, kilit ve favori ikonu |
 | **Gizlilik** | Reklam/izleyici alan adı engelleme (varsayılan açık), JavaScript’i engelleme, seçmeli tarama verisi temizliği, 256 MB disk önbellek sınırı |
-| **Araçlar** | Bağlama duyarlı sağ tık menüsü, seçili yabancı metni **Türkçeye çevir ve kopyala**, sekme sağ tık menüsü, bölge seçerek ekran görüntüsü, resmi panoya kopyalama, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır” |
+| **Araçlar** | Bağlama duyarlı sağ tık menüsü, seçili yabancı metni **Türkçeye çevir ve kopyala**, sekme sağ tık menüsü, bölge seçerek ekran görüntüsü, resmi panoya kopyalama, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır”, varsayılan tarayıcı yapma |
+| **Parolalar ve otomatik doldurma** | Yerel parola yöneticisi (Windows DPAPI ile korumalı), oturum açma bilgilerini kaydetme/doldurma, kayıtlı parolaları görüntüleme/silme, form otomatik doldurma |
 | **Kararlılık** | Sayfa açılamazsa anlaşılır Türkçe hata ekranı (sunucu bulunamadı, bağlantı yok, zaman aşımı, sertifika…) ve tek tıkla **Tekrar dene** / **Ana sayfa**. Dosya indirmeleri (GitHub release vb.) hata ekranı göstermez; sayfa olduğu gibi kalır |
 | **Eklentiler** | Zenit userscript sistemi + **Chrome eklentileri (WebView2)** + **Eklenti Mağazası**; 9 yerleşik eklenti, anında aç/kapat |
 | **Görünüm** | Her zaman aydınlık: 4 ışık tonu (Berrak, Buz, Kum, Adaçayı), 4 vurgu rengi, buzlu cam üst bar, kompakt yerleşim |
@@ -151,7 +152,7 @@ Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
 `main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.8.5`) push edildiğinde GitHub Release otomatik oluşturulur:
 
 ```bash
-git tag v2.14.0 && git push origin v2.14.0
+git tag v2.16.0 && git push origin v2.16.0
 ```
 
 ## Proje yapısı

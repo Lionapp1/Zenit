@@ -202,7 +202,7 @@ public sealed partial class MainPage : Page
             {
                 if (entry.WebView.CoreWebView2 is { } core)
                 {
-                    core.Settings.IsScriptEnabled = !AppSettings.Current.BlockScripts;
+                    PrivacyService.ApplySettings(core);
                 }
             }
             catch
@@ -291,6 +291,83 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private const string PasswordManagerScript = """
+(() => {
+  if (window.top !== window) return;
+  if (window.__zenitPw) return;
+  window.__zenitPw = true;
+
+  function findUserField(form) {
+    var fields = form.querySelectorAll('input');
+    var best = null;
+    for (var i = 0; i < fields.length; i++) {
+      var f = fields[i];
+      var t = (f.type || '').toLowerCase();
+      var name = ((f.name || '') + ' ' + (f.id || '') + ' ' + (f.autocomplete || '') + ' ' + (f.placeholder || '')).toLowerCase();
+      if (t === 'hidden' || t === 'password' || t === 'submit' || t === 'button' || t === 'checkbox' || t === 'radio') continue;
+      if (t === 'email' || name.indexOf('user') >= 0 || name.indexOf('login') >= 0 || name.indexOf('email') >= 0 || name.indexOf('eposta') >= 0 || name.indexOf('e-posta') >= 0) {
+        best = f; break;
+      }
+      if ((t === 'text' || t === 'tel' || t === '') && !best) best = f;
+    }
+    return best;
+  }
+
+  function findPassField(form) {
+    return form.querySelector('input[type="password"]');
+  }
+
+  function capture(form) {
+    try {
+      var root = form || document;
+      var pass = findPassField(root);
+      if (!pass || !pass.value) return;
+      var user = findUserField(form || pass.form || document);
+      var username = user ? (user.value || '').trim() : '';
+      if (!username && !pass.value) return;
+      var origin = location.origin;
+      if (!origin || origin === 'null') return;
+      window.chrome.webview.postMessage({ zenitPasswordCapture: true, origin: origin, username: username, password: pass.value });
+    } catch (e) {}
+  }
+
+  document.addEventListener('submit', function (e) {
+    try { capture(e.target); } catch (err) {}
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    try {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var btn = t.closest('button,input[type="submit"],input[type="button"],[role="button"]');
+      if (!btn) return;
+      var form = btn.form || btn.closest('form');
+      if (form && form.querySelector('input[type="password"]')) capture(form);
+    } catch (err) {}
+  }, true);
+
+  window.__zenitFillPassword = function (username, password) {
+    try {
+      var pass = document.querySelector('input[type="password"]');
+      if (!pass) return false;
+      var form = pass.form || document;
+      var user = findUserField(form);
+      function setVal(el, val) {
+        if (!el || val == null) return;
+        var proto = window.HTMLInputElement && window.HTMLInputElement.prototype;
+        var setter = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
+        if (setter && setter.set) setter.set.call(el, val); else el.value = val;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (user && username) setVal(user, username);
+      if (password) setVal(pass, password);
+      return true;
+    } catch (e) { return false; }
+  };
+})();
+""";
+
     /// <summary>
     /// Her belgeye enjekte edilecek betikleri tek pakette birleştirir:
     /// tek IPC çağrısı (arayüz, eklenti runtime, eklentiler, sağ tık).
@@ -299,12 +376,18 @@ public sealed partial class MainPage : Page
     {
         var sb = new System.Text.StringBuilder();
         sb.Append(UiEnhanceScript).Append("\n;\n");
+        var privacy = PrivacyService.BuildPrivacyScript();
+        if (!string.IsNullOrEmpty(privacy))
+        {
+            sb.Append(privacy).Append("\n;\n");
+        }
         sb.Append(ExtensionService.RuntimeScript).Append("\n;\n");
         foreach (var extensionScript in ExtensionService.GetEnabledScripts())
         {
             sb.Append(extensionScript).Append("\n;\n");
         }
-        sb.Append(ContextMenuScript);
+        sb.Append(ContextMenuScript).Append("\n;\n");
+        sb.Append(PasswordManagerScript);
         return sb.ToString();
     }
 
@@ -332,8 +415,6 @@ public sealed partial class MainPage : Page
             // indirme itibar denetimi engellemesin (modern siteler sorunsuz açılır).
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.IsBuiltInErrorPageEnabled = false;
-            core.Settings.IsPasswordAutosaveEnabled = true;
-            core.Settings.IsGeneralAutofillEnabled = true;
             core.Settings.IsReputationCheckingRequired = false;
             core.Settings.IsZoomControlEnabled = true;
             core.Settings.IsPinchZoomEnabled = true;
@@ -382,6 +463,7 @@ public sealed partial class MainPage : Page
             {
                 entry.FailedUrl = null;
                 RecordHistory(core);
+                _ = TryAutofillPasswordAsync(entry, core);
             }
             else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
             {
@@ -435,6 +517,67 @@ public sealed partial class MainPage : Page
                 }
             }
         };
+        core.PermissionRequested += async (s, e) =>
+        {
+            var deferral = e.GetDeferral();
+            try
+            {
+                var origin = PermissionStore.NormalizeOrigin(e.Uri);
+                var kind = PermissionKindName(e.PermissionKind);
+                var saved = PermissionStore.GetDecision(origin, kind);
+
+                if (saved == "allow")
+                {
+                    e.State = CoreWebView2PermissionState.Allow;
+                    return;
+                }
+                if (saved == "deny")
+                {
+                    e.State = CoreWebView2PermissionState.Deny;
+                    return;
+                }
+
+                // Kullanıcıya sor (UI thread)
+                var tcs = new TaskCompletionSource<string>();
+                DispatcherQueue.TryEnqueue(async () =>
+                {
+                    try
+                    {
+                        var result = await ShowPermissionPromptAsync(origin, kind);
+                        tcs.TrySetResult(result);
+                    }
+                    catch
+                    {
+                        tcs.TrySetResult("ask");
+                    }
+                });
+
+                var decision = await tcs.Task;
+                if (decision == "allow")
+                {
+                    PermissionStore.Set(origin, kind, "allow");
+                    e.State = CoreWebView2PermissionState.Allow;
+                }
+                else if (decision == "deny")
+                {
+                    PermissionStore.Set(origin, kind, "deny");
+                    e.State = CoreWebView2PermissionState.Deny;
+                }
+                else
+                {
+                    e.State = CoreWebView2PermissionState.Default;
+                }
+            }
+            catch
+            {
+                try { e.State = CoreWebView2PermissionState.Default; } catch { }
+            }
+            finally
+            {
+                try { deferral.Complete(); } catch { }
+            }
+        };
+
         core.DownloadStarting += (s, e) =>
         {
             var op = e.DownloadOperation;
@@ -835,6 +978,18 @@ public sealed partial class MainPage : Page
                 }
                 return;
             }
+
+            if (root.TryGetProperty("zenitPasswordCapture", out _))
+            {
+                var origin = root.TryGetProperty("origin", out var o) ? o.GetString() ?? string.Empty : string.Empty;
+                var username = root.TryGetProperty("username", out var u) ? u.GetString() ?? string.Empty : string.Empty;
+                var password = root.TryGetProperty("password", out var pw) ? pw.GetString() ?? string.Empty : string.Empty;
+                if (AppSettings.Current.SavePasswords && !string.IsNullOrWhiteSpace(origin) && !string.IsNullOrWhiteSpace(password))
+                {
+                    DispatcherQueue.TryEnqueue(() => _ = OfferSavePasswordAsync(origin, username, password));
+                }
+                return;
+            }
         }
         catch
         {
@@ -1037,7 +1192,7 @@ public sealed partial class MainPage : Page
     private void TogglePin(TabEntry entry)
     {
         var item = entry.Tab;
-        var wasSelected = Tabs.SelectedItem == item;
+        var wasSelected = ReferenceEquals(Tabs.SelectedItem, item);
 
         ApplyPinVisual(entry, !entry.IsPinned);
 
@@ -1240,29 +1395,333 @@ public sealed partial class MainPage : Page
         SyncBrowserState();
     }
 
+    private sealed class OmniboxSuggestion
+    {
+        public string Title { get; init; } = string.Empty;
+        public string Url { get; init; } = string.Empty;
+        public string Glyph { get; init; } = "\uE721"; // arama
+        public string Kind { get; init; } = "search"; // search, url, history, bookmark
+    }
+
+    private readonly List<OmniboxSuggestion> _omniboxSuggestions = new();
+    private Flyout? _omniboxFlyout;
+    private ListView? _omniboxList;
+    private bool _suppressOmnibox;
+
+    private void EnsureOmniboxUi()
+    {
+        if (_omniboxFlyout is not null)
+        {
+            return;
+        }
+
+        _omniboxList = new ListView
+        {
+            SelectionMode = ListViewSelectionMode.Single,
+            IsItemClickEnabled = true,
+            MaxHeight = 320,
+            MinWidth = 420,
+        };
+        _omniboxList.ItemClick += OmniboxSuggestion_Click;
+        _omniboxList.ContainerContentChanging += (s, args) => { };
+
+        _omniboxFlyout = new Flyout
+        {
+            Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
+            ShouldConstrainToRootBounds = true,
+            Content = new Border
+            {
+                MinWidth = 420,
+                MaxWidth = 760,
+                Padding = new Thickness(0),
+                Child = _omniboxList,
+            },
+        };
+        _omniboxFlyout.Closed += (s, e) =>
+        {
+            if (_omniboxList is not null)
+            {
+                _omniboxList.SelectedIndex = -1;
+            }
+        };
+    }
+
+    private void AddressBar_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_suppressOmnibox || AddressBar.FocusState == FocusState.Unfocused)
+        {
+            return;
+        }
+
+        var query = AddressBar.Text?.Trim() ?? string.Empty;
+        if (query.Length == 0)
+        {
+            HideOmnibox();
+            return;
+        }
+
+        var suggestions = BuildOmniboxSuggestions(query);
+        ShowOmnibox(suggestions);
+    }
+
+    private List<OmniboxSuggestion> BuildOmniboxSuggestions(string query)
+    {
+        var list = new List<OmniboxSuggestion>();
+        var q = query.Trim();
+        var qLower = q.ToLowerInvariant();
+
+        // Doğrudan URL önerisi
+        if (LooksLikeUrl(q))
+        {
+            var url = q.Contains("://") ? q : "https://" + q;
+            list.Add(new OmniboxSuggestion
+            {
+                Title = url,
+                Url = url,
+                Glyph = "\uE774",
+                Kind = "url",
+            });
+        }
+
+        // Favoriler
+        foreach (var b in BookmarkStore.GetAll())
+        {
+            if (list.Count >= 7) break;
+            if (ContainsIgnoreCase(b.Title, qLower) || ContainsIgnoreCase(b.Url, qLower))
+            {
+                list.Add(new OmniboxSuggestion
+                {
+                    Title = string.IsNullOrWhiteSpace(b.Title) ? b.Url : b.Title,
+                    Url = b.Url,
+                    Glyph = "\uE734",
+                    Kind = "bookmark",
+                });
+            }
+        }
+
+        // Geçmiş (en son ziyaretler)
+        foreach (var h in HistoryStore.GetAll())
+        {
+            if (list.Count >= 8) break;
+            if (!ContainsIgnoreCase(h.Title, qLower) && !ContainsIgnoreCase(h.Url, qLower))
+            {
+                continue;
+            }
+
+            // Aynı URL tekrarını ekleme
+            if (list.Any(x => string.Equals(x.Url, h.Url, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            list.Add(new OmniboxSuggestion
+            {
+                Title = string.IsNullOrWhiteSpace(h.Title) ? h.Url : h.Title,
+                Url = h.Url,
+                Glyph = "\uE81C",
+                Kind = "history",
+            });
+        }
+
+        // Arama önerisi (her zaman sonda)
+        var searchUrl = "https://www.google.com/search?q=" + Uri.EscapeDataString(q);
+        if (!list.Any(x => string.Equals(x.Url, searchUrl, StringComparison.OrdinalIgnoreCase)))
+        {
+            list.Add(new OmniboxSuggestion
+            {
+                Title = $"\"{q}\" ara",
+                Url = searchUrl,
+                Glyph = "\uE721",
+                Kind = "search",
+            });
+        }
+
+        return list.Take(8).ToList();
+    }
+
+    private static bool ContainsIgnoreCase(string? text, string qLower)
+        => !string.IsNullOrEmpty(text) && text.ToLowerInvariant().Contains(qLower);
+
+    private void ShowOmnibox(List<OmniboxSuggestion> suggestions)
+    {
+        EnsureOmniboxUi();
+        _omniboxSuggestions.Clear();
+        _omniboxSuggestions.AddRange(suggestions);
+
+        if (_omniboxList is null || _omniboxFlyout is null)
+        {
+            return;
+        }
+
+        _omniboxList.Items.Clear();
+        foreach (var s in _omniboxSuggestions)
+        {
+            var row = new Grid { Padding = new Thickness(10, 8, 10, 8), ColumnSpacing = 10 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var icon = new FontIcon
+            {
+                Glyph = s.Glyph,
+                FontSize = 13,
+                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"],
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(icon, 0);
+            row.Children.Add(icon);
+
+            var textPanel = new StackPanel { Spacing = 1 };
+            textPanel.Children.Add(new TextBlock
+            {
+                Text = s.Title,
+                FontSize = 13,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxLines = 1,
+            });
+            if (!string.Equals(s.Title, s.Url, StringComparison.Ordinal) && s.Kind != "search")
+            {
+                textPanel.Children.Add(new TextBlock
+                {
+                    Text = FormatUrlForDisplay(s.Url),
+                    FontSize = 11,
+                    Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"],
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    MaxLines = 1,
+                });
+            }
+            Grid.SetColumn(textPanel, 1);
+            row.Children.Add(textPanel);
+
+            var item = new ListViewItem { Content = row, Tag = s, MinHeight = 40 };
+            _omniboxList.Items.Add(item);
+        }
+
+        if (_omniboxSuggestions.Count == 0)
+        {
+            HideOmnibox();
+            return;
+        }
+
+        if (_omniboxFlyout.IsOpen)
+        {
+            return;
+        }
+
+        try
+        {
+            _omniboxFlyout.ShowAt(AddressBar, new FlyoutShowOptions { Position = new Point(0, AddressBar.ActualHeight + 4) });
+        }
+        catch
+        {
+            // Açılmadı
+        }
+    }
+
+    private void HideOmnibox()
+    {
+        try
+        {
+            if (_omniboxFlyout?.IsOpen == true)
+            {
+                _omniboxFlyout.Hide();
+            }
+        }
+        catch { }
+    }
+
+    private void OmniboxSuggestion_Click(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is ListViewItem item && item.Tag is OmniboxSuggestion s)
+        {
+            _suppressOmnibox = true;
+            try
+            {
+                AddressBar.Text = s.Url;
+            }
+            finally
+            {
+                _suppressOmnibox = false;
+            }
+            HideOmnibox();
+            NavigateTo(s.Url);
+        }
+    }
+
     private void AddressBar_KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (e.Key == Windows.System.VirtualKey.Down && _omniboxFlyout?.IsOpen == true && _omniboxList is not null)
+        {
+            e.Handled = true;
+            var next = _omniboxList.SelectedIndex + 1;
+            if (next >= _omniboxList.Items.Count) next = 0;
+            _omniboxList.SelectedIndex = next;
+            _omniboxList.ScrollIntoView(_omniboxList.Items[next]);
+            return;
+        }
+
+        if (e.Key == Windows.System.VirtualKey.Up && _omniboxFlyout?.IsOpen == true && _omniboxList is not null)
+        {
+            e.Handled = true;
+            var prev = _omniboxList.SelectedIndex - 1;
+            if (prev < 0) prev = _omniboxList.Items.Count - 1;
+            _omniboxList.SelectedIndex = prev;
+            _omniboxList.ScrollIntoView(_omniboxList.Items[prev]);
+            return;
+        }
+
         if (e.Key == Windows.System.VirtualKey.Enter)
         {
+            if (_omniboxFlyout?.IsOpen == true && _omniboxList is not null &&
+                _omniboxList.SelectedIndex >= 0 && _omniboxList.SelectedIndex < _omniboxSuggestions.Count)
+            {
+                var selected = _omniboxSuggestions[_omniboxList.SelectedIndex];
+                HideOmnibox();
+                NavigateTo(selected.Url);
+                return;
+            }
+
+            HideOmnibox();
             NavigateTo(AddressBar.Text);
         }
         else if (e.Key == Windows.System.VirtualKey.Escape)
         {
-            AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl());
-            ActiveView?.Focus(FocusState.Programmatic);
+            if (_omniboxFlyout?.IsOpen == true)
+            {
+                HideOmnibox();
+            }
+            else
+            {
+                _suppressOmnibox = true;
+                try { AddressBar.Text = FormatUrlForDisplay(GetCurrentUrl()); } finally { _suppressOmnibox = false; }
+                ActiveView?.Focus(FocusState.Programmatic);
+            }
         }
     }
 
     private void AddressBar_GotFocus(object sender, RoutedEventArgs e)
     {
         // Düzenlerken sola hizala, tam URL'yi göster ve seç
-        AddressBar.TextAlignment = TextAlignment.Left;
-        AddressBar.HorizontalContentAlignment = HorizontalAlignment.Left;
-        AddressBar.Text = GetCurrentUrl();
-        AddressBar.SelectAll();
+        _suppressOmnibox = true;
+        try
+        {
+            AddressBar.TextAlignment = TextAlignment.Left;
+            AddressBar.HorizontalContentAlignment = HorizontalAlignment.Left;
+            AddressBar.Text = GetCurrentUrl();
+            AddressBar.SelectAll();
+        }
+        finally
+        {
+            _suppressOmnibox = false;
+        }
     }
 
-    private void AddressBar_LostFocus(object sender, RoutedEventArgs e) => SyncBrowserState();
+    private async void AddressBar_LostFocus(object sender, RoutedEventArgs e)
+    {
+        // Gecikme: öneri tıklamasının işlenmesine fırsat ver
+        await Task.Delay(150);
+        HideOmnibox();
+        SyncBrowserState();
+    }
 
     /// <summary>Adres çubuğundaki güvenlik ikonunu URL şemasına göre günceller.</summary>
     private void UpdateAddressIcon(string url)
@@ -2194,6 +2653,191 @@ public sealed partial class MainPage : Page
         progressDialog.Hide();
         UpdateService.InstallAndRestart(setupPath);
         Application.Current.Exit();
+    }
+
+    private static string PermissionKindName(CoreWebView2PermissionKind kind)
+    {
+        // WebView2 sürümlerinde tüm değerler bulunmayabilir; isimle eşleştir.
+        var name = kind.ToString();
+        return name switch
+        {
+            "Microphone" => "microphone",
+            "Camera" => "camera",
+            "Geolocation" => "geolocation",
+            "Notifications" => "notifications",
+            "OtherSensors" => "sensors",
+            "ClipboardRead" => "clipboard-read",
+            "MultipleAutomaticDownloads" => "automatic-downloads",
+            "FileReadWrite" => "file-read-write",
+            "Autoplay" => "autoplay",
+            "LocalFonts" => "local-fonts",
+            "MidiSystemExclusiveMessages" => "midi",
+            "WindowManagement" => "window-management",
+            _ => name.ToLowerInvariant(),
+        };
+    }
+
+    private async Task TryAutofillPasswordAsync(TabEntry entry, CoreWebView2 core)
+    {
+        try
+        {
+            if (!AppSettings.Current.AutofillEnabled || !AppSettings.Current.SavePasswords)
+            {
+                return;
+            }
+
+            var source = core.Source;
+            if (string.IsNullOrWhiteSpace(source) || !Uri.TryCreate(source, UriKind.Absolute, out var uri))
+            {
+                return;
+            }
+
+            if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            {
+                return;
+            }
+
+            var origin = PasswordStore.NormalizeOrigin(uri.GetLeftPart(UriPartial.Authority));
+            var matches = PasswordStore.FindForOrigin(origin);
+            if (matches.Count == 0)
+            {
+                return;
+            }
+
+            // En son güncellenen/tek kaydı doldur (basit ve güvenli)
+            var match = matches[0];
+            await Task.Delay(600); // formun DOM'a yerleşmesi için kısa bekleme
+            if (core.Source != source)
+            {
+                return; // başka sayfaya gidilmiş
+            }
+
+            var u = JsonSerializer.Serialize(match.Username);
+            var p = JsonSerializer.Serialize(match.Password);
+            await core.ExecuteScriptAsync($"window.__zenitFillPassword && window.__zenitFillPassword({u},{p});");
+        }
+        catch
+        {
+            // Otomatik doldurma başarısız; kritik değil
+        }
+    }
+
+    private async Task OfferSavePasswordAsync(string origin, string username, string password)
+    {
+        if (XamlRoot is null)
+        {
+            return;
+        }
+
+        origin = PasswordStore.NormalizeOrigin(origin);
+        var existing = PasswordStore.FindForOrigin(origin)
+            .FirstOrDefault(x => string.Equals(x.Username, username, StringComparison.Ordinal));
+
+        // Aynı kayıt zaten varsa sorma
+        if (!string.IsNullOrEmpty(existing.Username) && existing.Password == password)
+        {
+            return;
+        }
+
+        var host = origin;
+        try { host = new Uri(origin).Host; } catch { }
+
+        var panel = new StackPanel { Spacing = 8, MinWidth = 340 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = string.IsNullOrWhiteSpace(username)
+                ? $"{host} için bu parola kaydedilsin mi?"
+                : $"{host} için \"{username}\" parolası kaydedilsin mi?",
+            TextWrapping = TextWrapping.Wrap,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Parola bu cihazda yerel olarak saklanır (Windows DPAPI ile korunur).",
+            FontSize = 12,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"],
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        var dialog = new ContentDialog
+        {
+            Title = "Parolayı kaydet",
+            Content = panel,
+            PrimaryButtonText = existing.Username is null ? "Kaydet" : "Güncelle",
+            CloseButtonText = "Şimdi değil",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = XamlRoot,
+        };
+
+        try
+        {
+            var result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary)
+            {
+                PasswordStore.Save(origin, username, password);
+                ShowToast("Parola kaydedildi.");
+            }
+        }
+        catch
+        {
+            // Aynı anda başka dialog açık
+        }
+    }
+
+    private async Task<string> ShowPermissionPromptAsync(string origin, string permission)
+    {
+        if (XamlRoot is null)
+        {
+            return "ask";
+        }
+
+        var host = origin;
+        try { host = new Uri(origin).Host; } catch { }
+
+        var panel = new StackPanel { Spacing = 8, MinWidth = 340 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"{host} şu izni istiyor:",
+            TextWrapping = TextWrapping.Wrap,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = PermissionStore.DisplayName(permission),
+            FontSize = 18,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Kararınız bu site için kaydedilir; Ayarlar > Site izinleri bölümünden değiştirebilirsiniz.",
+            FontSize = 12,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"],
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        var dialog = new ContentDialog
+        {
+            Title = "Site izni",
+            Content = panel,
+            PrimaryButtonText = "İzin ver",
+            SecondaryButtonText = "Engelle",
+            CloseButtonText = "Şimdilik değil",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+
+        try
+        {
+            var result = await dialog.ShowAsync();
+            return result switch
+            {
+                ContentDialogResult.Primary => "allow",
+                ContentDialogResult.Secondary => "deny",
+                _ => "ask",
+            };
+        }
+        catch
+        {
+            return "ask";
+        }
     }
 
     private async Task ShowMessageAsync(string title, string message)

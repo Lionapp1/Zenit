@@ -43,7 +43,13 @@ public sealed partial class AppModeWindow : Window
                 BrowserView.CoreWebView2.Settings.UserAgent = userAgent[..edgeIndex];
             }
 
-            var extensionBundle = new System.Text.StringBuilder(ExtensionService.RuntimeScript);
+            var extensionBundle = new System.Text.StringBuilder();
+            var privacy = PrivacyService.BuildPrivacyScript();
+            if (!string.IsNullOrEmpty(privacy))
+            {
+                extensionBundle.Append(privacy).Append("\n;\n");
+            }
+            extensionBundle.Append(ExtensionService.RuntimeScript);
             foreach (var extensionScript in ExtensionService.GetEnabledScripts())
             {
                 extensionBundle.Append("\n;\n").Append(extensionScript);
