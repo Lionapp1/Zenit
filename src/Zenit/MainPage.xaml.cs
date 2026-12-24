@@ -61,6 +61,7 @@ public sealed partial class MainPage : Page
             (App.PrimaryWindow as MainWindow)?.ApplyAppearance();
             RestoreSession();
             CheckUpdatesOnStartupAsync();
+            _ = RestoreFanPanelAsync();
         };
     }
 
@@ -2966,6 +2967,83 @@ public sealed partial class MainPage : Page
             sb.Begin();
         }
         catch { }
+    }
+
+    private WebView2? _fanPanelWebView;
+
+    private async Task RestoreFanPanelAsync()
+    {
+        if (!AppSettings.Current.FanPanelOpen) return;
+        FanPanel.Visibility = Visibility.Visible;
+        FanPanelUrlBox.Text = AppSettings.Current.FanPanelUrl;
+        await EnsureFanPanelAsync();
+        NavigateFanPanel(AppSettings.Current.FanPanelUrl);
+    }
+
+    private async void MenuFanPanel_Click(object sender, RoutedEventArgs e)
+    {
+        if (FanPanel.Visibility == Visibility.Visible)
+        {
+            FanPanel.Visibility = Visibility.Collapsed;
+            AppSettings.Current.FanPanelOpen = false;
+            AppSettings.Save();
+            return;
+        }
+
+        FanPanel.Visibility = Visibility.Visible;
+        AppSettings.Current.FanPanelOpen = true;
+        AppSettings.Save();
+        FanPanelUrlBox.Text = AppSettings.Current.FanPanelUrl;
+        await EnsureFanPanelAsync();
+        NavigateFanPanel(AppSettings.Current.FanPanelUrl);
+    }
+
+    private async Task EnsureFanPanelAsync()
+    {
+        if (_fanPanelWebView is not null) return;
+        var wv = new WebView2 { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+        FanPanelHost.Children.Add(wv);
+        _fanPanelWebView = wv;
+        try
+        {
+            await wv.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
+            wv.CoreWebView2.Settings.IsStatusBarEnabled = false;
+            PrivacyService.ApplySettings(wv.CoreWebView2);
+        }
+        catch { }
+    }
+
+    private void NavigateFanPanel(string? url)
+    {
+        var text = (url ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (LooksLikeUrl(text)) { if (!text.Contains("://")) text = "https://" + text; }
+        else { text = "https://www.google.com/search?q=" + Uri.EscapeDataString(text); }
+        if (AppSettings.Current.CleanTrackingUrls) text = UrlCleaner.Clean(text);
+        if (Uri.TryCreate(text, UriKind.Absolute, out var uri))
+        {
+            AppSettings.Current.FanPanelUrl = uri.ToString();
+            AppSettings.Save();
+            FanPanelUrlBox.Text = uri.ToString();
+            if (_fanPanelWebView?.CoreWebView2 is not null) _fanPanelWebView.Source = uri;
+        }
+    }
+
+    private void FanPanelGo_Click(object sender, RoutedEventArgs e) => NavigateFanPanel(FanPanelUrlBox.Text);
+    private void FanPanelRefresh_Click(object sender, RoutedEventArgs e) { try { _fanPanelWebView?.Reload(); } catch { } }
+    private void FanPanelClose_Click(object sender, RoutedEventArgs e)
+    {
+        FanPanel.Visibility = Visibility.Collapsed;
+        AppSettings.Current.FanPanelOpen = false;
+        AppSettings.Save();
+    }
+    private void FanPanelUrlBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Enter)
+        {
+            e.Handled = true;
+            NavigateFanPanel(FanPanelUrlBox.Text);
+        }
     }
 
     private void MenuUpdate_Click(object sender, RoutedEventArgs e) => CheckUpdatesNow();

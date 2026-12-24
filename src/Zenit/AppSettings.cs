@@ -44,6 +44,12 @@ public sealed class AppSettings
     /// <summary>Başlangıçta atlanan güncelleme etiketi (kullanıcı "Bu sürümü atla" seçerse).</summary>
     public string SkippedUpdateVersion { get; set; } = string.Empty;
 
+    /// <summary>Taraftar panelinde açık olan URL.</summary>
+    public string FanPanelUrl { get; set; } = "https://www.sofascore.com/tr/";
+
+    /// <summary>Taraftar paneli açık mı.</summary>
+    public bool FanPanelOpen { get; set; }
+
     /// <summary>Yerel parola yöneticisi: oturum açma bilgilerini kaydetmeyi öner.</summary>
     public bool SavePasswords { get; set; } = true;
 

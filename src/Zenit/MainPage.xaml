@@ -185,6 +185,11 @@
                 <SymbolIcon Symbol="Read" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
+            <MenuFlyoutItem Text="Taraftar Paneli" Click="MenuFanPanel_Click">
+              <MenuFlyoutItem.Icon>
+                <FontIcon Glyph="&#xE7C1;" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem Text="Yakınlaştır (+)" Click="MenuZoomIn_Click">
               <MenuFlyoutItem.Icon>
@@ -231,8 +236,43 @@
     </Grid>
     </Border>
 
-    <!-- Sekmelerin WebView2 alanı -->
-    <Grid x:Name="WebViewHost" Grid.Row="2" />
+    <!-- Sekmelerin WebView2 alanı + Taraftar Paneli -->
+    <Grid Grid.Row="2">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Grid x:Name="WebViewHost" Grid.Column="0" />
+      <Border x:Name="FanPanel" Grid.Column="1" Width="360" Visibility="Collapsed"
+              BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1,0,0,0"
+              Background="{StaticResource ZenitPageBackgroundBrush}">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Grid Padding="10,8" ColumnSpacing="6" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,0,0,1">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="FanPanelUrlBox" PlaceholderText="Maç/skor linki..." FontSize="12" Height="30" CornerRadius="8" KeyDown="FanPanelUrlBox_KeyDown" />
+            <Button Grid.Column="1" Width="30" Height="30" Padding="0" Background="Transparent" BorderThickness="0" Click="FanPanelGo_Click" AutomationProperties.Name="Git">
+              <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72A;" FontSize="12" />
+            </Button>
+            <Button Grid.Column="2" Width="30" Height="30" Padding="0" Background="Transparent" BorderThickness="0" Click="FanPanelRefresh_Click" AutomationProperties.Name="Yenile">
+              <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="12" />
+            </Button>
+            <Button Grid.Column="3" Width="30" Height="30" Padding="0" Background="Transparent" BorderThickness="0" Click="FanPanelClose_Click" AutomationProperties.Name="Kapat">
+              <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE711;" FontSize="12" />
+            </Button>
+          </Grid>
+          <Grid x:Name="FanPanelHost" Grid.Row="1" />
+        </Grid>
+      </Border>
+    </Grid>
 
     <!-- Omnibox öneri açılır listesi -->
     <Popup x:Name="OmniboxPopup" Grid.RowSpan="3" IsLightDismissEnabled="False" ShouldConstrainToRootBounds="True"
