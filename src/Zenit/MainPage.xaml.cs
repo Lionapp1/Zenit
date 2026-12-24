@@ -1640,12 +1640,12 @@ public sealed partial class MainPage : Page
 
         try
         {
-            // Adres çubuğunun altına hizala
+            // Adres çubuğunun tam altına hizala (sayfa koordinatına göre)
             var transform = AddressBar.TransformToVisual(this);
-            var pos = transform.TransformPoint(new Point(0, AddressBar.ActualHeight + 4));
+            var pos = transform.TransformPoint(new Point(0, AddressBar.ActualHeight + 6));
             OmniboxPopup.HorizontalOffset = pos.X;
             OmniboxPopup.VerticalOffset = pos.Y;
-            OmniboxBorder.Width = Math.Max(AddressBar.ActualWidth, 420);
+            OmniboxBorder.Width = Math.Max(AddressBar.ActualWidth, 320);
             OmniboxPopup.IsOpen = true;
         }
         catch

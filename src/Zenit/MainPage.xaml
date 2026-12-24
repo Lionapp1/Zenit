@@ -221,10 +221,10 @@
     <Grid x:Name="WebViewHost" Grid.Row="2" />
 
     <!-- Omnibox öneri açılır listesi -->
-    <Popup x:Name="OmniboxPopup" Grid.Row="1" IsLightDismissEnabled="False" ShouldConstrainToRootBounds="True"
+    <Popup x:Name="OmniboxPopup" Grid.RowSpan="3" IsLightDismissEnabled="False" ShouldConstrainToRootBounds="True"
            HorizontalOffset="0" VerticalOffset="0" Closed="OmniboxPopup_Closed">
       <Border x:Name="OmniboxBorder" Background="{StaticResource ZenitCardBrush}" BorderBrush="{StaticResource ZenitDividerBrush}"
-              BorderThickness="1" CornerRadius="10" Padding="4" MinWidth="420" MaxWidth="760">
+              BorderThickness="1" CornerRadius="10" Padding="4" MinWidth="320" MaxWidth="760">
         <ListView x:Name="OmniboxList" SelectionMode="Single" IsItemClickEnabled="True"
                   MaxHeight="320" ItemClick="OmniboxSuggestion_Click" IsTabStop="False" AllowFocusOnInteraction="False" />
       </Border>
