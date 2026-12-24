@@ -1761,31 +1761,185 @@ public sealed partial class MainPage : Page
     /// <summary>Adres çubuğundaki güvenlik ikonunu URL şemasına göre günceller.</summary>
     private void UpdateAddressIcon(string url)
     {
-        if (string.IsNullOrEmpty(url))
-        {
-            AddressLockIcon.Visibility = Visibility.Collapsed;
-            AddressFavoriteButton.Visibility = Visibility.Collapsed;
-            return;
-        }
+        var hasUrl = !string.IsNullOrEmpty(url);
+        AddressSiteButton.Visibility = hasUrl ? Visibility.Visible : Visibility.Collapsed;
+        AddressFavoriteButton.Visibility = hasUrl ? Visibility.Visible : Visibility.Collapsed;
+        if (!hasUrl) return;
 
-        AddressLockIcon.Visibility = Visibility.Visible;
-        AddressFavoriteButton.Visibility = Visibility.Visible;
         AddressLockIcon.Glyph = url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
             ? "\uE72E" // kilit
-            : "\uE774"; // dünya
+            : "\uE7BA"; // güvenli değil
+    }
+
+    private void AddressSite_Click(object sender, RoutedEventArgs e)
+    {
+        var url = GetCurrentUrl();
+        if (string.IsNullOrWhiteSpace(url)) return;
+        Uri.TryCreate(url, UriKind.Absolute, out var uri);
+        var host = uri?.Host ?? url;
+        var isHttps = string.Equals(uri?.Scheme, "https", StringComparison.OrdinalIgnoreCase);
+        var isInternal = IsInternalUrl(url);
+
+        var panel = new StackPanel { Spacing = 10, MinWidth = 300, Padding = new Thickness(4) };
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        titleRow.Children.Add(new FontIcon
+        {
+            Glyph = isInternal ? "\uE946" : (isHttps ? "\uE72E" : "\uE7BA"),
+            FontSize = 18,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        titleRow.Children.Add(new TextBlock
+        {
+            Text = isInternal ? "Zenit sayfası" : (isHttps ? "Bağlantı güvenli" : "Güvenli değil"),
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            FontSize = 14,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        panel.Children.Add(titleRow);
+
+        var desc = isInternal
+            ? "Bu yerleşik bir Zenit sayfasıdır."
+            : (isHttps
+                ? $"{host} ile bağlantı şifreli (HTTPS)."
+                : $"{host} güvenli bağlantı kullanmıyor (HTTP). Bilgi gönderirken dikkat edin.");
+        panel.Children.Add(new TextBlock
+        {
+            Text = desc,
+            TextWrapping = TextWrapping.Wrap,
+            FontSize = 12,
+            Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"],
+        });
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = host,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            IsTextSelectionEnabled = true,
+            Opacity = 0.9,
+        });
+
+        if (!isInternal && uri is not null)
+        {
+            try
+            {
+                var origin = uri.GetLeftPart(UriPartial.Authority);
+                var permCount = PermissionStore.All().Count(x => string.Equals(x.Origin, origin, StringComparison.OrdinalIgnoreCase));
+                var permText = permCount == 0
+                    ? "Bu site için kayıtlı özel izin yok."
+                    : $"Bu site için {permCount} kayıtlı izin var.";
+                panel.Children.Add(new TextBlock
+                {
+                    Text = permText,
+                    FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitSecondaryTextBrush"],
+                });
+            }
+            catch { }
+        }
+
+        var copyBtn = new Button { Content = "Site adresini kopyala", HorizontalAlignment = HorizontalAlignment.Stretch };
+        copyBtn.Click += (_, _) => { CopyText(url); };
+        panel.Children.Add(copyBtn);
+
+        var settingsBtn = new Button { Content = "Gizlilik / izin ayarları", HorizontalAlignment = HorizontalAlignment.Stretch };
+        settingsBtn.Click += (_, _) => MainPage.Current?.NavigateTo("zenit://settings");
+        panel.Children.Add(settingsBtn);
+
+        var flyout = new Flyout
+        {
+            Content = panel,
+            Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft,
+        };
+        flyout.ShowAt(AddressSiteButton);
     }
 
     private void AddressFavorite_Click(object sender, RoutedEventArgs e)
     {
         var url = GetCurrentUrl();
-        if (string.IsNullOrWhiteSpace(url))
+        if (string.IsNullOrWhiteSpace(url) || IsInternalUrl(url))
         {
+            ShowToast("Bu sayfa favorilere eklenemez.");
             return;
         }
 
-        var title = ActiveView?.CoreWebView2?.DocumentTitle ?? url;
-        BookmarkStore.Toggle(url, title);
-        UpdateFavoriteIcon(url);
+        var existing = BookmarkStore.Get(url);
+        var wasNew = existing is null;
+        if (existing is null)
+        {
+            var title = ActiveView?.CoreWebView2?.DocumentTitle;
+            if (string.IsNullOrWhiteSpace(title)) title = url;
+            BookmarkStore.AddOrUpdate(url, title);
+            existing = BookmarkStore.Get(url);
+            UpdateFavoriteIcon(url);
+            ShowToast("Favorilere eklendi.", success: true);
+        }
+
+        var nameBox = new TextBox { Text = existing?.Title ?? url, Header = "Ad", MinWidth = 260 };
+        var urlText = new TextBlock
+        {
+            Text = url,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.8,
+            IsTextSelectionEnabled = true,
+            MaxWidth = 300,
+        };
+        var removeBtn = new Button { Content = "Kaldır", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var doneBtn = new Button
+        {
+            Content = "Bitti",
+            Style = (Style)Application.Current.Resources["ZenitAccentButtonStyle"],
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+
+        var panel = new StackPanel { Spacing = 10, MinWidth = 300, Padding = new Thickness(4) };
+        panel.Children.Add(new TextBlock
+        {
+            Text = wasNew ? "Favorilere eklendi" : "Favoriyi düzenle",
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            FontSize = 15,
+        });
+        panel.Children.Add(nameBox);
+        panel.Children.Add(urlText);
+        var actions = new Grid { ColumnSpacing = 8 };
+        actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(removeBtn, 0);
+        Grid.SetColumn(doneBtn, 1);
+        actions.Children.Add(removeBtn);
+        actions.Children.Add(doneBtn);
+        panel.Children.Add(actions);
+
+        var flyout = new Flyout
+        {
+            Content = panel,
+            Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedRight,
+        };
+        removeBtn.Click += (_, _) =>
+        {
+            BookmarkStore.Remove(url);
+            UpdateFavoriteIcon(url);
+            flyout.Hide();
+            ShowToast("Favori kaldırıldı.");
+        };
+        doneBtn.Click += (_, _) =>
+        {
+            BookmarkStore.AddOrUpdate(url, nameBox.Text ?? url);
+            UpdateFavoriteIcon(url);
+            flyout.Hide();
+        };
+        flyout.Closed += (_, _) =>
+        {
+            if (BookmarkStore.Contains(url))
+            {
+                var name = nameBox.Text;
+                BookmarkStore.AddOrUpdate(url, string.IsNullOrWhiteSpace(name) ? url : name);
+                UpdateFavoriteIcon(url);
+            }
+        };
+        flyout.ShowAt(AddressFavoriteButton);
     }
 
     /// <summary>Adres çubuğundaki yıldızı favori durumuna göre doldurur.</summary>

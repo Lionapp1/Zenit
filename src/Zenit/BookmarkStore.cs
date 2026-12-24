@@ -84,6 +84,45 @@ public static class BookmarkStore
         }
     }
 
+    public static Bookmark? Get(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        lock (_items)
+        {
+            EnsureLoaded();
+            return _items.FirstOrDefault(b => b.Url == url);
+        }
+    }
+
+    public static void AddOrUpdate(string url, string title)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return;
+        }
+
+        lock (_items)
+        {
+            EnsureLoaded();
+            var idx = _items.FindIndex(b => b.Url == url);
+            if (idx >= 0)
+            {
+                _items[idx] = _items[idx] with { Title = string.IsNullOrWhiteSpace(title) ? url : title };
+            }
+            else
+            {
+                _items.Insert(0, new Bookmark(url, string.IsNullOrWhiteSpace(title) ? url : title, DateTime.UtcNow));
+            }
+            Save();
+        }
+
+        Changed?.Invoke();
+    }
+
     /// <summary>Favoriyse kaldırır, değilse ekler.</summary>
     public static void Toggle(string url, string title)
     {

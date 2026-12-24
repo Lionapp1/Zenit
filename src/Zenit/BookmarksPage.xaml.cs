@@ -58,31 +58,38 @@ public sealed partial class BookmarksPage : Page
         }
     }
 
-    /// <summary>Sade satır: yıldız + başlık/adres + kaldır; tamamına tıklayınca açılır.</summary>
+    /// <summary>Sade satır: yıldız + başlık/adres + yeni sekmede aç + kaldır; tamamına tıklayınca açılır.</summary>
     private static Grid Row(Bookmark bookmark)
     {
         var row = new Grid
         {
             Padding = new Thickness(10, 4, 8, 4),
-            ColumnSpacing = 12,
+            ColumnSpacing = 8,
             MinHeight = 48,
             Tag = bookmark,
         };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var host = Uri.TryCreate(bookmark.Url, UriKind.Absolute, out var uri) ? uri.Host : bookmark.Url;
         var text = InternalUi.TextBlockStack(bookmark.Title, host);
         Grid.SetColumn(text, 1);
 
+        var openNew = InternalUi.GhostIconButton("\uE8A7", 30, 12);
+        AutomationProperties.SetName(openNew, "Yeni sekmede aç");
+        openNew.Click += (s, e) => MainPage.Current?.OpenInNewTab(bookmark.Url);
+        Grid.SetColumn(openNew, 2);
+
         var delete = InternalUi.GhostIconButton("\uE74D", 30, 12);
         AutomationProperties.SetName(delete, "Favoriyi kaldır");
         delete.Click += (s, e) => BookmarkStore.Remove(bookmark.Url);
-        Grid.SetColumn(delete, 2);
+        Grid.SetColumn(delete, 3);
 
         row.Children.Add(InternalUi.IconTile("\uE734", 34, 15));
         row.Children.Add(text);
+        row.Children.Add(openNew);
         row.Children.Add(delete);
         return row;
     }

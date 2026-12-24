@@ -108,11 +108,15 @@
                  GotFocus="AddressBar_GotFocus" LostFocus="AddressBar_LostFocus"
                  TextChanged="AddressBar_TextChanged" />
 
-        <!-- Adres çubuğu içi: güvenlik ikonu (sol) + kopyala (sağ) -->
-        <FontIcon x:Name="AddressLockIcon" Glyph="&#xE72E;" FontSize="12" Margin="14,0,0,0"
-                  HorizontalAlignment="Left" VerticalAlignment="Center"
-                  Foreground="{StaticResource ZenitSecondaryTextBrush}"
-                  IsHitTestVisible="False" />
+        <!-- Adres çubuğu içi: site bilgisi (sol) + favori (sağ) -->
+        <Button x:Name="AddressSiteButton" Width="28" Height="28" Padding="0" Margin="6,0,0,0"
+                HorizontalAlignment="Left" VerticalAlignment="Center"
+                Background="Transparent" BorderThickness="0" CornerRadius="14"
+                AutomationProperties.Name="Site bilgisi"
+                Click="AddressSite_Click">
+          <FontIcon x:Name="AddressLockIcon" Glyph="&#xE72E;" FontSize="12"
+                    Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+        </Button>
         <Button x:Name="AddressFavoriteButton" Width="28" Height="28" Padding="0" Margin="0,0,5,0"
                 HorizontalAlignment="Right" VerticalAlignment="Center"
                 Background="Transparent" BorderThickness="0" CornerRadius="14"
