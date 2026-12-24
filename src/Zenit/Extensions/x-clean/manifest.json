@@ -1,6 +1,6 @@
 {
   "name": "X Sade Mod",
-  "description": "X’te sponsorlu gönderileri, yan paneli ve Premium/Grok tanıtımlarını gizler.",
-  "version": "1.0.0",
+  "description": "X’te sponsorlu gönderileri ve Premium/Grok/Doğrulama tanıtımlarını gizler; Neler Oluyor ve Kimi Takip Etmeli görünür kalır.",
+  "version": "2.0.0",
   "script": "x-clean.js"
 }

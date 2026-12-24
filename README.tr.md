@@ -44,7 +44,7 @@
 | Yukarı Çık Butonu | Uzun sayfalarda köşede “yukarı” butonu gösterir |
 | En İyi Kalite Görsel İndir | X, Instagram, Threads, Pinterest’te en yüksek çözünürlüğü kullanır |
 | Görünmeyen Videoları Duraklat | Ekrandan çıkan videoları duraklatır (CPU/pil tasarrufu) |
-| X Sade Mod | X’te sponsorlu gonderileri, yan paneli ve Premium/Grok tanıtımlarını gizler |
+| X Sade Mod | X’te sponsorlu gönderileri ve Premium/Grok/Doğrulama tanıtımlarını gizler (Neler Oluyor ve Kimi Takip Etmeli kalır) |
 | Instagram Medya İndirici | Instagram’da görsel veya videoların üzerine gelince **Görseli indir / Videoyu indir** düğmesi gösterir; en yüksek çözünürlüklü görseli ve videoyu çerezlerle birlikte diske indirir |
 
 Eklentiler `zenit://extensions` sayfasından yönetilir; değişiklik açık sayfalara anında uygulanır.
@@ -152,7 +152,7 @@ Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
 `main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.13.0`) push edildiğinde GitHub Release otomatik oluşturulur:
 
 ```bash
-git tag v2.16.0 && git push origin v2.16.0
+git tag v2.18.0 && git push origin v2.18.0
 ```
 
 ## Proje yapısı
