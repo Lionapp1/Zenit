@@ -275,6 +275,42 @@
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE72E;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Yalnızca HTTPS kullan" FontWeight="SemiBold" />
+                  <TextBlock Text="Mümkün olduğunda HTTP bağlantılarını HTTPS'e yükseltir (localhost hariç)." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="HttpsOnlyToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+              </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <Grid Padding="16,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE8A7;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Açılır pencereleri engelle" FontWeight="SemiBold" />
+                  <TextBlock Text="İzinsiz açılır pencereleri engeller; sizin tıkladığınız pencereler açılır." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="BlockPopupsToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+              </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <Grid Padding="16,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
                   <FontIcon Glyph="&#xE943;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

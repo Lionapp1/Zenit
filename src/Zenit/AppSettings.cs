@@ -32,6 +32,12 @@ public sealed class AppSettings
     /// <summary>Sitelere "Do Not Track" sinyali gönder.</summary>
     public bool SendDoNotTrack { get; set; } = true;
 
+    /// <summary>Yalnızca HTTPS: mümkünse HTTP adreslerini HTTPS'e yükselt.</summary>
+    public bool HttpsOnlyMode { get; set; }
+
+    /// <summary>Kullanıcı istemi olmayan açılır pencereleri engelle.</summary>
+    public bool BlockPopups { get; set; } = true;
+
     /// <summary>Yerel parola yöneticisi: oturum açma bilgilerini kaydetmeyi öner.</summary>
     public bool SavePasswords { get; set; } = true;
 

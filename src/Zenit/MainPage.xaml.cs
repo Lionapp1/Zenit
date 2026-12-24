@@ -489,6 +489,26 @@ public sealed partial class MainPage : Page
                 // İndirme kaynaklı iptallerde (örn. GitHub release dosyası) sayfa olduğu gibi kalır:
                 // WebView2 indirmeyi başlatıp gezinmeyi iptal eder; bu bir hata değildir.
                 var failedUrl = !string.IsNullOrWhiteSpace(entry.NavigatingUrl) ? entry.NavigatingUrl : core.Source;
+
+                // URL sanılıp girilen ama çözülemeyen basit adresleri aramaya düşür (rezil hata sayfası yerine).
+                if (e.WebErrorStatus == CoreWebView2WebErrorStatus.HostNameNotResolved &&
+                    Uri.TryCreate(failedUrl, UriKind.Absolute, out var guessed) &&
+                    (guessed.Scheme == Uri.UriSchemeHttp || guessed.Scheme == Uri.UriSchemeHttps) &&
+                    (string.IsNullOrEmpty(guessed.AbsolutePath) || guessed.AbsolutePath == "/") &&
+                    string.IsNullOrEmpty(guessed.Query) && string.IsNullOrEmpty(guessed.Fragment) &&
+                    !string.Equals(guessed.Host, "localhost", StringComparison.OrdinalIgnoreCase))
+                {
+                    entry.FailedUrl = null;
+                    entry.NavigatingUrl = null;
+                    entry.FailureStatus = CoreWebView2WebErrorStatus.Unknown;
+                    var q = guessed.Host;
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        AddressBar.Text = q;
+                        NavigateTo("https://www.google.com/search?q=" + Uri.EscapeDataString(q));
+                    });
+                    return;
+                }
                 if (!string.IsNullOrWhiteSpace(failedUrl) && Uri.TryCreate(failedUrl, UriKind.Absolute, out var failedUri) &&
                     (failedUri.Scheme == Uri.UriSchemeHttp || failedUri.Scheme == Uri.UriSchemeHttps) &&
                     !IsLikelyDownloadUrl(failedUrl) && !WasRecentDownload(entry, failedUrl))
@@ -517,22 +537,32 @@ public sealed partial class MainPage : Page
         core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
         core.NewWindowRequested += (s, e) =>
         {
-            if (!string.IsNullOrWhiteSpace(e.Uri))
+            if (string.IsNullOrWhiteSpace(e.Uri))
+            {
+                return;
+            }
+
+            // Kullanıcı istemi olmayan açılır pencereleri engelle (gizlilik/konfor)
+            if (AppSettings.Current.BlockPopups && !e.IsUserInitiated)
             {
                 e.Handled = true;
-                var deferral = e.GetDeferral();
-                try
+                DispatcherQueue.TryEnqueue(() => ShowToast("Açılır pencere engellendi."));
+                return;
+            }
+
+            e.Handled = true;
+            var deferral = e.GetDeferral();
+            try
+            {
+                DispatcherQueue.TryEnqueue(() =>
                 {
-                    DispatcherQueue.TryEnqueue(() =>
-                    {
-                        AddTab(e.Uri);
-                        deferral.Complete();
-                    });
-                }
-                catch
-                {
+                    AddTab(e.Uri);
                     deferral.Complete();
-                }
+                });
+            }
+            catch
+            {
+                deferral.Complete();
             }
         };
         core.PermissionRequested += async (s, e) =>
@@ -1985,6 +2015,21 @@ public sealed partial class MainPage : Page
 
         if (targetUri is null) return;
 
+        // HTTPS-Only: HTTP adreslerini (localhost hariç) HTTPS'e yükselt
+        if (AppSettings.Current.HttpsOnlyMode &&
+            string.Equals(targetUri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(targetUri.Host, "localhost", StringComparison.OrdinalIgnoreCase) &&
+            targetUri.Host != "127.0.0.1" && targetUri.Host != "::1")
+        {
+            try
+            {
+                var b = new UriBuilder(targetUri) { Scheme = Uri.UriSchemeHttps, Port = targetUri.IsDefaultPort ? -1 : targetUri.Port };
+                if (targetUri.IsDefaultPort) b.Port = -1;
+                targetUri = b.Uri;
+            }
+            catch { }
+        }
+
         try
         {
             if (view.CoreWebView2 is null)
@@ -2318,6 +2363,18 @@ public sealed partial class MainPage : Page
     }
 
     private void ErrorRetry_Click(object sender, RoutedEventArgs e) => RetryActiveNavigation();
+
+    private void ErrorSearch_Click(object sender, RoutedEventArgs e)
+    {
+        var failed = ActiveEntry?.FailedUrl ?? string.Empty;
+        var q = failed;
+        if (Uri.TryCreate(failed, UriKind.Absolute, out var uri) && !string.IsNullOrWhiteSpace(uri.Host))
+        {
+            q = uri.Host;
+        }
+        if (string.IsNullOrWhiteSpace(q)) q = AddressBar.Text ?? string.Empty;
+        NavigateTo("https://www.google.com/search?q=" + Uri.EscapeDataString(q.Trim()));
+    }
 
     private void ErrorHome_Click(object sender, RoutedEventArgs e) => GoHome();
 

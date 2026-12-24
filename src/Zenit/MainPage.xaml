@@ -288,6 +288,7 @@
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
             <Button Content="Tekrar dene" Style="{StaticResource ZenitAccentButtonStyle}"
                     Click="ErrorRetry_Click" />
+            <Button Content="Web'de ara" Click="ErrorSearch_Click" />
             <Button Content="Ana sayfa" Click="ErrorHome_Click" />
           </StackPanel>
         </StackPanel>
