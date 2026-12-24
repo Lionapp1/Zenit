@@ -2034,6 +2034,16 @@ public sealed partial class MainPage : Page
             catch { }
         }
 
+        // Takip parametrelerini temizle (utm, fbclid, gclid...)
+        if (AppSettings.Current.CleanTrackingUrls)
+        {
+            var cleaned = UrlCleaner.Clean(targetUri.ToString());
+            if (Uri.TryCreate(cleaned, UriKind.Absolute, out var cleanedUri))
+            {
+                targetUri = cleanedUri;
+            }
+        }
+
         try
         {
             if (view.CoreWebView2 is null)
@@ -3461,6 +3471,7 @@ public sealed partial class MainPage : Page
         flyout.Items.Add(CreateItem("Yeni sekmede aç", Symbol.NewWindow, () => AddTab(link)));
         flyout.Items.Add(CreateItem("Arka planda aç", Symbol.OpenWith, () => AddTab(link, activate: false)));
         flyout.Items.Add(CreateItem("Bağlantı adresini kopyala", Symbol.Copy, () => CopyText(link)));
+        flyout.Items.Add(CreateItem("Temiz linki kopyala", Symbol.Clear, () => { CopyText(UrlCleaner.Clean(link)); ShowToast("İzleme parametreleri temizlendi.", success: true); }));
     }
 
     private List<MenuFlyoutItemBase> BuildMediaItems(WebView2 view, string source, string kind)
@@ -3561,6 +3572,7 @@ public sealed partial class MainPage : Page
         flyout.Items.Add(CreateItem("Yazdır", Symbol.Print, () => DoPrint()));
         flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(CreateItem("Sayfa adresini kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
+        flyout.Items.Add(CreateItem("Temiz adresi kopyala", Symbol.Clear, () => { CopyText(UrlCleaner.Clean(GetCurrentUrl())); ShowToast("İzleme parametreleri temizlendi.", success: true); }));
     }
 
     private static async void ExecCommandAsync(WebView2 view, string command)

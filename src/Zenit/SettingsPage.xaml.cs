@@ -34,6 +34,7 @@ public sealed partial class SettingsPage : Page
             ThirdPartyCookiesToggle.IsOn = AppSettings.Current.BlockThirdPartyCookies;
             HttpsOnlyToggle.IsOn = AppSettings.Current.HttpsOnlyMode;
             BlockPopupsToggle.IsOn = AppSettings.Current.BlockPopups;
+            CleanTrackingUrlsToggle.IsOn = AppSettings.Current.CleanTrackingUrls;
             ScriptsToggle.IsOn = AppSettings.Current.BlockScripts;
 
             SavePasswordsToggle.IsOn = AppSettings.Current.SavePasswords;
@@ -164,6 +165,7 @@ public sealed partial class SettingsPage : Page
         AppSettings.Current.BlockThirdPartyCookies = ThirdPartyCookiesToggle.IsOn;
         AppSettings.Current.HttpsOnlyMode = HttpsOnlyToggle.IsOn;
         AppSettings.Current.BlockPopups = BlockPopupsToggle.IsOn;
+        AppSettings.Current.CleanTrackingUrls = CleanTrackingUrlsToggle.IsOn;
         AppSettings.Current.BlockScripts = ScriptsToggle.IsOn;
 
         AppSettings.Current.SavePasswords = SavePasswordsToggle.IsOn;
@@ -186,6 +188,7 @@ public sealed partial class SettingsPage : Page
         s.SendDoNotTrack = true;
         s.HttpsOnlyMode = false;
         s.BlockPopups = true;
+        s.CleanTrackingUrls = true;
         s.SavePasswords = true;
         s.AutofillEnabled = true;
         s.ThemeTone = "clear";

@@ -311,6 +311,24 @@
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE71B;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Takip parametrelerini temizle" FontWeight="SemiBold" />
+                  <TextBlock Text="Linklerdeki utm, fbclid, gclid gibi izleme parametrelerini otomatik temizler." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
+                <ToggleSwitch x:Name="CleanTrackingUrlsToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+              </Grid>
+
+              <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
+
+              <Grid Padding="16,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
                   <FontIcon Glyph="&#xE943;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">

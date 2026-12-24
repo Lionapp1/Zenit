@@ -38,6 +38,9 @@ public sealed class AppSettings
     /// <summary>Kullanıcı istemi olmayan açılır pencereleri engelle.</summary>
     public bool BlockPopups { get; set; } = true;
 
+    /// <summary>URL'lerdeki izleme parametrelerini (utm, fbclid, gclid...) temizle.</summary>
+    public bool CleanTrackingUrls { get; set; } = true;
+
     /// <summary>Başlangıçta atlanan güncelleme etiketi (kullanıcı "Bu sürümü atla" seçerse).</summary>
     public string SkippedUpdateVersion { get; set; } = string.Empty;
 
