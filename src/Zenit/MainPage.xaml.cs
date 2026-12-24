@@ -2895,8 +2895,17 @@ public sealed partial class MainPage : Page
 
     private static Style SubtitleStyle => (Style)Application.Current.Resources["ZenitSubtitleStyle"];
 
-    private void MainMenuFlyout_Opened(object sender, object e) => AnimateMenuIcon(90, 0.9);
-    private void MainMenuFlyout_Closed(object sender, object e) => AnimateMenuIcon(0, 1.0);
+    private void MainMenuFlyout_Opened(object sender, object e)
+    {
+        try { MenuIcon.Glyph = "\uE711"; } catch { } // X
+        AnimateMenuIcon(90, 1.0);
+    }
+
+    private void MainMenuFlyout_Closed(object sender, object e)
+    {
+        AnimateMenuIcon(0, 1.0);
+        try { MenuIcon.Glyph = "\uE712"; } catch { } // üç nokta
+    }
 
     private void AnimateMenuIcon(double rotation, double scale)
     {
@@ -2915,7 +2924,7 @@ public sealed partial class MainPage : Page
                 Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(a, prop);
                 sb.Children.Add(a);
             }
-            Add("Rotation", rotation, 160);
+            Add("Rotation", rotation, 180);
             Add("ScaleX", scale, 140);
             Add("ScaleY", scale, 140);
             sb.Begin();
