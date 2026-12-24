@@ -1404,46 +1404,11 @@ public sealed partial class MainPage : Page
     }
 
     private readonly List<OmniboxSuggestion> _omniboxSuggestions = new();
-    private Flyout? _omniboxFlyout;
-    private ListView? _omniboxList;
     private bool _suppressOmnibox;
 
-    private void EnsureOmniboxUi()
+    private void OmniboxPopup_Closed(object? sender, object e)
     {
-        if (_omniboxFlyout is not null)
-        {
-            return;
-        }
-
-        _omniboxList = new ListView
-        {
-            SelectionMode = ListViewSelectionMode.Single,
-            IsItemClickEnabled = true,
-            MaxHeight = 320,
-            MinWidth = 420,
-        };
-        _omniboxList.ItemClick += OmniboxSuggestion_Click;
-        _omniboxList.ContainerContentChanging += (s, args) => { };
-
-        _omniboxFlyout = new Flyout
-        {
-            Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
-            ShouldConstrainToRootBounds = true,
-            Content = new Border
-            {
-                MinWidth = 420,
-                MaxWidth = 760,
-                Padding = new Thickness(0),
-                Child = _omniboxList,
-            },
-        };
-        _omniboxFlyout.Closed += (s, e) =>
-        {
-            if (_omniboxList is not null)
-            {
-                _omniboxList.SelectedIndex = -1;
-            }
-        };
+        try { OmniboxList.SelectedIndex = -1; } catch { }
     }
 
     private void AddressBar_TextChanged(object sender, TextChangedEventArgs e)
@@ -1544,16 +1509,10 @@ public sealed partial class MainPage : Page
 
     private void ShowOmnibox(List<OmniboxSuggestion> suggestions)
     {
-        EnsureOmniboxUi();
         _omniboxSuggestions.Clear();
         _omniboxSuggestions.AddRange(suggestions);
 
-        if (_omniboxList is null || _omniboxFlyout is null)
-        {
-            return;
-        }
-
-        _omniboxList.Items.Clear();
+        OmniboxList.Items.Clear();
         foreach (var s in _omniboxSuggestions)
         {
             var row = new Grid { Padding = new Thickness(10, 8, 10, 8), ColumnSpacing = 10 };
@@ -1592,8 +1551,7 @@ public sealed partial class MainPage : Page
             Grid.SetColumn(textPanel, 1);
             row.Children.Add(textPanel);
 
-            var item = new ListViewItem { Content = row, Tag = s, MinHeight = 40 };
-            _omniboxList.Items.Add(item);
+            OmniboxList.Items.Add(new ListViewItem { Content = row, Tag = s, MinHeight = 40 });
         }
 
         if (_omniboxSuggestions.Count == 0)
@@ -1602,14 +1560,15 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        if (_omniboxFlyout.IsOpen)
-        {
-            return;
-        }
-
         try
         {
-            _omniboxFlyout.ShowAt(AddressBar, new FlyoutShowOptions { Position = new Point(0, AddressBar.ActualHeight + 4) });
+            // Adres çubuğunun altına hizala
+            var transform = AddressBar.TransformToVisual(this);
+            var pos = transform.TransformPoint(new Point(0, AddressBar.ActualHeight + 4));
+            OmniboxPopup.HorizontalOffset = pos.X;
+            OmniboxPopup.VerticalOffset = pos.Y;
+            OmniboxBorder.Width = Math.Max(AddressBar.ActualWidth, 420);
+            OmniboxPopup.IsOpen = true;
         }
         catch
         {
@@ -1621,10 +1580,7 @@ public sealed partial class MainPage : Page
     {
         try
         {
-            if (_omniboxFlyout?.IsOpen == true)
-            {
-                _omniboxFlyout.Hide();
-            }
+            OmniboxPopup.IsOpen = false;
         }
         catch { }
     }
@@ -1649,32 +1605,31 @@ public sealed partial class MainPage : Page
 
     private void AddressBar_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == Windows.System.VirtualKey.Down && _omniboxFlyout?.IsOpen == true && _omniboxList is not null)
+        if (e.Key == Windows.System.VirtualKey.Down && OmniboxPopup.IsOpen)
         {
             e.Handled = true;
-            var next = _omniboxList.SelectedIndex + 1;
-            if (next >= _omniboxList.Items.Count) next = 0;
-            _omniboxList.SelectedIndex = next;
-            _omniboxList.ScrollIntoView(_omniboxList.Items[next]);
+            var next = OmniboxList.SelectedIndex + 1;
+            if (next >= OmniboxList.Items.Count) next = 0;
+            OmniboxList.SelectedIndex = next;
+            if (next >= 0 && next < OmniboxList.Items.Count) OmniboxList.ScrollIntoView(OmniboxList.Items[next]);
             return;
         }
 
-        if (e.Key == Windows.System.VirtualKey.Up && _omniboxFlyout?.IsOpen == true && _omniboxList is not null)
+        if (e.Key == Windows.System.VirtualKey.Up && OmniboxPopup.IsOpen)
         {
             e.Handled = true;
-            var prev = _omniboxList.SelectedIndex - 1;
-            if (prev < 0) prev = _omniboxList.Items.Count - 1;
-            _omniboxList.SelectedIndex = prev;
-            _omniboxList.ScrollIntoView(_omniboxList.Items[prev]);
+            var prev = OmniboxList.SelectedIndex - 1;
+            if (prev < 0) prev = OmniboxList.Items.Count - 1;
+            OmniboxList.SelectedIndex = prev;
+            if (prev >= 0 && prev < OmniboxList.Items.Count) OmniboxList.ScrollIntoView(OmniboxList.Items[prev]);
             return;
         }
 
         if (e.Key == Windows.System.VirtualKey.Enter)
         {
-            if (_omniboxFlyout?.IsOpen == true && _omniboxList is not null &&
-                _omniboxList.SelectedIndex >= 0 && _omniboxList.SelectedIndex < _omniboxSuggestions.Count)
+            if (OmniboxPopup.IsOpen && OmniboxList.SelectedIndex >= 0 && OmniboxList.SelectedIndex < _omniboxSuggestions.Count)
             {
-                var selected = _omniboxSuggestions[_omniboxList.SelectedIndex];
+                var selected = _omniboxSuggestions[OmniboxList.SelectedIndex];
                 HideOmnibox();
                 NavigateTo(selected.Url);
                 return;
@@ -1685,7 +1640,7 @@ public sealed partial class MainPage : Page
         }
         else if (e.Key == Windows.System.VirtualKey.Escape)
         {
-            if (_omniboxFlyout?.IsOpen == true)
+            if (OmniboxPopup.IsOpen)
             {
                 HideOmnibox();
             }

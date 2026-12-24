@@ -191,6 +191,16 @@
     <!-- Sekmelerin WebView2 alanı -->
     <Grid x:Name="WebViewHost" Grid.Row="2" />
 
+    <!-- Omnibox öneri açılır listesi -->
+    <Popup x:Name="OmniboxPopup" Grid.Row="1" IsLightDismissEnabled="True" ShouldConstrainToRootBounds="True"
+           HorizontalOffset="0" VerticalOffset="0" Closed="OmniboxPopup_Closed">
+      <Border x:Name="OmniboxBorder" Background="{StaticResource ZenitCardBrush}" BorderBrush="{StaticResource ZenitDividerBrush}"
+              BorderThickness="1" CornerRadius="10" Padding="4" MinWidth="420" MaxWidth="760">
+        <ListView x:Name="OmniboxList" SelectionMode="Single" IsItemClickEnabled="True"
+                  MaxHeight="320" ItemClick="OmniboxSuggestion_Click" IsTabStop="False" AllowFocusOnInteraction="False" />
+      </Border>
+    </Popup>
+
     <!-- Sayfa açılamadı katmanı: bağlantı hatalarında anlaşılır mesaj ve yeniden deneme -->
     <Grid x:Name="ErrorOverlay" Grid.Row="2" Visibility="Collapsed"
           Background="{StaticResource ZenitPageBackgroundBrush}">
