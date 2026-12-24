@@ -1464,6 +1464,7 @@ public sealed partial class MainPage : Page
 
     private readonly List<OmniboxSuggestion> _omniboxSuggestions = new();
     private bool _suppressOmnibox;
+    private CancellationTokenSource? _omniboxCts;
 
     private void OmniboxPopup_Closed(object? sender, object e)
     {
@@ -1489,7 +1490,7 @@ public sealed partial class MainPage : Page
         HideOmnibox();
     }
 
-    private void AddressBar_TextChanged(object sender, TextChangedEventArgs e)
+    private async void AddressBar_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (_suppressOmnibox || AddressBar.FocusState == FocusState.Unfocused)
         {
@@ -1499,11 +1500,22 @@ public sealed partial class MainPage : Page
         var query = AddressBar.Text?.Trim() ?? string.Empty;
         if (query.Length == 0)
         {
+            _omniboxCts?.Cancel();
             HideOmnibox();
             return;
         }
 
-        var suggestions = BuildOmniboxSuggestions(query);
+        _omniboxCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _omniboxCts = cts;
+        try { await Task.Delay(60, cts.Token); }
+        catch (TaskCanceledException) { return; }
+        if (cts.IsCancellationRequested || _suppressOmnibox || AddressBar.FocusState == FocusState.Unfocused) return;
+
+        var current = AddressBar.Text?.Trim() ?? string.Empty;
+        if (!string.Equals(current, query, StringComparison.Ordinal)) return;
+
+        var suggestions = BuildOmniboxSuggestions(current);
         ShowOmnibox(suggestions);
     }
 
@@ -3045,9 +3057,11 @@ public sealed partial class MainPage : Page
             var flyout = BuildContextMenu(webView, target);
 
             // WebView2 bağlantı/medya bildirmediyse imlecin altındaki öğeyi kontrol et
-            if (!target.HasLinkUri || !target.HasSourceUri)
+            if ((!target.HasLinkUri || !target.HasSourceUri) && !target.IsEditable && !target.HasSelection)
             {
-                var detected = await DetectTargetAtAsync(webView, args.Location.X, args.Location.Y);
+                var detectTask = DetectTargetAtAsync(webView, args.Location.X, args.Location.Y);
+                var completed = await Task.WhenAny(detectTask, Task.Delay(250));
+                var detected = completed == detectTask ? await detectTask : (Link: string.Empty, Url: string.Empty, Kind: "image");
                 var prefix = new List<MenuFlyoutItemBase>();
 
                 if (!target.HasLinkUri && !string.IsNullOrWhiteSpace(detected.Link))
@@ -3237,9 +3251,15 @@ public sealed partial class MainPage : Page
 
     private void AddPageItems(MenuFlyout flyout, WebView2 view)
     {
+        if (view.CanGoBack) flyout.Items.Add(CreateItem("Geri", Symbol.Back, () => { if (view.CanGoBack) view.GoBack(); }));
+        if (view.CanGoForward) flyout.Items.Add(CreateItem("İleri", Symbol.Forward, () => { if (view.CanGoForward) view.GoForward(); }));
+        flyout.Items.Add(CreateItem("Yenile", Symbol.Refresh, () => view.Reload()));
+        flyout.Items.Add(new MenuFlyoutSeparator());
+        flyout.Items.Add(CreateItem("Sayfada bul", Symbol.Find, () => ShowFindBar()));
         flyout.Items.Add(CreateItem("Ekran görüntüsü al", new FontIcon { Glyph = "\uE722" }, () => StartCaptureAsync()));
+        flyout.Items.Add(CreateItem("Yazdır", Symbol.Print, () => DoPrint()));
+        flyout.Items.Add(new MenuFlyoutSeparator());
         flyout.Items.Add(CreateItem("Sayfa adresini kopyala", Symbol.Copy, () => CopyText(GetCurrentUrl())));
-        flyout.Items.Add(CreateItem("Yazdır", Symbol.Print, () => PrintPageAsync(view)));
     }
 
     private static async void ExecCommandAsync(WebView2 view, string command)
