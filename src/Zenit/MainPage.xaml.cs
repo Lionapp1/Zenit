@@ -3314,7 +3314,21 @@ public sealed partial class MainPage : Page
         }
         catch
         {
-            deferral.Complete();
+            try
+            {
+                var fallback = new MenuFlyout();
+                AddPageItems(fallback, webView);
+                fallback.Closed += (s, e) => deferral.Complete();
+                fallback.ShowAt(webView, new FlyoutShowOptions
+                {
+                    Position = new Point(args.Location.X, args.Location.Y),
+                    ShowMode = FlyoutShowMode.Standard,
+                });
+            }
+            catch
+            {
+                deferral.Complete();
+            }
         }
     }
 
