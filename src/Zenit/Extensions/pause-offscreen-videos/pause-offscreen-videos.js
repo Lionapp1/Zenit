@@ -114,6 +114,11 @@
       }
 
       // Tamamen ekran disinda (kismen gorunen videolara dokunmayiz)
+      // Sekme/host arka plandaysa duraklatma yapma; arka plan sesin devam etmesi
+      // icin host tarafindaki sekme yonetimi karar verir.
+      if (document.hidden || window.innerWidth === 0 || window.innerHeight === 0) {
+        continue;
+      }
       video.__zenitOffscreen = true;
       cancelTimer(video);
       if (video.paused || video.__zenitPaused) {

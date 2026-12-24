@@ -152,7 +152,7 @@ Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
 `main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.8.5`) push edildiğinde GitHub Release otomatik oluşturulur:
 
 ```bash
-git tag v2.18.0 && git push origin v2.18.0
+git tag v2.19.0 && git push origin v2.19.0
 ```
 
 ## Proje yapısı

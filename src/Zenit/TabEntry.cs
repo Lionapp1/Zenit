@@ -50,4 +50,7 @@ internal sealed class TabEntry
 
     /// <summary>Sekme sabitlendi mi (pin): kapatılamaz, en solda kalır, oturumda pinli geri gelir.</summary>
     public bool IsPinned { get; set; }
+
+    /// <summary>Bu sekmede ses çalıyor mu (arka plana alınsa bile askıya alınmaz).</summary>
+    public bool IsPlayingAudio { get; set; }
 }

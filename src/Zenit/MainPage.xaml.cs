@@ -455,6 +455,22 @@ public sealed partial class MainPage : Page
                 SyncBrowserState();
             }
         };
+        try
+        {
+            entry.IsPlayingAudio = core.IsDocumentPlayingAudio;
+            core.IsDocumentPlayingAudioChanged += (s, e) =>
+            {
+                try
+                {
+                    entry.IsPlayingAudio = core.IsDocumentPlayingAudio;
+                    // Ses durduysa veya başladıysa askıya alma kararını tazele
+                    UpdateTabVisibilityAndSuspension();
+                }
+                catch { }
+            };
+        }
+        catch { }
+
         core.NavigationCompleted += (s, e) =>
         {
             entry.IsLoading = false;
@@ -1349,6 +1365,13 @@ public sealed partial class MainPage : Page
             var core = entry.WebView.CoreWebView2;
             if (core is null || entry.Suspended)
             {
+                continue;
+            }
+
+            // Ses çalan sekmeyi askıya alma (YouTube Music vb. arka planda çalsın)
+            if (entry.IsPlayingAudio)
+            {
+                try { core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
                 continue;
             }
 
