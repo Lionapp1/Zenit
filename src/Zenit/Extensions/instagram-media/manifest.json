@@ -1,6 +1,6 @@
 {
   "name": "Instagram Medya İndirici",
-  "description": "Instagram'da görsel ve videoların üzerine gelince İndir düğmesi gösterir; tek tıkla yüksek kalitede indirir.",
-  "version": "1.0.0",
+  "description": "Instagram'da görsellere ve Reels videolarına İndir düğmesi ekler; görseli/video bağlantısını yakalayıp tek tıkla indirir.",
+  "version": "2.0.0",
   "script": "instagram-media.js"
 }

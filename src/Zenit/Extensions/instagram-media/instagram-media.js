@@ -22,6 +22,7 @@
 
   var BTN_ID = 'zenit-ig-media-btn';
   var MP4_RE = /\.mp4(?:[?#&]|$)/i;
+  var VIDEO_CDN_RE = /(?:fbcdn\.net|cdninstagram\.com).*(?:\/v\/|video|mp4|bytestart=)/i;
   var btn = null;
   var btnW = 0;
   var btnH = 0;
@@ -36,7 +37,8 @@
   var mp4s = [];           // en yeni mp4 adresi basta
   var origOpen = null;
   var origFetch = null;
-  var MAX_MP4 = 24;
+  var perfObserver = null;
+  var MAX_MP4 = 40;
 
   function post(obj) {
     try {
@@ -50,11 +52,20 @@
     post({ zenitToast: message });
   }
 
+  function isReelContext() {
+    // Reels sayfasi veya reel yolu
+    var p = location.pathname || '';
+    return /\/(reels?|reel)\//.test(p) || p === '/reels/' || p === '/reels';
+  }
+
   // ----- Video adresi yakalama (blob/MSE) -----
 
   function recordMp4(raw) {
     try {
-      if (!raw || typeof raw !== 'string' || !MP4_RE.test(raw)) {
+      if (!raw || typeof raw !== 'string') {
+        return;
+      }
+      if (!MP4_RE.test(raw) && !VIDEO_CDN_RE.test(raw)) {
         return;
       }
       var u = new URL(raw, location.href).href;
@@ -79,7 +90,7 @@
       var entries = performance.getEntriesByType('resource') || [];
       for (var i = 0; i < entries.length; i++) {
         var n = entries[i].name || '';
-        if (MP4_RE.test(n)) {
+        if (MP4_RE.test(n) || VIDEO_CDN_RE.test(n)) {
           recordMp4(n);
         }
       }
@@ -101,13 +112,37 @@
   try {
     if (typeof window.fetch === 'function') {
       origFetch = window.fetch;
-      window.fetch = function (input) {
+      window.fetch = function (input, init) {
         try {
-          var u = typeof input === 'string' ? input : (input && input.url) || '';
+          var u = '';
+          if (typeof input === 'string') {
+            u = input;
+          } else if (input && typeof input.url === 'string') {
+            u = input.url;
+          } else if (input && typeof input.href === 'string') {
+            u = input.href;
+          }
           recordMp4(u);
         } catch (e) {}
         return origFetch.apply(this, arguments);
       };
+    }
+  } catch (e) {}
+
+  try {
+    if (typeof PerformanceObserver !== 'undefined') {
+      perfObserver = new PerformanceObserver(function (list) {
+        try {
+          var entries = list.getEntries();
+          for (var i = 0; i < entries.length; i++) {
+            var n = entries[i].name || '';
+            if (MP4_RE.test(n) || VIDEO_CDN_RE.test(n)) {
+              recordMp4(n);
+            }
+          }
+        } catch (e) {}
+      });
+      perfObserver.observe({ entryTypes: ['resource'] });
     }
   } catch (e) {}
 
@@ -158,12 +193,12 @@
   }
 
   function bestVideoUrl(video) {
-    var src = video.currentSrc || video.src || '';
+    var src = (video && (video.currentSrc || video.src)) || '';
     if (/^https?:/i.test(src)) {
       return src;
     }
 
-    var sources = video.querySelectorAll ? video.querySelectorAll('source') : [];
+    var sources = video && video.querySelectorAll ? video.querySelectorAll('source') : [];
     for (var i = 0; i < sources.length; i++) {
       var s = sources[i].src || '';
       if (/^https?:/i.test(s)) {
@@ -171,11 +206,45 @@
       }
     }
 
-    // blob: adresi dogrudan indirilemez: agdan gecen son mp4 adresini kullan
-    if (!mp4s.length) {
-      scanPerformance();
+    // blob: adresi dogrudan indirilemez: agdan gecen mp4 adresini kullan
+    scanPerformance();
+    if (mp4s.length) {
+      // Byte-range istekleri yerine tam dosya benzeri adrese oncelik ver
+      for (var i = 0; i < mp4s.length; i++) {
+        if (mp4s[i].indexOf('bytestart') === -1 && mp4s[i].indexOf('byteend') === -1) {
+          return mp4s[i];
+        }
+      }
+      return mp4s[0];
     }
-    return mp4s.length ? mp4s[0] : '';
+
+    // Son care: sayfadaki meta og:image/video etiketlerini dene (reel sayfalari)
+    try {
+      var meta = document.querySelector('meta[property="og:video"], meta[property="og:video:secure_url"], meta[property="og:video:url"]');
+      var content = meta && meta.getAttribute('content');
+      if (content && /^https?:/i.test(content)) {
+        return content;
+      }
+    } catch (e) {}
+
+    return '';
+  }
+
+  function isVideoAllowedHere(video) {
+    // Video indir butonu yalnizca Reels baglaminda gosterilir
+    if (isReelContext()) {
+      return true;
+    }
+    // Ana sayfa/akista reels gecisinde URL bazen /reels/ olur; yoksa gosterme
+    try {
+      // Reels oynaticisi icinde mi?
+      if (video && video.closest && video.closest('[role="dialog"]')) {
+        // reels overlay olabilir
+        var p = location.pathname || '';
+        if (/\/(reels?|reel)\//.test(p)) return true;
+      }
+    } catch (e) {}
+    return false;
   }
 
   function validateElement(el) {
@@ -195,12 +264,17 @@
       if (!url || !/^https?:/i.test(url)) {
         return null;
       }
+      // Story profil resimleri/kucuk ikonlar haric tutulur; normal gorseller kabul
       return { el: el, kind: 'image', url: url };
     }
 
     if (el.tagName === 'VIDEO') {
+      // Videolarda buton yalnizca Reels'te
+      if (!isVideoAllowedHere(el)) {
+        return null;
+      }
       var vr = el.getBoundingClientRect();
-      if (vr.width < 120 || vr.height < 90) {
+      if (vr.width < 120 || vr.height < 120) {
         return null;
       }
       return { el: el, kind: 'video', url: '' };
@@ -448,9 +522,17 @@
 
   // Instagram'in belge/kok duzeyindeki yakalama dinleyicileri dugme tiklamasini
   // gormeden once olayi window yakalama asamasinda durdururuz.
+  var lastDownloadAt = 0;
+
   function swallowButtonEvent(e) {
-    if (isButtonEvent(e)) {
-      e.stopImmediatePropagation();
+    if (!isButtonEvent(e)) {
+      return;
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    // Bazi durumlarda click uretilmeyebilir; pointerup/mouseup'ta da tetikle
+    if (e.type === 'pointerup' || e.type === 'mouseup' || e.type === 'touchend') {
+      onButtonClick(e);
     }
   }
 
@@ -469,8 +551,13 @@
   ];
 
   function onButtonClick(e) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    try { e.preventDefault(); } catch (err) {}
+    try { e.stopImmediatePropagation(); } catch (err) {}
+
+    var now = Date.now();
+    if (now - lastDownloadAt < 900) {
+      return;
+    }
 
     var media = current;
     if (!media || !media.el || !media.el.isConnected) {
@@ -486,12 +573,14 @@
       return;
     }
 
+    lastDownloadAt = now;
     post({
       zenitMediaDownload: true,
       url: url,
       filename: buildName(media.kind, url),
       kind: media.kind
     });
+    toast(media.kind === 'video' ? 'Video indiriliyor…' : 'Görsel indiriliyor…');
     hide();
   }
 
@@ -638,6 +727,12 @@
     try {
       if (origFetch) {
         window.fetch = origFetch;
+      }
+    } catch (e) {}
+    try {
+      if (perfObserver) {
+        perfObserver.disconnect();
+        perfObserver = null;
       }
     } catch (e) {}
 
