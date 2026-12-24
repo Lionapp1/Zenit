@@ -82,10 +82,22 @@
       if (!isFinite(video.duration) || video.duration <= 0) {
         return;
       }
+      // Henuz gercekten baslamamis video (YouTube ilk yuklemede takilmasin)
+      if (video.currentTime < 0.5 && video.readyState < 3) {
+        return;
+      }
       // Tam ekranda oynatilan videoya dokunma
       if (document.fullscreenElement && document.fullscreenElement.contains(video)) {
         return;
       }
+      // YouTube ana oynaticisini yonetme (kendi oynatim/ reklam akisi bozulmasin)
+      try {
+        if (location.hostname.indexOf('youtube.com') !== -1) {
+          if (video.closest && (video.closest('#movie_player') || video.closest('.html5-video-player'))) {
+            return;
+          }
+        }
+      } catch (e) {}
       try {
         video.pause();
         if (video.paused) {
@@ -104,6 +116,7 @@
       if (entry.isIntersecting) {
         cancelTimer(video);
         video.__zenitOffscreen = false;
+        video.__zenitWasVisible = true;
         if (video.__zenitPaused) {
           // Kismen gorunen videoyu hemen oynatma; tam gorunur olunca devam et
           if (entry.intersectionRatio >= RESUME_RATIO) {
@@ -113,12 +126,24 @@
         continue;
       }
 
-      // Tamamen ekran disinda (kismen gorunen videolara dokunmayiz)
+      // Sadece daha once gorunur olmus videolari (ekrandan cikmis) duraklat.
+      // Bu, ilk yuklemede/yerlesim oncesi yanlis "offscreen" raporlarini onler.
+      if (!video.__zenitWasVisible) {
+        continue;
+      }
+
       // Sekme/host arka plandaysa duraklatma yapma; arka plan sesin devam etmesi
       // icin host tarafindaki sekme yonetimi karar verir.
       if (document.hidden || window.innerWidth === 0 || window.innerHeight === 0) {
         continue;
       }
+
+      // Henuz yerlesmemis (0x0) veya cok kucuk videolari duraklatma
+      var rect = video.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) {
+        continue;
+      }
+
       video.__zenitOffscreen = true;
       cancelTimer(video);
       if (video.paused || video.__zenitPaused) {

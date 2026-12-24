@@ -74,13 +74,15 @@
     }
     if (found) {
       for (var i = 0; i < found.length; i++) {
-        if (found[i].isConnected) {
-          found[i].remove();
-        }
+        var el = found[i];
+        if (!el || !el.isConnected) continue;
+        // Oynatici icindeki yapilari silme; yalnizca gizle (oynatmayi bozabilir)
+        if (el.closest && el.closest('#movie_player')) continue;
+        el.remove();
       }
     }
 
-    // Basit secicilerle garanti temizleme
+    // Basit secicilerle garanti temizleme (yalnizca liste/akistaki slotlar)
     var simple = [
       'ytd-ad-slot-renderer',
       'ytd-promoted-video-renderer',
@@ -90,7 +92,9 @@
     for (var s = 0; s < simple.length; s++) {
       var els = root.querySelectorAll ? root.querySelectorAll(simple[s]) : [];
       for (var k = 0; k < els.length; k++) {
-        var slot = els[k].closest('ytd-rich-item-renderer,ytd-reel-video-renderer') || els[k];
+        var el2 = els[k];
+        if (el2.closest && el2.closest('#movie_player')) continue;
+        var slot = el2.closest('ytd-rich-item-renderer,ytd-reel-video-renderer') || el2;
         if (slot && slot.isConnected) slot.remove();
       }
     }
@@ -99,7 +103,7 @@
   function dismissEnforcement() {
     // "Reklam engelleyicilere izin verilmiyor" tarzı kutuları kapat
     try {
-      var dialogs = document.querySelectorAll('tp-yt-paper-dialog, ytd-enforcement-message-view-model, yt-playability-error-supported-renderers');
+      var dialogs = document.querySelectorAll('tp-yt-paper-dialog, ytd-enforcement-message-view-model');
       for (var i = 0; i < dialogs.length; i++) {
         var d = dialogs[i];
         var text = (d.innerText || '').toLowerCase();
@@ -108,7 +112,7 @@
           if (close) { close.click(); }
           else { d.remove(); }
           var backdrop = document.querySelector('tp-yt-iron-overlay-backdrop.opened, ytd-popup-container tp-yt-iron-overlay-backdrop');
-          if (backdrop) { backdrop.remove(); }
+          if (backdrop) { backdrop.style.display = 'none'; }
         }
       }
     } catch (e) {}
@@ -128,13 +132,14 @@
     var video = player.querySelector('video');
     if (video) {
       try {
-        // Reklami sessize al + hizlandir + sona sar
+        // Reklami sessize al + hizlandir. Sona sarma yalnizca kisa reklamlarda.
         video.muted = true;
         if (video.playbackRate < 16) {
           video.playbackRate = 16;
         }
         var duration = video.duration;
-        if (isFinite(duration) && duration > 0 && video.currentTime < duration - 0.1) {
+        // Yalnizca makul reklam suresinde sona sar (yanlis tespitte uzun videoyu bozma)
+        if (isFinite(duration) && duration > 0 && duration <= 180 && video.currentTime < duration - 0.1) {
           video.currentTime = duration;
         }
         // Bazi reklamlarda duration NaN olur: hizlandirma yeterli

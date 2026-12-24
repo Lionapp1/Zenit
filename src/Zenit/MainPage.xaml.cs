@@ -791,6 +791,24 @@ public sealed partial class MainPage : Page
     }
 
     /// <summary>Sekme ikonunu sitenin favicon'u ile günceller.</summary>
+    private static void UpdateTabAudioIcon(TabEntry entry)
+    {
+        try
+        {
+            var core = entry.WebView.CoreWebView2;
+            if (core is null) return;
+            if (core.IsMuted)
+            {
+                entry.Tab.IconSource = new FontIconSource { Glyph = "\uE74F", FontSize = 14 };
+                return;
+            }
+        }
+        catch { }
+
+        // Sessiz değilse faviconu geri yükle
+        _ = UpdateTabIconAsync(entry.WebView, entry.Tab);
+    }
+
     private static async Task UpdateTabIconAsync(WebView2 webView, TabViewItem item)
     {
         try
@@ -1076,6 +1094,22 @@ public sealed partial class MainPage : Page
                 entry.WebView.Reload();
             }
         }));
+        var isMuted = false;
+        try { isMuted = entry.WebView.CoreWebView2?.IsMuted == true; } catch { }
+        flyout.Items.Add(CreateItem(isMuted ? "Sesi aç" : "Sekmeyi sessize al",
+            new FontIcon { Glyph = isMuted ? "\uE767" : "\uE74F", FontSize = 14 },
+            () =>
+            {
+                try
+                {
+                    if (entry.WebView.CoreWebView2 is not null)
+                    {
+                        entry.WebView.CoreWebView2.IsMuted = !entry.WebView.CoreWebView2.IsMuted;
+                        UpdateTabAudioIcon(entry);
+                    }
+                }
+                catch { }
+            }));
         flyout.Items.Add(CreateItem(entry.IsPinned ? "Sabiti kaldır" : "Sekmeyi sabitle",
             new FontIcon { Glyph = "\uE718", FontSize = 14 },
             () => TogglePin(entry)));
@@ -2248,6 +2282,142 @@ public sealed partial class MainPage : Page
         {
             ActiveView?.Reload();
         }
+    }
+
+    private void MenuFind_Click(object sender, RoutedEventArgs e) => ShowFindBar();
+
+    private void MenuPrint_Click(object sender, RoutedEventArgs e) => DoPrint();
+    private void PrintAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        DoPrint();
+    }
+
+    private void DoPrint()
+    {
+        try
+        {
+            ActiveView?.CoreWebView2?.ShowPrintUI(Microsoft.Web.WebView2.Core.CoreWebView2PrintDialogKind.Browser);
+        }
+        catch
+        {
+            ShowToast("Yazdırma bu sayfada kullanılamıyor.");
+        }
+    }
+
+    private void FindAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ShowFindBar();
+    }
+
+    private void ShowFindBar()
+    {
+        FindBar.Visibility = Visibility.Visible;
+        FindBox.Focus(FocusState.Programmatic);
+        FindBox.SelectAll();
+    }
+
+    private void HideFindBar()
+    {
+        FindBar.Visibility = Visibility.Collapsed;
+        FindStatus.Text = string.Empty;
+        // Seçimi temizlemek için boş aramayı değil, odağı geri vermek yeterli.
+        if (ActiveView is not null)
+        {
+            _ = ActiveView.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private async void FindBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Escape)
+        {
+            e.Handled = true;
+            HideFindBar();
+            return;
+        }
+
+        if (e.Key == Windows.System.VirtualKey.Enter)
+        {
+            e.Handled = true;
+            await RunFindAsync(forward: true);
+        }
+    }
+
+    private async void FindNext_Click(object sender, RoutedEventArgs e) => await RunFindAsync(forward: true);
+    private async void FindPrev_Click(object sender, RoutedEventArgs e) => await RunFindAsync(forward: false);
+    private void FindClose_Click(object sender, RoutedEventArgs e) => HideFindBar();
+
+    private async Task RunFindAsync(bool forward)
+    {
+        var query = FindBox.Text ?? string.Empty;
+        if (string.IsNullOrEmpty(query) || ActiveView?.CoreWebView2 is null)
+        {
+            FindStatus.Text = string.Empty;
+            return;
+        }
+
+        try
+        {
+            var q = JsonSerializer.Serialize(query);
+            var back = forward ? "false" : "true";
+            var script = "(function(){try{return !!window.find(" + q + ",false," + back + ",true,false,false,false);}catch(e){return false;}})()";
+            var result = await ActiveView.ExecuteScriptAsync(script);
+            var found = string.Equals(result?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+            FindStatus.Text = found ? string.Empty : "Bulunamadı";
+        }
+        catch
+        {
+            // Sayfa hazır değil
+        }
+    }
+
+    private void MenuZoomIn_Click(object sender, RoutedEventArgs e) => AdjustZoom(0.1);
+    private void MenuZoomOut_Click(object sender, RoutedEventArgs e) => AdjustZoom(-0.1);
+    private void MenuZoomReset_Click(object sender, RoutedEventArgs e) => SetZoom(1.0);
+
+    private void ZoomInAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        AdjustZoom(0.1);
+    }
+
+    private void ZoomOutAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        AdjustZoom(-0.1);
+    }
+
+    private void ZoomResetAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        SetZoom(1.0);
+    }
+
+    private void AdjustZoom(double delta)
+    {
+        if (ActiveView?.CoreWebView2 is null) return;
+        try
+        {
+#if !ZENIT_STUB
+            var next = Math.Clamp(ActiveView.ZoomFactor + delta, 0.25, 5.0);
+            ActiveView.ZoomFactor = next;
+#endif
+        }
+        catch { }
+    }
+
+    private void SetZoom(double factor)
+    {
+        if (ActiveView?.CoreWebView2 is null) return;
+        try
+        {
+#if !ZENIT_STUB
+            ActiveView.ZoomFactor = Math.Clamp(factor, 0.25, 5.0);
+#endif
+        }
+        catch { }
     }
 
     private async void MenuInstallApp_Click(object sender, RoutedEventArgs e)
