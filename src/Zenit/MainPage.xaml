@@ -130,9 +130,14 @@
       <Button x:Name="BtnMenu" Grid.Column="5"
               Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               AutomationProperties.Name="Menü">
-        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE712;" FontSize="16" />
+        <FontIcon x:Name="MenuIcon" FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE712;" FontSize="16"
+                  RenderTransformOrigin="0.5,0.5">
+          <FontIcon.RenderTransform>
+            <CompositeTransform x:Name="MenuIconTransform" />
+          </FontIcon.RenderTransform>
+        </FontIcon>
         <Button.Flyout>
-          <MenuFlyout Placement="BottomEdgeAlignedRight">
+          <MenuFlyout x:Name="MainMenuFlyout" Placement="BottomEdgeAlignedRight" Opened="MainMenuFlyout_Opened" Closed="MainMenuFlyout_Closed">
             <MenuFlyoutItem Text="Yeni Sekme" Click="MenuNewTab_Click">
               <MenuFlyoutItem.Icon>
                 <SymbolIcon Symbol="Add" />

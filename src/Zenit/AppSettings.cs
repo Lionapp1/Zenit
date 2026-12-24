@@ -38,6 +38,9 @@ public sealed class AppSettings
     /// <summary>Kullanıcı istemi olmayan açılır pencereleri engelle.</summary>
     public bool BlockPopups { get; set; } = true;
 
+    /// <summary>Başlangıçta atlanan güncelleme etiketi (kullanıcı "Bu sürümü atla" seçerse).</summary>
+    public string SkippedUpdateVersion { get; set; } = string.Empty;
+
     /// <summary>Yerel parola yöneticisi: oturum açma bilgilerini kaydetmeyi öner.</summary>
     public bool SavePasswords { get; set; } = true;
 

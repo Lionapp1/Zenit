@@ -2895,6 +2895,34 @@ public sealed partial class MainPage : Page
 
     private static Style SubtitleStyle => (Style)Application.Current.Resources["ZenitSubtitleStyle"];
 
+    private void MainMenuFlyout_Opened(object sender, object e) => AnimateMenuIcon(90, 0.9);
+    private void MainMenuFlyout_Closed(object sender, object e) => AnimateMenuIcon(0, 1.0);
+
+    private void AnimateMenuIcon(double rotation, double scale)
+    {
+        try
+        {
+            var sb = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+            void Add(string prop, double to, int ms)
+            {
+                var a = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+                {
+                    To = to,
+                    Duration = new Microsoft.UI.Xaml.Duration(TimeSpan.FromMilliseconds(ms)),
+                    EnableDependentAnimation = true,
+                };
+                Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(a, MenuIconTransform);
+                Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(a, prop);
+                sb.Children.Add(a);
+            }
+            Add("Rotation", rotation, 160);
+            Add("ScaleX", scale, 140);
+            Add("ScaleY", scale, 140);
+            sb.Begin();
+        }
+        catch { }
+    }
+
     private void MenuUpdate_Click(object sender, RoutedEventArgs e) => CheckUpdatesNow();
 
     /// <summary>Güncellemeyi denetler; varsa güncelleme penceresini açar.</summary>
@@ -2935,7 +2963,8 @@ public sealed partial class MainPage : Page
             await Task.Delay(TimeSpan.FromSeconds(3));
 
             var info = await UpdateService.CheckAsync();
-            if (info is not null)
+            if (info is not null &&
+                !string.Equals(info.Tag, AppSettings.Current.SkippedUpdateVersion, StringComparison.OrdinalIgnoreCase))
             {
                 await ShowUpdateDialogAsync(info);
             }
@@ -2948,13 +2977,13 @@ public sealed partial class MainPage : Page
 
     private async Task ShowUpdateDialogAsync(UpdateInfo info)
     {
-        var panel = new StackPanel { Spacing = 8, MinWidth = 420 };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 440 };
 
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         header.Children.Add(new FontIcon
         {
             Glyph = "\uE895",
-            FontSize = 24,
+            FontSize = 26,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitAccentBrush"],
         });
         header.Children.Add(new StackPanel
@@ -2963,58 +2992,89 @@ public sealed partial class MainPage : Page
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new TextBlock { Text = $"Zenit {info.Tag} hazır", FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
-                new TextBlock
-                {
-                    Text = $"Şu anki sürüm: v{UpdateService.CurrentVersion.ToString(3)}",
-                    Style = CaptionStyle,
-                },
+                new TextBlock { Text = $"Zenit {info.Tag} hazır", FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold },
+                new TextBlock { Text = $"Yüklü sürüm: v{UpdateService.CurrentVersion.ToString(3)}  •  Yeni sürüm: {info.Tag}", Style = CaptionStyle },
             },
         });
         panel.Children.Add(header);
 
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Güncelleme indirilir, doğrulanır ve kurulur. Kurulumdan sonra Zenit yeniden açılır.",
+            Style = CaptionStyle,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
         if (!string.IsNullOrWhiteSpace(info.ReleaseNotes))
         {
-            panel.Children.Add(new TextBlock { Text = "Yenilikler", Style = SectionStyle, Margin = new Thickness(0, 10, 0, 0) });
-            panel.Children.Add(new ScrollViewer
+            panel.Children.Add(new TextBlock { Text = "Yenilikler", Style = SectionStyle, Margin = new Thickness(0, 6, 0, 0) });
+            panel.Children.Add(new Border
             {
-                MaxHeight = 180,
-                Content = new TextBlock
+                Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitCardBrush"],
+                BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["ZenitDividerBrush"],
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(12),
+                Child = new ScrollViewer
                 {
-                    Text = info.ReleaseNotes.Length > 4000 ? info.ReleaseNotes[..4000] + "…" : info.ReleaseNotes,
-                    TextWrapping = TextWrapping.Wrap,
-                    FontSize = 12,
+                    MaxHeight = 220,
+                    Content = new TextBlock
+                    {
+                        Text = info.ReleaseNotes.Length > 4000 ? info.ReleaseNotes[..4000] + "…" : info.ReleaseNotes,
+                        TextWrapping = TextWrapping.Wrap,
+                        FontSize = 12,
+                        IsTextSelectionEnabled = true,
+                    },
                 },
             });
         }
 
-        panel.Children.Add(new TextBlock
+        panel.Children.Add(new HyperlinkButton
         {
-            Text = "Güncelleme indirilip kurulacak; ardından Zenit otomatik olarak yeniden açılacak.",
-            Style = CaptionStyle,
-            Margin = new Thickness(0, 8, 0, 0),
+            Content = "Sürüm sayfasını aç",
+            NavigateUri = new Uri($"https://github.com/Lionapp1/Zenit/releases/tag/{info.Tag}"),
+            Padding = new Thickness(0),
         });
 
         var dialog = new ContentDialog
         {
-            Title = "Güncelleme hazır",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 380 },
-            PrimaryButtonText = "Güncelle ve Yeniden Başlat",
-            CloseButtonText = "Daha Sonra",
+            Title = "Güncelleme",
+            Content = new ScrollViewer { Content = panel, MaxHeight = 430 },
+            PrimaryButtonText = "Güncelle ve yeniden başlat",
+            SecondaryButtonText = "Bu sürümü atla",
+            CloseButtonText = "Daha sonra",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        var result = await dialog.ShowAsync();
+        if (result == ContentDialogResult.Secondary)
+        {
+            AppSettings.Current.SkippedUpdateVersion = info.Tag;
+            AppSettings.Save();
+            ShowToast("Bu sürüm atlandı.", success: true);
+            return;
+        }
+
+        if (result != ContentDialogResult.Primary)
         {
             return;
         }
 
-        var progressBar = new ProgressBar { IsIndeterminate = true, Maximum = 1 };
+        var progressBar = new ProgressBar { IsIndeterminate = true, Maximum = 1, Minimum = 0 };
         var statusText = new TextBlock { Text = "Bağlanılıyor…", Style = CaptionStyle };
-        var progressPanel = new StackPanel { Spacing = 10, MinWidth = 380 };
+        var percentText = new TextBlock { Text = "%0", FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right, Opacity = 0.8 };
+        var top = new Grid();
+        top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        top.Children.Add(statusText);
+        Grid.SetColumn(percentText, 1);
+        top.Children.Add(percentText);
+
+        var progressPanel = new StackPanel { Spacing = 10, MinWidth = 420 };
+        progressPanel.Children.Add(top);
         progressPanel.Children.Add(progressBar);
-        progressPanel.Children.Add(statusText);
+        progressPanel.Children.Add(new TextBlock { Text = $"Paket: Zenit-Setup ({info.Tag})", Style = CaptionStyle });
 
         var progressDialog = new ContentDialog
         {
@@ -3027,9 +3087,11 @@ public sealed partial class MainPage : Page
 
         var progress = new Progress<double>(value => DispatcherQueue.TryEnqueue(() =>
         {
+            var v = Math.Clamp(value, 0, 1);
             progressBar.IsIndeterminate = false;
-            progressBar.Value = value;
-            statusText.Text = $"%{Math.Round(value * 100)} indirildi";
+            progressBar.Value = v;
+            percentText.Text = $"%{Math.Round(v * 100)}";
+            statusText.Text = v >= 1 ? "İndirme tamamlandı, doğrulanıyor…" : "İndiriliyor…";
         }));
 
         string setupPath;
