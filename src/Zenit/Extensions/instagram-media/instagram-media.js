@@ -49,7 +49,7 @@
   }
 
   function toast(message) {
-    post({ zenitToast: message });
+    post({ zenitToast: true, message: String(message || '') });
   }
 
   function isReelContext() {
@@ -364,6 +364,18 @@
       'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M12 3v12"></path><path d="M7 11l5 5 5-5"></path><path d="M4 20h16"></path></svg>' +
       '<span></span>';
+
+    // Dogrudan dinleyici: window yakalamasi kacarsa bile calissin
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onButtonClick(e);
+    }, true);
+    btn.addEventListener('pointerup', function (e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      onButtonClick(e);
+    }, true);
 
     btn.addEventListener('pointerenter', function () {
       clearTimeout(hideTimer);

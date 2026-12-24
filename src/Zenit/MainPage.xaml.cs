@@ -1033,9 +1033,13 @@ public sealed partial class MainPage : Page
                 return;
             }
 
-            if (root.TryGetProperty("zenitToast", out _))
+            if (root.TryGetProperty("zenitToast", out var toastProp))
             {
                 var toastMessage = root.TryGetProperty("message", out var tm) ? tm.GetString() ?? string.Empty : string.Empty;
+                if (string.IsNullOrWhiteSpace(toastMessage) && toastProp.ValueKind == JsonValueKind.String)
+                {
+                    toastMessage = toastProp.GetString() ?? string.Empty;
+                }
                 if (!string.IsNullOrWhiteSpace(toastMessage))
                 {
                     ShowToast(toastMessage);
