@@ -2341,6 +2341,17 @@ public sealed partial class MainPage : Page
     private void FindAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
+        if (FindBar.Visibility == Visibility.Visible)
+        {
+            if (FindBox.FocusState != FocusState.Unfocused)
+            {
+                HideFindBar();
+                return;
+            }
+            FindBox.Focus(FocusState.Programmatic);
+            FindBox.SelectAll();
+            return;
+        }
         ShowFindBar();
     }
 
