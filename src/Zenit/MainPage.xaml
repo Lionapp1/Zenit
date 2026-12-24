@@ -159,6 +159,11 @@
                 <SymbolIcon Symbol="Setting" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
+            <MenuFlyoutItem Text="Güncellemeleri Denetle" Click="MenuUpdate_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="Sync" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem Text="Uygulama Olarak Yükle" Click="MenuInstallApp_Click">
               <MenuFlyoutItem.Icon>
