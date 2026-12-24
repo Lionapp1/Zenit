@@ -2397,25 +2397,28 @@ public sealed partial class MainPage : Page
 
     private void AdjustZoom(double delta)
     {
-        if (ActiveView?.CoreWebView2 is null) return;
+        var view = ActiveView;
+        if (view?.CoreWebView2 is null) return;
         try
         {
-#if !ZENIT_STUB
-            var next = Math.Clamp(ActiveView.ZoomFactor + delta, 0.25, 5.0);
-            ActiveView.ZoomFactor = next;
-#endif
+            var prop = view.GetType().GetProperty("ZoomFactor");
+            if (prop is null || !prop.CanRead || !prop.CanWrite) return;
+            var current = prop.GetValue(view) is double d ? d : 1.0;
+            var next = Math.Clamp(current + delta, 0.25, 5.0);
+            prop.SetValue(view, next);
         }
         catch { }
     }
 
     private void SetZoom(double factor)
     {
-        if (ActiveView?.CoreWebView2 is null) return;
+        var view = ActiveView;
+        if (view?.CoreWebView2 is null) return;
         try
         {
-#if !ZENIT_STUB
-            ActiveView.ZoomFactor = Math.Clamp(factor, 0.25, 5.0);
-#endif
+            var prop = view.GetType().GetProperty("ZoomFactor");
+            if (prop is null || !prop.CanWrite) return;
+            prop.SetValue(view, Math.Clamp(factor, 0.25, 5.0));
         }
         catch { }
     }
