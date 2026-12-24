@@ -24,7 +24,7 @@
 | **Kararlılık** | Sayfa açılamazsa anlaşılır Türkçe hata ekranı (sunucu bulunamadı, bağlantı yok, zaman aşımı, sertifika…) ve tek tıkla **Tekrar dene** / **Ana sayfa** |
 | **Eklentiler** | Zenit userscript sistemi + **Chrome eklentileri (WebView2)** + **Eklenti Mağazası**; 9 yerleşik eklenti, anında aç/kapat |
 | **Görünüm** | Her zaman aydınlık: 4 ışık tonu (Berrak, Buz, Kum, Adaçayı), 4 vurgu rengi, buzlu cam üst bar, kompakt yerleşim |
-| **Performans** | WebView2 ortamı açılışta önceden hazırlanır, arka plan sekmeleri askıya alınır, sekmeler tembel başlatılır, medya indirmeleri diske akışla yazılır, eklentiler hedefli tarama yapar |
+| **Performans** | WebView2 ortamı açılışta önceden hazırlanır, sekmeler tembel başlatılır, arka plan sekmeleri kısa gecikmeyle askıya alınır, eklentiler yalnızca yeni öğeleri toplu işler (ağır tarama yok), medya indirmeleri diske akışla yazılır |
 
 ## Yerleşik eklentiler
 
@@ -138,7 +138,7 @@ Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
 `main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.8.5`) push edildiğinde GitHub Release otomatik oluşturulur:
 
 ```bash
-git tag v2.11.0 && git push origin v2.11.0
+git tag v2.12.0 && git push origin v2.12.0
 ```
 
 ## Proje yapısı

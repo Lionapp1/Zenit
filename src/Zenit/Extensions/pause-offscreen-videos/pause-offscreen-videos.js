@@ -1,6 +1,7 @@
 // Gorunmeyen Videolari Duraklat - Zenit eklentisi
-// Ekrandan cikan videolari 1.2 sn sonra duraklatir; geri gelince yalnizca
-// bizim duraklattigimiz video devam eder. Yalnizca yeni eklenen ogeler taranir.
+// Ekrandan tamamen cikan videolari duraklatir; geri gelince yalnizca bizim
+// duraklattigimiz video devam eder. Canli yayinlara, bilinmeyen sureli
+// videolara ve tam ekran oynatima dokunmaz. Yalnizca yeni eklenen ogeler taranir.
 (function () {
   'use strict';
 
@@ -12,52 +13,124 @@
     return;
   }
 
-  var PAUSE_DELAY = 1200;
-  var RESUME_DELAY = 300;
+  var PAUSE_DELAY = 2200;
+  var RESUME_DELAY = 160;
+  var RESUME_RATIO = 0.35;
+  var pausedVideos = new Set();
+  var observedVideos = new Set();
+
+  function cancelTimer(video) {
+    if (video.__zenitTimer) {
+      clearTimeout(video.__zenitTimer);
+      video.__zenitTimer = 0;
+    }
+  }
+
+  function onPlay() {
+    var video = this;
+    if (video.__zenitPaused) {
+      video.__zenitPaused = false;
+      pausedVideos.delete(video);
+    }
+    cancelTimer(video);
+  }
+
+  function scheduleResume(video) {
+    cancelTimer(video);
+    video.__zenitTimer = setTimeout(function () {
+      video.__zenitTimer = 0;
+      if (!video.__zenitPaused || !video.isConnected || !video.paused) {
+        video.__zenitPaused = false;
+        pausedVideos.delete(video);
+        return;
+      }
+      if (video.__zenitOffscreen) {
+        return; // hala ekran disinda: bizim duraklattigimiz bilgisini koru
+      }
+      // Site bu arada videoyu kendisi duraklattiysa (tam ekran, reels gecisi vb.)
+      // zorla oynatmayiz.
+      if (document.fullscreenElement && document.fullscreenElement.contains(video)) {
+        return;
+      }
+      var r = video.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40 || r.bottom <= 0 || r.top >= window.innerHeight ||
+          r.right <= 0 || r.left >= window.innerWidth) {
+        return;
+      }
+      if (!isFinite(video.duration) || video.duration <= 0) {
+        return;
+      }
+      video.__zenitPaused = false;
+      pausedVideos.delete(video);
+      try {
+        var play = video.play();
+        if (play && play.catch) {
+          play.catch(function () {});
+        }
+      } catch (e) {}
+    }, RESUME_DELAY);
+  }
+
+  function schedulePause(video) {
+    cancelTimer(video);
+    video.__zenitTimer = setTimeout(function () {
+      video.__zenitTimer = 0;
+      if (!video.__zenitOffscreen || video.paused || !video.isConnected || video.__zenitPaused) {
+        return;
+      }
+      // Canli yayin (sonsuz sure) veya hazir olmayan video duraklatilmaz
+      if (!isFinite(video.duration) || video.duration <= 0) {
+        return;
+      }
+      // Tam ekranda oynatilan videoya dokunma
+      if (document.fullscreenElement && document.fullscreenElement.contains(video)) {
+        return;
+      }
+      try {
+        video.pause();
+        if (video.paused) {
+          video.__zenitPaused = true;
+          pausedVideos.add(video);
+        }
+      } catch (e) {}
+    }, PAUSE_DELAY);
+  }
 
   var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
       var video = entry.target;
 
-      if (!entry.isIntersecting) {
-        if (video.paused) {
-          return;
-        }
-
-        video.__zenitResume = true;
-        clearTimeout(video.__zenitTimer);
-        video.__zenitTimer = setTimeout(function () {
-          try {
-            if (!video.paused && video.__zenitResume) {
-              video.pause();
-              video.__zenitPaused = true;
-            }
-          } catch (e) {}
-        }, PAUSE_DELAY);
-      } else {
-        clearTimeout(video.__zenitTimer);
+      if (entry.isIntersecting) {
+        cancelTimer(video);
+        video.__zenitOffscreen = false;
         if (video.__zenitPaused) {
-          video.__zenitPaused = false;
-          if (video.__zenitResume) {
-            video.__zenitResume = false;
-            setTimeout(function () {
-              try {
-                var p = video.play();
-                if (p && p.catch) {
-                  p.catch(function () {});
-                }
-              } catch (e) {}
-            }, RESUME_DELAY);
+          // Kismen gorunen videoyu hemen oynatma; tam gorunur olunca devam et
+          if (entry.intersectionRatio >= RESUME_RATIO) {
+            scheduleResume(video);
           }
         }
-        video.__zenitResume = false;
+        continue;
       }
-    });
-  }, { root: null, threshold: 0 });
+
+      // Tamamen ekran disinda (kismen gorunen videolara dokunmayiz)
+      video.__zenitOffscreen = true;
+      cancelTimer(video);
+      if (video.paused || video.__zenitPaused) {
+        continue;
+      }
+      if (!isFinite(video.duration) || video.duration <= 0) {
+        continue;
+      }
+      schedulePause(video);
+    }
+  }, { root: null, threshold: [0, RESUME_RATIO] });
 
   function observeVideo(video) {
-    if (!video.dataset.zenitObserved) {
-      video.dataset.zenitObserved = '1';
+    if (!video.__zenitObserved) {
+      video.__zenitObserved = true;
+      observedVideos.add(video);
+      video.addEventListener('play', onPlay);
       observer.observe(video);
     }
   }
@@ -70,55 +143,100 @@
       if (root.tagName === 'VIDEO') {
         observeVideo(root);
       }
-      root.querySelectorAll('video').forEach(observeVideo);
+      if (root.querySelectorAll) {
+        var list = root.querySelectorAll('video');
+        for (var i = 0; i < list.length; i++) {
+          observeVideo(list[i]);
+        }
+      }
     } catch (e) {}
   }
 
   var pending = [];
-  var scheduled = false;
+  var MAX_PENDING = 100;
+  var flushTimer = 0;
 
-  function schedule(root) {
-    pending.push(root);
-    if (scheduled) {
+  function flushPending() {
+    clearTimeout(flushTimer);
+    flushTimer = 0;
+    var nodes = pending;
+    pending = [];
+
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i] && nodes[i].isConnected) {
+        scan(nodes[i]);
+      }
+    }
+  }
+
+  function enqueue(node) {
+    pending.push(node);
+    if (pending.length >= MAX_PENDING) {
+      flushPending();
       return;
     }
-    scheduled = true;
-    setTimeout(function () {
-      scheduled = false;
-      var nodes = pending;
-      pending = [];
-      nodes.forEach(scan);
-    }, 400);
+    if (!flushTimer) {
+      flushTimer = setTimeout(flushPending, 300);
+    }
   }
 
   var domObserver = null;
+  var disabled = false;
+
+  function cleanup() {
+    disabled = true;
+    if (domObserver) {
+      domObserver.disconnect();
+      domObserver = null;
+    }
+    observer.disconnect();
+    clearTimeout(flushTimer);
+    flushTimer = 0;
+    pending = [];
+
+    observedVideos.forEach(function (video) {
+      try {
+        cancelTimer(video);
+        video.removeEventListener('play', onPlay);
+        if (video.__zenitPaused && video.isConnected && video.paused) {
+          var play = video.play();
+          if (play && play.catch) {
+            play.catch(function () {});
+          }
+        }
+      } catch (e) {}
+      video.__zenitPaused = false;
+      video.__zenitObserved = false;
+      video.__zenitOffscreen = false;
+    });
+    observedVideos.clear();
+    pausedVideos.clear();
+  }
+
+  if (window.__zenit) {
+    window.__zenit.onDisable(cleanup);
+  }
 
   function start() {
+    if (disabled) {
+      return;
+    }
     scan(document.documentElement);
     domObserver = new MutationObserver(function (mutations) {
-      mutations.forEach(function (m) {
-        m.addedNodes.forEach(function (n) {
-          if (n.nodeType === 1) {
-            schedule(n);
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          if (added[j].nodeType === 1) {
+            enqueue(added[j]);
           }
-        });
-      });
+        }
+      }
     });
     domObserver.observe(document.documentElement, { childList: true, subtree: true });
-
-    if (window.__zenit) {
-      window.__zenit.onDisable(function () {
-        observer.disconnect();
-        if (domObserver) {
-          domObserver.disconnect();
-          domObserver = null;
-        }
-      });
-    }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
+    document.addEventListener('DOMContentLoaded', start, { once: true });
   } else {
     start();
   }

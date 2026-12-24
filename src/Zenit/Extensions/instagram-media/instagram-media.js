@@ -1,7 +1,8 @@
 // Instagram Medya Indirici - Zenit eklentisi
-// Instagram'da görsel/video üzerine gelince yüzen "Görseli indir" / "Videoyu indir"
-// düğmesi gösterir. Video adresleri blob (MSE) olduğunda ağ üzerinden geçen mp4
-// istekleri yakalanır; indirme işini WebView2 çerezleriyle ana uygulama yapar.
+// Instagram'da gorsel/video uzerine gelince yuzen "Gorseli indir" / "Videoyu indir"
+// dugmesi gosterir. Video adresleri blob (MSE) oldugunda ag uzerinden gecen mp4
+// istekleri yakalanir; indirme isini WebView2 cerezleriyle ana uygulama yapar.
+// Hover ve kaydirma isleri seyrek/birlesik calisir; sayfa akiciligi bozulmaz.
 (function () {
   'use strict';
 
@@ -20,11 +21,19 @@
   window.__zenitIgMedia = true;
 
   var BTN_ID = 'zenit-ig-media-btn';
+  var MP4_RE = /\.mp4(?:[?#&]|$)/i;
   var btn = null;
-  var current = null;      // { el, kind }
+  var btnW = 0;
+  var btnH = 0;
+  var current = null;      // { el, kind, url }
   var showTimer = 0;
   var hideTimer = 0;
-  var mp4s = [];           // en yeni mp4 adresi başta
+  var resolveTimer = 0;
+  var scrollRaf = 0;
+  var pendingTarget = null;
+  var pendingX = 0;
+  var pendingY = 0;
+  var mp4s = [];           // en yeni mp4 adresi basta
   var origOpen = null;
   var origFetch = null;
   var MAX_MP4 = 24;
@@ -33,7 +42,7 @@
     try {
       window.chrome.webview.postMessage(obj);
     } catch (e) {
-      // WebView2 mesaj kanalı yok
+      // WebView2 mesaj kanali yok
     }
   }
 
@@ -45,11 +54,11 @@
 
   function recordMp4(raw) {
     try {
-      if (!raw || typeof raw !== 'string') {
+      if (!raw || typeof raw !== 'string' || !MP4_RE.test(raw)) {
         return;
       }
       var u = new URL(raw, location.href).href;
-      if (!/^https?:/i.test(u) || u.toLowerCase().indexOf('.mp4') === -1) {
+      if (!/^https?:/i.test(u)) {
         return;
       }
       var i = mp4s.indexOf(u);
@@ -61,7 +70,7 @@
         mp4s.length = MAX_MP4;
       }
     } catch (e) {
-      // Geçersiz adres
+      // Gecersiz adres
     }
   }
 
@@ -70,12 +79,12 @@
       var entries = performance.getEntriesByType('resource') || [];
       for (var i = 0; i < entries.length; i++) {
         var n = entries[i].name || '';
-        if (n.toLowerCase().indexOf('.mp4') !== -1) {
+        if (MP4_RE.test(n)) {
           recordMp4(n);
         }
       }
     } catch (e) {
-      // performance erişilemedi
+      // performance erisilemedi
     }
   }
 
@@ -102,13 +111,13 @@
     }
   } catch (e) {}
 
-  // ----- Medya seçimi -----
+  // ----- Medya secimi -----
 
   function bestImageUrl(img) {
     var source = img.src || '';
     var currentSrc = img.currentSrc || '';
 
-    // srcset'teki en büyük genişlikli aday (Instagram yüksek çözünürlük verir)
+    // srcset'teki en buyuk genislikli aday (Instagram yuksek cozunurluk verir)
     if (img.srcset) {
       var best = '';
       var bestWeight = -1;
@@ -162,8 +171,10 @@
       }
     }
 
-    // blob: adresi doğrudan indirilemez: ağdan geçen son mp4 adresini kullan
-    scanPerformance();
+    // blob: adresi dogrudan indirilemez: agdan gecen son mp4 adresini kullan
+    if (!mp4s.length) {
+      scanPerformance();
+    }
     return mp4s.length ? mp4s[0] : '';
   }
 
@@ -207,14 +218,14 @@
       return null;
     }
 
-    // 1) Doğrudan medya veya alt öğesi
+    // 1) Dogrudan medya veya alt ogesi
     var near = target.closest ? target.closest('img,video') : null;
     var media = validateElement(near);
     if (media) {
       return media;
     }
 
-    // 2) Üzerini örten katmanları aşarak görsel/video ara (Instagram sık kullanır)
+    // 2) Uzerini orten katmanlari asarak gorsel/video ara (Instagram sik kullanir)
     try {
       var stack = document.elementsFromPoint(e.clientX, e.clientY) || [];
       for (var i = 0; i < stack.length; i++) {
@@ -223,7 +234,7 @@
           continue;
         }
         if (t.id === BTN_ID) {
-          return null; // düğmenin üzerindeyiz
+          return null; // dugmenin uzerindeyiz
         }
         if (t.tagName === 'IMG' || t.tagName === 'VIDEO') {
           var found = validateElement(t);
@@ -237,7 +248,7 @@
     return null;
   }
 
-  // ----- Yüzen düğme -----
+  // ----- Yuzen dugme -----
 
   function ensureButton() {
     if (btn) {
@@ -271,7 +282,7 @@
       'user-select:none',
       '-webkit-user-select:none',
       'touch-action:manipulation',
-      'transition:background .15s ease,transform .15s ease',
+      'transition:background .15s ease'
     ].join(';') + ';';
 
     btn.innerHTML =
@@ -309,12 +320,15 @@
       return;
     }
 
-    var bw = btn.offsetWidth || 124;
-    var bh = btn.offsetHeight || 34;
-    var left = Math.min(Math.max(8, r.right - bw - 10), Math.max(8, window.innerWidth - bw - 8));
+    if (!btnW) {
+      btnW = btn.offsetWidth || 124;
+      btnH = btn.offsetHeight || 34;
+    }
+
+    var left = Math.min(Math.max(8, r.right - btnW - 10), Math.max(8, window.innerWidth - btnW - 8));
     var top = Math.max(8, r.top + 10);
-    if (top + bh > window.innerHeight - 8) {
-      top = Math.max(8, r.bottom - bh - 10);
+    if (top + btnH > window.innerHeight - 8) {
+      top = Math.max(8, r.bottom - btnH - 10);
     }
     btn.style.left = Math.round(left) + 'px';
     btn.style.top = Math.round(top) + 'px';
@@ -328,6 +342,8 @@
     var span = btn.querySelector('span');
     if (span && span.textContent !== label) {
       span.textContent = label;
+      btnW = 0;
+      btnH = 0;
     }
     btn.setAttribute('aria-label', label);
   }
@@ -336,6 +352,10 @@
     var b = ensureButton();
     updateButtonLabel(media);
     b.style.display = 'inline-flex';
+    if (!btnW) {
+      btnW = b.offsetWidth || 124;
+      btnH = b.offsetHeight || 34;
+    }
     positionButton(media.el);
   }
 
@@ -426,8 +446,8 @@
     return t === btn || (t instanceof Node && btn.contains(t));
   }
 
-  // Instagram'ın belge/kök düzeyindeki yakalama dinleyicileri düğme tıklamasını
-  // görmeden önce olayı window yakalama aşamasında durdururuz.
+  // Instagram'in belge/kok duzeyindeki yakalama dinleyicileri dugme tiklamasini
+  // gormeden once olayi window yakalama asamasinda durdururuz.
   function swallowButtonEvent(e) {
     if (isButtonEvent(e)) {
       e.stopImmediatePropagation();
@@ -445,7 +465,7 @@
 
   var SWALLOWED_EVENTS = [
     'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'dblclick',
-    'contextmenu', 'touchstart', 'touchend', 'wheel',
+    'contextmenu', 'touchstart', 'touchend', 'wheel'
   ];
 
   function onButtonClick(e) {
@@ -470,22 +490,35 @@
       zenitMediaDownload: true,
       url: url,
       filename: buildName(media.kind, url),
-      kind: media.kind,
+      kind: media.kind
     });
     hide();
   }
 
-  // ----- Olaylar -----
+  // ----- Olaylar (hover ve kaydirma seyrek islenir) -----
 
-  function onPointerOver(e) {
-    var target = e.target;
-    if (btn && target instanceof Element && (target.id === BTN_ID || (target.closest && target.closest('#' + BTN_ID)))) {
-      clearTimeout(hideTimer);
-      hideTimer = 0;
+  function resolveHover() {
+    resolveTimer = 0;
+    var target = pendingTarget;
+    pendingTarget = null;
+    if (!target || !(target instanceof Element) || !target.isConnected) {
+      if (current || (btn && btn.style.display !== 'none')) {
+        scheduleHide(260);
+      }
       return;
     }
 
-    var media = mediaFromEvent(e);
+    // Dugmenin uzerinde bekliyorsak gizleme
+    if (btn && btn.style.display !== 'none') {
+      var br = btn.getBoundingClientRect();
+      if (pendingX >= br.left && pendingX <= br.right && pendingY >= br.top && pendingY <= br.bottom) {
+        clearTimeout(hideTimer);
+        hideTimer = 0;
+        return;
+      }
+    }
+
+    var media = mediaFromEvent({ target: target, clientX: pendingX, clientY: pendingY });
     if (!media) {
       if (current || (btn && btn.style.display !== 'none')) {
         scheduleHide(260);
@@ -509,7 +542,33 @@
     }
   }
 
-  function onScroll() {
+  function onPointerOver(e) {
+    var target = e.target;
+    if (btn && target instanceof Element && (target.id === BTN_ID || (target.closest && target.closest('#' + BTN_ID)))) {
+      clearTimeout(hideTimer);
+      hideTimer = 0;
+      clearTimeout(resolveTimer);
+      resolveTimer = 0;
+      pendingTarget = null;
+      return;
+    }
+
+    pendingTarget = target;
+    pendingX = e.clientX;
+    pendingY = e.clientY;
+    // Gercek debounce: imlec hareket ederken hicbir DOM/geometri isi yapilmaz;
+    // yalnizca imlec durunca (70 ms) medya bir kez cozulur.
+    clearTimeout(resolveTimer);
+    resolveTimer = setTimeout(resolveHover, 70);
+  }
+
+  function onPointerLeave() {
+    if (current || (btn && btn.style.display !== 'none')) {
+      scheduleHide(220);
+    }
+  }
+
+  function updateScrollPosition() {
     if (!btn || btn.style.display === 'none' || !current || !current.el) {
       return;
     }
@@ -525,6 +584,16 @@
     }
   }
 
+  function onScroll() {
+    if (scrollRaf || !btn || btn.style.display === 'none' || !current || !current.el) {
+      return;
+    }
+    scrollRaf = requestAnimationFrame(function () {
+      scrollRaf = 0;
+      updateScrollPosition();
+    });
+  }
+
   function onResize() {
     if (btn && btn.style.display !== 'none' && current && current.el) {
       positionButton(current.el);
@@ -534,12 +603,20 @@
   function cleanup() {
     clearTimeout(showTimer);
     clearTimeout(hideTimer);
+    clearTimeout(resolveTimer);
+    if (scrollRaf) {
+      cancelAnimationFrame(scrollRaf);
+      scrollRaf = 0;
+    }
     showTimer = 0;
     hideTimer = 0;
+    resolveTimer = 0;
+    pendingTarget = null;
     current = null;
 
     document.removeEventListener('pointerover', onPointerOver, true);
     document.removeEventListener('scroll', onScroll, true);
+    document.documentElement.removeEventListener('pointerleave', onPointerLeave);
     window.removeEventListener('resize', onResize, true);
     window.removeEventListener('click', onWindowClick, true);
     SWALLOWED_EVENTS.forEach(function (name) {
@@ -550,6 +627,8 @@
       btn.parentNode.removeChild(btn);
     }
     btn = null;
+    btnW = 0;
+    btnH = 0;
 
     try {
       if (origOpen) {
@@ -568,6 +647,7 @@
 
   document.addEventListener('pointerover', onPointerOver, true);
   document.addEventListener('scroll', onScroll, true);
+  document.documentElement.addEventListener('pointerleave', onPointerLeave);
   window.addEventListener('resize', onResize, true);
   window.addEventListener('click', onWindowClick, true);
   SWALLOWED_EVENTS.forEach(function (name) {

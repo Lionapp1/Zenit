@@ -1,7 +1,7 @@
 // En Iyi Kalite Gorsel Indir - Zenit eklentisi
-// X, Instagram, Threads ve Pinterest'te sag tik / indir aninda gorselin
-// mumkun olan en yuksek cozunurluklu adresini kullanir.
-// pointerdown'da calisir: WebView2 menuyu olusturmadan once src guncellenmis olur.
+// X, Instagram, Threads ve Pinterest'te sag tik aninda gorselin mumkun olan
+// en yuksek cozunurluklu adresini kullanir. Normal sol tiklamalara dokunmaz;
+// yalnizca sag tus (veya Alt + sol tik) ile calisir.
 (function () {
   'use strict';
 
@@ -14,12 +14,15 @@
 
     // X / Threads: pbs.twimg.com ...?name=small|medium -> orig
     if (/twimg\.com/.test(src) && /[?&]name=/.test(src)) {
-      img.src = src.replace(/([?&]name=)[^&]+/, '$1orig');
+      var big = src.replace(/([?&]name=)[^&]+/, '$1orig');
+      if (big !== src) {
+        img.src = big;
+      }
       return;
     }
 
     // Instagram / Threads: srcset'teki en buyuk aday
-    if (img.srcset) {
+    if (/(^|\.)(cdninstagram\.com|instagram\.com|threads\.(net|com))$/.test(location.hostname) && img.srcset) {
       var best = '';
       var bestW = 0;
       img.srcset.split(',').forEach(function (part) {
@@ -33,20 +36,25 @@
       });
       if (best && best !== src) {
         img.src = best;
-        return;
       }
+      return;
     }
 
     // Pinterest: /236x/, /474x/, /564x/ -> /originals/
     if (/pinimg\.com/.test(src)) {
-      var big = src.replace(/\/(?:\d+x\d*|\d+x)\//, '/originals/');
-      if (big !== src) {
-        img.src = big;
+      var original = src.replace(/\/(?:\d+x\d*|\d+x)\//, '/originals/');
+      if (original !== src) {
+        img.src = original;
       }
     }
   }
 
   function handler(e) {
+    // Yalnizca sag tus (pointerdown/contextmenu) veya Alt + sol tik
+    if (e.type === 'pointerdown' && e.button !== 2 && !(e.button === 0 && e.altKey)) {
+      return;
+    }
+
     var el = e.target;
     while (el && el.tagName !== 'IMG') {
       el = el.parentElement;

@@ -96,7 +96,7 @@ public sealed partial class MainPage : Page
             MaxWidth = 150,
         };
 
-        var entry = new TabEntry { WebView = webView, PendingUrl = url };
+        var entry = new TabEntry { WebView = webView, HostGrid = host, PendingUrl = url };
 
         var item = new TabViewItem
         {
@@ -260,12 +260,25 @@ public sealed partial class MainPage : Page
         try
         {
             await webView.EnsureCoreWebView2Async(await WebViewEnvironment.GetAsync());
-            if (!WebViewHost.Children.OfType<Grid>().Any(g => g.Children.Contains(webView)))
+            if (!WebViewHost.Children.Contains(entry.HostGrid))
             {
                 return; // sekme bu sırada kapatılmış
             }
 
-            AttachCoreEvents(entry);
+            try
+            {
+                // Belge betikleri (arayuz/eklentiler/sag tik) kaydedilmeden sayfayi baslatma
+                await AttachCoreEvents(entry);
+            }
+            catch
+            {
+                // Betik kaydi basarisiz olsa da sayfa acilmaya devam etsin
+            }
+
+            if (!WebViewHost.Children.Contains(entry.HostGrid))
+            {
+                return; // sekme bu sirada kapatilmis
+            }
 
             if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
             {
@@ -299,11 +312,11 @@ public sealed partial class MainPage : Page
     /// Bir WebView'in tüm olaylarını ve tarayıcı ayarlarını tek yerden bağlar
     /// (hem ilk sekme hem sonradan başlatılan sekmeler aynı yolu kullanır).
     /// </summary>
-    private void AttachCoreEvents(TabEntry entry)
+    private Task AttachCoreEvents(TabEntry entry)
     {
         if (entry.EventsAttached)
         {
-            return;
+            return entry.ScriptsReady ?? Task.CompletedTask;
         }
 
         entry.EventsAttached = true;
@@ -340,7 +353,6 @@ public sealed partial class MainPage : Page
         {
             // Eski WebView2 sürümünde olmayabilir
         }
-        _ = core.AddScriptToExecuteOnDocumentCreatedAsync(BuildDocumentScript());
         PrivacyService.Apply(core);
 
         core.WebMessageReceived += (s, e) => OnWebMessage(webView, e);
@@ -447,6 +459,22 @@ public sealed partial class MainPage : Page
             };
             SavePath();
         };
+
+        // Belge betikleri (arayuz/eklentiler/sag tik) yuklenmeden once kaydedilsin
+        entry.ScriptsReady = RegisterDocumentScriptsAsync(core);
+        return entry.ScriptsReady;
+    }
+
+    private static async Task RegisterDocumentScriptsAsync(CoreWebView2 core)
+    {
+        try
+        {
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(BuildDocumentScript());
+        }
+        catch
+        {
+            // Eski WebView2 surumunde basarisiz olsa bile gezinme devam eder
+        }
     }
 
     private void UpdateTabHeader(TabViewItem item, string title)
@@ -656,12 +684,7 @@ public sealed partial class MainPage : Page
         "      var style = document.createElement('style');" +
         "      style.id = 'zenit-ui-enhance';" +
         "      style.textContent = " +
-        "        'html{scrollbar-width:thin;scrollbar-color:rgba(120,120,128,.45) transparent;}' +" +
-        "        '*::-webkit-scrollbar{width:8px;height:8px;}' +" +
-        "        '*::-webkit-scrollbar-track{background:transparent;}' +" +
-        "        '*::-webkit-scrollbar-thumb{background:rgba(120,120,128,.45);border-radius:999px;border:2px solid transparent;background-clip:padding-box;}' +" +
-        "        '*::-webkit-scrollbar-thumb:hover{background:rgba(120,120,128,.7);border:2px solid transparent;background-clip:padding-box;}' +" +
-        "        '*::-webkit-scrollbar-corner{background:transparent;}';" +
+        "        'html{scrollbar-width:thin;scrollbar-color:rgba(120,120,128,.45) transparent;}';" +
         "      var root = document.documentElement || document.head || document.body;" +
         "      if (root) root.appendChild(style);" +
         "      else document.addEventListener('DOMContentLoaded', inject, {once:true});" +
@@ -691,9 +714,9 @@ public sealed partial class MainPage : Page
         "  }" +
         "  document.addEventListener('contextmenu', function (e) {" +
         "    var x = e.clientX, y = e.clientY;" +
-        "    var media = mediaAt(x,y);" +
         "    setTimeout(function () {" +
         "      if (!e.defaultPrevented) { return; }" +
+        "      var media = mediaAt(x,y);" +
         "      var el = document.activeElement;" +
         "      var editable = !!(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable));" +
         "      var sel = String(window.getSelection ? window.getSelection() : '');" +
@@ -954,8 +977,7 @@ public sealed partial class MainPage : Page
         if (item.Tag is TabEntry entry)
         {
             try { entry.WebView.Close(); } catch { }
-            var hostGrid = WebViewHost.Children.OfType<Grid>().FirstOrDefault(g => g.Children.Contains(entry.WebView));
-            if (hostGrid is not null) WebViewHost.Children.Remove(hostGrid);
+            WebViewHost.Children.Remove(entry.HostGrid);
         }
 
         Tabs.TabItems.Remove(item);
@@ -977,6 +999,8 @@ public sealed partial class MainPage : Page
         // Hızlı sekme değişimlerinde eski çağrıların yeni durumu ezmemesi için sürüm
         var version = ++_suspensionVersion;
         var active = ActiveEntry;
+
+        // 1) Görünürlük ve aktif sekmenin hemen devam etmesi (anında tepki)
         foreach (var obj in Tabs.TabItems)
         {
             if (version != _suspensionVersion)
@@ -989,55 +1013,85 @@ public sealed partial class MainPage : Page
                 continue;
             }
 
-            // host grid visibility
-            var hostGrid = WebViewHost.Children.OfType<Grid>().FirstOrDefault(g => g.Children.Contains(entry.WebView));
-            if (hostGrid is not null)
-            {
-                hostGrid.Visibility = ReferenceEquals(entry, active) ? Visibility.Visible : Visibility.Collapsed;
-            }
+            entry.HostGrid.Visibility = ReferenceEquals(entry, active) ? Visibility.Visible : Visibility.Collapsed;
 
-            var isActive = ReferenceEquals(entry, active);
-            if (isActive)
+            if (ReferenceEquals(entry, active))
             {
                 EnsureTabInitialized(entry);
+                if (entry.WebView.CoreWebView2 is { } activeCore)
+                {
+                    try
+                    {
+                        activeCore.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+                        if (entry.Suspended)
+                        {
+                            activeCore.Resume();
+                            entry.Suspended = false;
+                        }
+                    }
+                    catch
+                    {
+                        // Eski WebView2 sürümünde olmayabilir
+                    }
+                }
+            }
+        }
+
+        // 2) Arka plan sekmelerini hemen değil, kısa bir gecikmeden sonra askıya al.
+        // Böylece hızlı sekme geçişlerinde askıya al/geri aç titreşimi olmaz;
+        // video oynatırken sekme değişimleri takılmaz.
+        try
+        {
+            await Task.Delay(900);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (version != _suspensionVersion)
+        {
+            return;
+        }
+
+        foreach (var obj in Tabs.TabItems)
+        {
+            if (version != _suspensionVersion)
+            {
+                return;
+            }
+
+            if (obj is not TabViewItem item || item.Tag is not TabEntry entry || ReferenceEquals(entry, active))
+            {
+                continue;
             }
 
             var core = entry.WebView.CoreWebView2;
-            if (core is null)
+            if (core is null || entry.Suspended)
             {
                 continue;
             }
 
             try
             {
-                if (isActive)
+                core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                if (entry.IsLoading)
                 {
-                    core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
-                    if (entry.Suspended)
-                    {
-                        core.Resume();
-                        entry.Suspended = false;
-                    }
+                    continue; // yüklenmekte olan sayfayı bölme
                 }
-                else
-                {
-                    core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
-                    if (!entry.Suspended)
-                    {
-                        var suspended = await core.TrySuspendAsync();
-                        if (version != _suspensionVersion)
-                        {
-                            // Bu arada sekme aktif oldu: askıyı geri al
-                            if (suspended)
-                            {
-                                core.Resume();
-                            }
-                            return;
-                        }
 
-                        entry.Suspended = suspended;
+                var suspended = await core.TrySuspendAsync();
+                if (version != _suspensionVersion)
+                {
+                    // Bu arada sekme aktif oldu: askıyı geri al
+                    if (suspended)
+                    {
+                        try { core.Resume(); } catch { }
                     }
+                    return;
                 }
+
+                entry.Suspended = suspended;
             }
             catch
             {
@@ -1168,7 +1222,14 @@ public sealed partial class MainPage : Page
                     return;
                 }
 
-                AttachCoreEvents(entry);
+                try
+                {
+                    await AttachCoreEvents(entry);
+                }
+                catch
+                {
+                    // Betik kaydi basarisiz olsa da gezinme devam etsin
+                }
             }
 
             view.Source = targetUri;

@@ -1,7 +1,7 @@
 // X Sade Mod - Zenit eklentisi
 // X (Twitter) akisini sadelestirir: sponsorlu gonderiler, sag kenar cubugu
 // (trendler/oneriler) ve X Premium / dogrulama / Grok tanitimlari gizlenir.
-// Yalnizca yeni eklenen ogeler taranir (tum sayfa tekrar tekrar taranmaz).
+// Yalnizca yeni eklenen ogeler toplu halde taranir (tum sayfa tekrar tekrar taranmaz).
 (function () {
   'use strict';
 
@@ -14,8 +14,9 @@
   }
 
   var observer = null;
-  var scheduled = false;
   var pending = [];
+  var MAX_PENDING = 150;
+  var flushTimer = 0;
   var hidden = [];
 
   function hide(el) {
@@ -27,7 +28,7 @@
   }
 
   function cleanScope(root) {
-    if (!root || root.nodeType !== 1) {
+    if (!root || root.nodeType !== 1 || !root.isConnected) {
       return;
     }
 
@@ -59,47 +60,64 @@
     }
   }
 
+  function flushPending() {
+    clearTimeout(flushTimer);
+    flushTimer = 0;
+    var nodes = pending;
+    pending = [];
+    for (var i = 0; i < nodes.length; i++) {
+      cleanScope(nodes[i]);
+    }
+  }
+
   function schedule(root) {
     pending.push(root);
-    if (scheduled) {
+    if (pending.length >= MAX_PENDING) {
+      flushPending();
       return;
     }
-    scheduled = true;
-    setTimeout(function () {
-      scheduled = false;
-      var nodes = pending;
+    if (!flushTimer) {
+      flushTimer = setTimeout(flushPending, 250);
+    }
+  }
+
+  var disabled = false;
+
+  if (window.__zenit) {
+    window.__zenit.onDisable(function () {
+      disabled = true;
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      clearTimeout(flushTimer);
+      flushTimer = 0;
       pending = [];
-      nodes.forEach(cleanScope);
-    }, 250);
+      hidden.forEach(function (el) {
+        try {
+          el.style.display = '';
+        } catch (e) {}
+      });
+      hidden = [];
+    });
   }
 
   function start() {
+    if (disabled) {
+      return;
+    }
     cleanScope(document.documentElement);
     observer = new MutationObserver(function (mutations) {
-      mutations.forEach(function (m) {
-        m.addedNodes.forEach(function (n) {
-          if (n.nodeType === 1) {
-            schedule(n);
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          if (added[j].nodeType === 1) {
+            schedule(added[j]);
           }
-        });
-      });
+        }
+      }
     });
     observer.observe(document.documentElement, { childList: true, subtree: true });
-
-    if (window.__zenit) {
-      window.__zenit.onDisable(function () {
-        if (observer) {
-          observer.disconnect();
-          observer = null;
-        }
-        hidden.forEach(function (el) {
-          try {
-            el.style.display = '';
-          } catch (e) {}
-        });
-        hidden = [];
-      });
-    }
   }
 
   if (document.readyState === 'loading') {

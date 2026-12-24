@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
 
@@ -6,6 +7,9 @@ namespace Zenit;
 internal sealed class TabEntry
 {
     public WebView2 WebView { get; init; } = null!;
+
+    /// <summary>Sekmenin WebView2'sini barındıran katman (görünürlük için).</summary>
+    public Grid HostGrid { get; init; } = null!;
 
     /// <summary>Sekmenin ait olduğu TabViewItem.</summary>
     public TabViewItem Tab { get; set; } = null!;
@@ -21,6 +25,9 @@ internal sealed class TabEntry
 
     /// <summary>CoreWebView2 olayları bir kez bağlandı mı.</summary>
     public bool EventsAttached { get; set; }
+
+    /// <summary>Belge betiklerinin kaydı; ilk gezinmeden önce tamamlanması beklenir.</summary>
+    public Task? ScriptsReady { get; set; }
 
     /// <summary>Bu sekmede bir sayfa yükleniyor mu (ilerleme çizgisi için).</summary>
     public bool IsLoading { get; set; }

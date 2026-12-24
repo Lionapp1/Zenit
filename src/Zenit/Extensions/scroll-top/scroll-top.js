@@ -1,6 +1,7 @@
 // Yukari Cik Butonu - Zenit eklentisi
 // Sayfada asagi kaydirinca sag altta kucuk bir "yukari" butonu gorunur.
-// Buton yalnizca gercekten gerektiginde olusturulur; zamanlayici yok.
+// Buton yalnizca gercekten gerektiginde olusturulur; kaydirma olayi
+// kare basina en fazla bir kez islenir.
 (function () {
   'use strict';
 
@@ -9,6 +10,7 @@
   }
 
   var button = null;
+  var ticking = false;
 
   function ensureButton() {
     if (button && button.isConnected) {
@@ -18,7 +20,7 @@
     button = document.createElement('button');
     button.type = 'button';
     button.textContent = '\u2191';
-    button.setAttribute('aria-label', 'Yukari cik');
+    button.setAttribute('aria-label', 'Yukarı çık');
     button.style.cssText = [
       'position:fixed',
       'right:18px',
@@ -37,7 +39,8 @@
       'display:flex',
       'align-items:center',
       'justify-content:center',
-      'padding:0'
+      'padding:0',
+      'transition:opacity .15s ease'
     ].join(';');
 
     button.addEventListener('click', function () {
@@ -65,23 +68,40 @@
     }
   }
 
-  function start() {
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-
-    if (window.__zenit) {
-      window.__zenit.onDisable(function () {
-        window.removeEventListener('scroll', update);
-        if (button) {
-          button.remove();
-          button = null;
-        }
-      });
+  function onScroll() {
+    if (ticking) {
+      return;
     }
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      update();
+    });
+  }
+
+  var disabled = false;
+
+  if (window.__zenit) {
+    window.__zenit.onDisable(function () {
+      disabled = true;
+      window.removeEventListener('scroll', onScroll);
+      if (button) {
+        button.remove();
+        button = null;
+      }
+    });
+  }
+
+  function start() {
+    if (disabled) {
+      return;
+    }
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
+    document.addEventListener('DOMContentLoaded', start, { once: true });
   } else {
     start();
   }
