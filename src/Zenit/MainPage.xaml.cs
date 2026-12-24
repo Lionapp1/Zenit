@@ -670,10 +670,8 @@ public sealed partial class MainPage : Page
             var text = string.IsNullOrWhiteSpace(title) ? "Yeni sekme" : title;
             header.Text = text;
 
-            if (item.Tag is TabEntry pinnedEntry && pinnedEntry.IsPinned)
-            {
-                ToolTipService.SetToolTip(item, text);
-            }
+            // İpucu balonu kapalı (kullanıcı tercihi)
+
         }
 
         if (Tabs.SelectedItem is TabViewItem selectedTab && selectedTab == item)
@@ -1283,14 +1281,6 @@ public sealed partial class MainPage : Page
         if (item.Header is TextBlock header)
         {
             header.Visibility = pinned ? Visibility.Collapsed : Visibility.Visible;
-            if (pinned && !string.IsNullOrWhiteSpace(header.Text))
-            {
-                ToolTipService.SetToolTip(item, header.Text);
-            }
-            else if (!pinned)
-            {
-                ToolTipService.SetToolTip(item, null);
-            }
         }
 
         item.Width = pinned ? 44 : double.NaN;

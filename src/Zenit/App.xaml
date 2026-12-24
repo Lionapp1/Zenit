@@ -11,6 +11,12 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
+            <!-- İpucu balonlarını tamamen kapat -->
+            <Style TargetType="ToolTip">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+
             <!-- Zenit ortak renk ve stilleri (Görünüm ayarları bu fırçaların rengini canlı değiştirir) -->
             <SolidColorBrush x:Key="ZenitAccentBrush" Color="#2B7FFF" />
             <SolidColorBrush x:Key="ZenitAccentSoftBrush" Color="#EEF4FF" />
