@@ -89,6 +89,7 @@ Eklenti diğer sitelerde hiç çalışmaz; kapatıldığında düğmesi, olay di
 
 - **`Zenit-Setup.exe`** → kurulum (yönetici izni gerekmez, kullanıcı bazlı)
 - **`Zenit-win-x64.zip`** → kurulum istemeyen taşınabilir sürüm (`Zenit.exe`)
+- **`Zenit-win-arm64.zip`** → ARM64 Windows cihazları için taşınabilir sürüm
 
 Kurulum yeri: `%LOCALAPPDATA%\Programs\Zenit` · Kısayollar: Başlat menüsü (isteğe bağlı masaüstü)
 
@@ -109,7 +110,11 @@ git clone https://github.com/Lionapp1/Zenit.git
 cd Zenit
 
 dotnet publish src/Zenit/Zenit.csproj -c Release -r win-x64 --self-contained true \
-  -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None -o publish
+  -p:WindowsAppSDKsSelfContained=true -p:WindowsPackageType=None -o publish
+
+# ARM64 (Windows ARM cihazlar)
+dotnet publish src/Zenit/Zenit.csproj -c Release -r win-arm64 --self-contained true \
+  -p:WindowsAppSDKsSelfContained=true -p:WindowsPackageType=None -o publish-arm64
 
 # Kurulum paketi (Inno Setup kuruluysa)
 ISCC.exe /DMyAppVersion=1.0.0 installer\Zenit.iss

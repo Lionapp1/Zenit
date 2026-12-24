@@ -110,11 +110,11 @@ git clone https://github.com/Lionapp1/Zenit.git
 cd Zenit
 
 dotnet publish src/Zenit/Zenit.csproj -c Release -r win-x64 --self-contained true \
-  -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None -o publish
+  -p:WindowsAppSDKsSelfContained=true -p:WindowsPackageType=None -o publish
 
 # ARM64 (Windows ARM cihazlar)
 dotnet publish src/Zenit/Zenit.csproj -c Release -r win-arm64 --self-contained true \
-  -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None -o publish-arm64
+  -p:WindowsAppSDKsSelfContained=true -p:WindowsPackageType=None -o publish-arm64
 
 # Kurulum paketi (Inno Setup kuruluysa)
 ISCC.exe /DMyAppVersion=1.0.0 installer\Zenit.iss
