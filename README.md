@@ -21,7 +21,7 @@
 | **Adres çubuğu** | Sade URL gösterimi (protokol ve son `/` gizli), odakta tam URL ve seçim, uzun URL ortadan kısaltma, kilit ikonu, favori yıldızı |
 | **Gizlilik** | Reklam/izleyici alan adı engelleme (varsayılan açık), JavaScript’i engelleme, seçmeli tarama verisi temizliği, 256 MB disk önbellek sınırı |
 | **Araçlar** | Bağlama duyarlı sağ tık menüsü, seçili yabancı metni **Türkçeye çevir ve kopyala**, sekme sağ tık menüsü, bölge seçerek ekran görüntüsü, resmi panoya kopyalama, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır” |
-| **Kararlılık** | Sayfa açılamazsa anlaşılır Türkçe hata ekranı (sunucu bulunamadı, bağlantı yok, zaman aşımı, sertifika…) ve tek tıkla **Tekrar dene** / **Ana sayfa** |
+| **Kararlılık** | Sayfa açılamazsa anlaşılır Türkçe hata ekranı (sunucu bulunamadı, bağlantı yok, zaman aşımı, sertifika…) ve tek tıkla **Tekrar dene** / **Ana sayfa**. Dosya indirmeleri (GitHub release vb.) hata ekranı göstermez; sayfa olduğu gibi kalır |
 | **Eklentiler** | Zenit userscript sistemi + **Chrome eklentileri (WebView2)** + **Eklenti Mağazası**; 9 yerleşik eklenti, anında aç/kapat |
 | **Görünüm** | Her zaman aydınlık: 4 ışık tonu (Berrak, Buz, Kum, Adaçayı), 4 vurgu rengi, buzlu cam üst bar, kompakt yerleşim |
 | **Performans** | WebView2 ortamı açılışta önceden hazırlanır, sekmeler tembel başlatılır, arka plan sekmeleri kısa gecikmeyle askıya alınır, eklentiler yalnızca yeni öğeleri toplu işler (ağır tarama yok), medya indirmeleri diske akışla yazılır |
@@ -138,7 +138,7 @@ Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
 `main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.8.5`) push edildiğinde GitHub Release otomatik oluşturulur:
 
 ```bash
-git tag v2.12.0 && git push origin v2.12.0
+git tag v2.13.0 && git push origin v2.13.0
 ```
 
 ## Proje yapısı

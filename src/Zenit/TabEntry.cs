@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.Web.WebView2.Core;
@@ -40,4 +41,10 @@ internal sealed class TabEntry
 
     /// <summary>Son gezinme hatasının WebView2 nedeni.</summary>
     public CoreWebView2WebErrorStatus FailureStatus { get; set; }
+
+    /// <summary>Son başlatılan indirmenin adresi (indirme kaynaklı gezinme iptalini hata saymamak için).</summary>
+    public string? LastDownloadUrl { get; set; }
+
+    /// <summary>Son indirme başlangıç zamanı (UTC).</summary>
+    public DateTime LastDownloadAtUtc { get; set; }
 }

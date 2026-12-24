@@ -385,14 +385,23 @@ public sealed partial class MainPage : Page
             }
             else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
             {
-                // Kullanıcı iptali değilse ve adres gerçek bir web adresiyse hata katmanını göster
+                // Kullanıcı iptali değilse ve adres gerçek bir web adresiyse hata katmanını göster.
+                // İndirme kaynaklı iptallerde (örn. GitHub release dosyası) sayfa olduğu gibi kalır:
+                // WebView2 indirmeyi başlatıp gezinmeyi iptal eder; bu bir hata değildir.
                 var failedUrl = !string.IsNullOrWhiteSpace(entry.NavigatingUrl) ? entry.NavigatingUrl : core.Source;
                 if (!string.IsNullOrWhiteSpace(failedUrl) && Uri.TryCreate(failedUrl, UriKind.Absolute, out var failedUri) &&
-                    (failedUri.Scheme == Uri.UriSchemeHttp || failedUri.Scheme == Uri.UriSchemeHttps))
+                    (failedUri.Scheme == Uri.UriSchemeHttp || failedUri.Scheme == Uri.UriSchemeHttps) &&
+                    !IsLikelyDownloadUrl(failedUrl) && !WasRecentDownload(entry, failedUrl))
                 {
                     entry.NavigatingUrl = failedUrl;
                     entry.FailedUrl = failedUrl;
                     entry.FailureStatus = e.WebErrorStatus;
+                }
+                else if (!string.IsNullOrWhiteSpace(failedUrl))
+                {
+                    // İndirme adresi: hata gösterme, adres çubuğu mevcut sayfada kalsın
+                    entry.FailedUrl = null;
+                    entry.NavigatingUrl = core.Source;
                 }
             }
 
@@ -429,6 +438,22 @@ public sealed partial class MainPage : Page
         core.DownloadStarting += (s, e) =>
         {
             var op = e.DownloadOperation;
+
+            // İndirme, gezinmeyi iptal eder: bunu hata sayma (bkz. NavigationCompleted).
+            // İptal bildirimi indirme başlangıcından önce geldiyse hata katmanını şimdi kaldır.
+            entry.LastDownloadUrl = op.Uri;
+            entry.LastDownloadAtUtc = DateTime.UtcNow;
+            if (!string.IsNullOrWhiteSpace(entry.FailedUrl))
+            {
+                entry.FailedUrl = null;
+                entry.FailureStatus = CoreWebView2WebErrorStatus.Unknown;
+                entry.NavigatingUrl = core.Source;
+                if (IsActive(webView))
+                {
+                    SyncBrowserState();
+                }
+            }
+
             ShowToast("İndiriliyor: " + FileNameOr(op.ResultFilePath));
 
             void SavePath()
@@ -1413,11 +1438,58 @@ public sealed partial class MainPage : Page
         UpdateErrorOverlay();
     }
 
+    // İndirme olarak açılacak dosya uzantıları (GitHub release, arşiv, kurulum vb.).
+    private static readonly HashSet<string> DownloadExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".msi", ".zip", ".rar", ".7z", ".tar", ".gz", ".bz2", ".xz",
+        ".dmg", ".pkg", ".deb", ".rpm", ".apk", ".iso", ".img", ".bin", ".run", ".appimage",
+        ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+        ".mp3", ".mp4", ".mov", ".avi", ".mkv", ".webm", ".wav", ".flac", ".ogg", ".m4a", ".3gp",
+    };
+
+    /// <summary>Adres bir dosya indirmesi gibi görünüyorsa hata katmanı göstermeyiz.</summary>
+    private static bool IsLikelyDownloadUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        if (string.Equals(uri.Host, "release-assets.githubusercontent.com", StringComparison.OrdinalIgnoreCase))
+        {
+            return true; // GitHub release dosyaları
+        }
+
+        var path = uri.AbsolutePath;
+        if (path.IndexOf("/releases/download/", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            return true;
+        }
+
+        var query = Uri.UnescapeDataString(uri.Query ?? string.Empty);
+        if (query.IndexOf("attachment", StringComparison.OrdinalIgnoreCase) >= 0 &&
+            (query.IndexOf("filename", StringComparison.OrdinalIgnoreCase) >= 0 ||
+             query.IndexOf("content-disposition", StringComparison.OrdinalIgnoreCase) >= 0))
+        {
+            return true;
+        }
+
+        var ext = Path.GetExtension(path);
+        return !string.IsNullOrEmpty(ext) && DownloadExtensions.Contains(ext);
+    }
+
+    /// <summary>Bu adres için yakın zamanda indirme başladı mı (gezinme iptali hata değildir).</summary>
+    private static bool WasRecentDownload(TabEntry entry, string url)
+        => !string.IsNullOrWhiteSpace(entry.LastDownloadUrl) &&
+           string.Equals(entry.LastDownloadUrl, url, StringComparison.OrdinalIgnoreCase) &&
+           entry.LastDownloadAtUtc != default &&
+           (DateTime.UtcNow - entry.LastDownloadAtUtc) < TimeSpan.FromSeconds(30);
+
     /// <summary>Aktif sekmede açılamayan sayfa varsa anlaşılır hata katmanını gösterir.</summary>
     private void UpdateErrorOverlay()
     {
         var entry = ActiveEntry;
-        if (entry is null || string.IsNullOrWhiteSpace(entry.FailedUrl))
+        if (entry is null || string.IsNullOrWhiteSpace(entry.FailedUrl) || IsLikelyDownloadUrl(entry.FailedUrl))
         {
             ErrorOverlay.Visibility = Visibility.Collapsed;
             return;
