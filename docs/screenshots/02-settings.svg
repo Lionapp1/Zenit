@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="640" viewBox="0 0 800 640" style="font-family='Segoe UI, Arial'">
+<rect width="800" height="640" fill="#F6F7F9"/>
+
+<rect x="300" y="60" width="400" height="480" rx="14" fill="#FFFFFF" stroke="#D6DAE0"/>
+<rect x="300" y="60" width="400" height="60" rx="14" fill="#FFFFFF"/>
+<rect x="300" y="86" width="400" height="34" fill="#FFFFFF"/>
+<text x="326" y="82" font-size="18" font-weight="bold" fill="#111827">Ayarlar</text>
+<text x="326" y="86" font-size="12" fill="#6B7280">Zenit'i kendinize göre ayarlayın</text>
+<text x="330" y="140" font-size="14" font-weight="bold" fill="#111827">Görünüm</text>
+<rect x="330" y="158" width="340" height="34" rx="8" fill="#F0F1F3"/>
+<text x="342" y="180" font-size="12" fill="#374151">Işık teması: Berrak</text>
+<rect x="330" y="200" width="340" height="34" rx="8" fill="#F0F1F3"/>
+<text x="342" y="222" font-size="12" fill="#374151">Vurgu rengi: Mavi</text>
+<rect x="330" y="242" width="340" height="34" rx="8" fill="#F0F1F3"/>
+<text x="342" y="264" font-size="12" fill="#374151">Buzlu cam üst bar: açık</text>
+<rect x="330" y="284" width="340" height="34" rx="8" fill="#F0F1F3"/>
+<text x="342" y="306" font-size="12" fill="#374151">Kompakt yerleşim: kapalı</text>
+<rect x="330" y="340" width="340" height="38" rx="9" fill="#2B7FFF"/>
+<text x="350" y="364" font-size="13" fill="#FFFFFF">Tamam</text>
+
+</svg>

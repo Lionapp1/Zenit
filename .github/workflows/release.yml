@@ -63,6 +63,23 @@ jobs:
           }
           & $iscc "/DMyAppVersion=$env:VERSION" "installer\Zenit.iss"
 
+      - name: ARM64 derle ve yayınla
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          msbuild src/Zenit/Zenit.csproj /restore /m `
+            /p:Configuration=Release /p:Platform=ARM64 `
+            /p:RuntimeIdentifier=win-arm64 /p:SelfContained=true `
+            /p:WindowsAppSDKSelfContained=true /p:WindowsPackageType=None `
+            /p:Version=$env:VERSION `
+            /p:PublishDir="$PWD\publish-arm64\" `
+            /t:Publish /v:minimal
+
+      - name: ARM64 Taşınabilir ZIP
+        if: ${{ hashFiles('publish-arm64/Zenit.exe') != '' }}
+        shell: pwsh
+        run: Compress-Archive -Path publish-arm64\* -DestinationPath Zenit-win-arm64.zip -Force
+
       - name: XAML tanılama
         if: failure()
         uses: actions/upload-artifact@v4
@@ -79,6 +96,7 @@ jobs:
           name: release-artifacts
           path: |
             Zenit-win-x64.zip
+            Zenit-win-arm64.zip
             installer-output/Zenit-Setup.exe
           retention-days: 14
 
@@ -88,6 +106,8 @@ jobs:
         with:
           files: |
             Zenit-win-x64.zip
+            Zenit-win-arm64.zip
             installer-output/Zenit-Setup.exe
           generate_release_notes: true
           draft: false
+          fail_on_unmatched_files: false

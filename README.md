@@ -12,12 +12,18 @@
 
 ---
 
+## Ekran görüntüleri
+
+| Ana pencere | Ayarlar | Eklentiler |
+| --- | --- | --- |
+| ![Zenit ana pencere](docs/screenshots/01-main-window.svg) | ![Zenit ayarlar](docs/screenshots/02-settings.svg) | ![Zenit eklentiler](docs/screenshots/03-extensions.svg) |
+
 ## Öne çıkanlar
 
 | Alan | Neler var |
 | --- | --- |
 | **Gezinme** | Çoklu sekme (her sekme kendi WebView2’si), sürükle-bırak sıralama, `Ctrl+T/W/L/R` kısayolları, sekme sağ tık menüsü (yenile, çoğalt, adresi kopyala, kapat, diğerlerini/sağdakileri kapat), oturum kalıcılığı |
-| **Sekmeler ve üst alan** | Cam zemin üzerinde beyaz aktif sekme, gerçek favicon/yükleme durumu, yüklenirken ince ilerleme çizgisi ve “Durdur” düğmesi, sekme çubuğunun boş alanına çift tıkla yeni sekme, sekmeye orta tıkla kapat |
+| **Sekmeler ve üst alan** | Cam zemin üzerinde beyaz aktif sekme, gerçek favicon/yükleme durumu, yüklenirken ince ilerleme çizgisi ve “Durdur” düğmesi, sekme çubuğunun boş alanına çift tıkla yeni sekme, sekmeye orta tıkla kapat, sekme sabitleme (pin: sabit sekmeler en solda kalır, kapatılamaz, oturumda geri gelir) |
 | **Adres çubuğu** | Sade URL gösterimi (protokol ve son `/` gizli), odakta tam URL ve seçim, uzun URL ortadan kısaltma, kilit ikonu, favori yıldızı |
 | **Gizlilik** | Reklam/izleyici alan adı engelleme (varsayılan açık), JavaScript’i engelleme, seçmeli tarama verisi temizliği, 256 MB disk önbellek sınırı |
 | **Araçlar** | Bağlama duyarlı sağ tık menüsü, seçili yabancı metni **Türkçeye çevir ve kopyala**, sekme sağ tık menüsü, bölge seçerek ekran görüntüsü, resmi panoya kopyalama, indirme bildirimleri, geçmiş, favoriler, “uygulama olarak yükle/kaldır” |
@@ -96,6 +102,8 @@ Veriler: `%LOCALAPPDATA%\Zenit\` (WebView2 profili, `settings.json`, `session.js
 
 Gereksinimler: Windows 10 (1809+) / Windows 11, .NET 8 SDK, Visual Studio 2022 (“Windows uygulama geliştirme” iş yükü) veya msbuild, Inno Setup 6 (kurulum paketi için).
 
+**Katkı rehberi:** [`CONTRIBUTING.md`](CONTRIBUTING.md) (derleme, kod standartları ve eklenti geliştirme).
+
 ```bash
 git clone https://github.com/Lionapp1/Zenit.git
 cd Zenit
@@ -138,7 +146,7 @@ Kullanıcı eklentileri: `%LOCALAPPDATA%\Zenit\Extensions`.
 `main` dalına push CI’yı çalıştırır; `v*` etiketi (ör. `v2.8.5`) push edildiğinde GitHub Release otomatik oluşturulur:
 
 ```bash
-git tag v2.13.0 && git push origin v2.13.0
+git tag v2.14.0 && git push origin v2.14.0
 ```
 
 ## Proje yapısı
@@ -171,6 +179,8 @@ Zenit/
 │   └── Assets/                   # Uygulama ikonu
 ├── store/                         # Eklenti Mağazası kataloğu ve eklenti betikleri
 ├── README.md
+├── README.tr.md                  # Türkçe README çevirisi
+├── CONTRIBUTING.md               # Katkı rehberi
 └── LICENSE                        # MIT
 ```
 

@@ -47,4 +47,7 @@ internal sealed class TabEntry
 
     /// <summary>Son indirme başlangıç zamanı (UTC).</summary>
     public DateTime LastDownloadAtUtc { get; set; }
+
+    /// <summary>Sekme sabitlendi mi (pin): kapatılamaz, en solda kalır, oturumda pinli geri gelir.</summary>
+    public bool IsPinned { get; set; }
 }

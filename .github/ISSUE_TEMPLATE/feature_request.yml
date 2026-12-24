@@ -1,0 +1,54 @@
+name: 💡 Özellik Önerisi
+description: Zenit için yeni bir özellik veya iyileştirme öner
+title: "[Özellik] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Önerin için teşekkürler! Zenit hafif ve hızlı kalmaya devam ettiği için
+        önerilerin kısa ve net olması yeterli.
+  - type: input
+    id: summary
+    attributes:
+      label: Özet
+      description: Önerini tek cümlede anlat.
+      placeholder: örn. Sekmeleri sabitleme (pin) desteği
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Alan
+      options:
+        - Arayüz (sekme, üst bar, adres çubuğu)
+        - Eklentiler
+        - İndirmeler
+        - Performans / hız
+        - Gizlilik
+        - Diğer
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Hangi sorun çözülmeli?
+      description: Şu an neyin eksik/eksik olduğunu anlat.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Önerilen çözüm
+      description: Nasıl olmasını istersin? Örnek ekran, benzer tarayıcı davranışı vb. ekleyebilirsin.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatifler
+      description: Düşündüğün başka yollar var mı?
+  - type: textarea
+    id: extra
+    attributes:
+      label: Ek bilgiler

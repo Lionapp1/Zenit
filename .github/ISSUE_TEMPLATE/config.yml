@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Dokümantasyon ve kurulum
+    url: https://github.com/Lionapp1/Zenit/blob/main/README.tr.md
+    about: Kurulum, kullanım ve geliştirme bilgileri README'de. Geliştirme için CONTRIBUTING.md'ye bak.

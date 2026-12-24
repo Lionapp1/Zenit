@@ -1,0 +1,53 @@
+name: 🐛 Hata Bildirimi
+description: Zenit'te gördüğün bir hatayı bildir
+title: "[Hata] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler! Sorunu hızlıca çözebilmemiz için alanları doldurman yeterli.
+        Ekran görüntüsü eklersen çok yardımcı olur.
+  - type: textarea
+    id: description
+    attributes:
+      label: Sorun nedir?
+      description: Ne olduğunu ve nerede olduğunu (hangi site/sayfa) kısaca anlat.
+      placeholder: Örn. GitHub release sayfasında Setup.exe indirince hata ekranı çıkıyor.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Yeniden üretme adımları
+      description: Sorunu tekrar oluşturmak için tam olarak ne yaptığını adım adım yaz.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Beklenen ↔ Gerçekleşen
+      description: Ne olmasını bekliyordun, ne oldu?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Zenit sürümü
+      placeholder: örn. 2.14.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows sürümü
+      placeholder: örn. Windows 11 24H2
+  - type: textarea
+    id: extra
+    attributes:
+      label: Ekran görüntüleri / ek bilgiler
+      description: Varsa ekran görüntüsü, video veya ilgili bağlantıları buraya ekle.

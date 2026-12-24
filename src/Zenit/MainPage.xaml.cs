@@ -508,6 +508,11 @@ public sealed partial class MainPage : Page
         {
             var text = string.IsNullOrWhiteSpace(title) ? "Yeni sekme" : title;
             header.Text = text;
+
+            if (item.Tag is TabEntry pinnedEntry && pinnedEntry.IsPinned)
+            {
+                ToolTipService.SetToolTip(item, text);
+            }
         }
 
         if (Tabs.SelectedItem is TabViewItem selectedTab && selectedTab == item)
@@ -555,7 +560,7 @@ public sealed partial class MainPage : Page
                     activeIndex = urls.Count;
                 }
 
-                urls.Add(url);
+                urls.Add(entry.IsPinned ? "pin:" + url : url);
             }
         }
 
@@ -587,13 +592,35 @@ public sealed partial class MainPage : Page
     private void RestoreSession()
     {
         var session = SessionState.Load();
-        var urls = session.Urls.Where(u => !IsInternalUrl(u)).ToList();
-        if (urls.Count > 0)
+
+        // "pin:" ön eki eski oturum biçimiyle uyumludur: sabit sekmeler pinli geri gelir
+        var planned = new List<(string Url, bool Pinned)>();
+        foreach (var raw in session.Urls)
         {
-            var count = Math.Min(urls.Count, 10);
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            var pinned = raw.StartsWith("pin:", StringComparison.OrdinalIgnoreCase);
+            var url = pinned ? raw[4..] : raw;
+            if (!IsInternalUrl(url))
+            {
+                planned.Add((url, pinned));
+            }
+        }
+
+        if (planned.Count > 0)
+        {
+            var count = Math.Min(planned.Count, 10);
             for (var i = 0; i < count; i++)
             {
-                AddTab(urls[i], activate: false);
+                AddTab(planned[i].Url, activate: false);
+                if (planned[i].Pinned && Tabs.TabItems[i] is TabViewItem restoredItem &&
+                    restoredItem.Tag is TabEntry restoredEntry)
+                {
+                    ApplyPinVisual(restoredEntry, true);
+                }
             }
 
             var index = Math.Clamp(session.ActiveIndex, 0, Tabs.TabItems.Count - 1);
@@ -878,6 +905,9 @@ public sealed partial class MainPage : Page
                 entry.WebView.Reload();
             }
         }));
+        flyout.Items.Add(CreateItem(entry.IsPinned ? "Sabiti kaldır" : "Sekmeyi sabitle",
+            new FontIcon { Glyph = "\uE718", FontSize = 14 },
+            () => TogglePin(entry)));
         flyout.Items.Add(CreateItem("Çoğalt", Symbol.Copy, () =>
         {
             var url = TabUrl(item);
@@ -926,6 +956,11 @@ public sealed partial class MainPage : Page
         {
             if (obj is TabViewItem item && item != keep)
             {
+                if (item.Tag is TabEntry otherEntry && otherEntry.IsPinned)
+                {
+                    continue;
+                }
+
                 CloseTab(item);
             }
         }
@@ -944,7 +979,8 @@ public sealed partial class MainPage : Page
 
         for (var i = items.Count - 1; i > index; i--)
         {
-            if (items[i] is TabViewItem item)
+            if (items[i] is TabViewItem item &&
+                !(item.Tag is TabEntry pinnedItem && pinnedItem.IsPinned))
             {
                 CloseTab(item);
             }
@@ -997,8 +1033,72 @@ public sealed partial class MainPage : Page
         }
     }
 
+    /// <summary>Sekmeyi sabitler/kaldırır: sabit sekme en solda durur, kapatılamaz, oturumda pinli geri gelir.</summary>
+    private void TogglePin(TabEntry entry)
+    {
+        var item = entry.Tab;
+        var wasSelected = Tabs.SelectedItem == item;
+
+        ApplyPinVisual(entry, !entry.IsPinned);
+
+        // Sabit sekmeler en solda kümelenir; sabiti kaldırılan da kümenin hemen sağına taşınır
+        Tabs.TabItems.Remove(item);
+        var insertAt = 0;
+        foreach (var obj in Tabs.TabItems)
+        {
+            if (obj is TabViewItem other && other.Tag is TabEntry otherEntry && otherEntry.IsPinned)
+            {
+                insertAt++;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        Tabs.TabItems.Insert(insertAt, item);
+
+        if (wasSelected)
+        {
+            Tabs.SelectedItem = item;
+        }
+
+        SaveSession();
+    }
+
+    /// <summary>Pin görünümü: dar ikon sekme, kapatma düğmesi yok, başlık ipucu olarak durur.</summary>
+    private static void ApplyPinVisual(TabEntry entry, bool pinned)
+    {
+        entry.IsPinned = pinned;
+        var item = entry.Tab;
+        item.IsClosable = !pinned;
+
+        if (item.Header is TextBlock header)
+        {
+            header.Visibility = pinned ? Visibility.Collapsed : Visibility.Visible;
+            if (pinned && !string.IsNullOrWhiteSpace(header.Text))
+            {
+                ToolTipService.SetToolTip(item, header.Text);
+            }
+            else if (!pinned)
+            {
+                ToolTipService.SetToolTip(item, null);
+            }
+        }
+
+        item.Width = pinned ? 44 : double.NaN;
+        item.MinWidth = pinned ? 44 : 0;
+        item.MaxWidth = pinned ? 44 : double.PositiveInfinity;
+    }
+
     private void CloseTab(TabViewItem item)
     {
+        if (item.Tag is TabEntry pinnedEntry && pinnedEntry.IsPinned)
+        {
+            ShowToast("Sabit sekme kapatılamaz. Önce sabiti kaldırın.");
+            return;
+        }
+
         if (item.Tag is TabEntry entry)
         {
             try { entry.WebView.Close(); } catch { }
