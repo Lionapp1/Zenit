@@ -180,6 +180,11 @@
                 <SymbolIcon Symbol="Print" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
+            <MenuFlyoutItem Text="Okuma Modu" Click="MenuReader_Click">
+              <MenuFlyoutItem.Icon>
+                <SymbolIcon Symbol="Read" />
+              </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem Text="Yakınlaştır (+)" Click="MenuZoomIn_Click">
               <MenuFlyoutItem.Icon>

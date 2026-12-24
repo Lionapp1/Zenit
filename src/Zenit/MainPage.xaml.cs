@@ -2534,6 +2534,28 @@ public sealed partial class MainPage : Page
 
     private void MenuFind_Click(object sender, RoutedEventArgs e) => ShowFindBar();
 
+    private async void MenuReader_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveView?.CoreWebView2 is null)
+        {
+            ShowToast("Okuma modu için açık bir sayfa gerekir.");
+            return;
+        }
+
+        try
+        {
+            var result = await ActiveView.ExecuteScriptAsync(ReaderMode.Script);
+            var text = (result ?? string.Empty).Trim().Trim('"');
+            if (text == "on") ShowToast("Okuma modu açıldı.", success: true);
+            else if (text == "off") ShowToast("Okuma modu kapatıldı.");
+            else ShowToast("Okuma modu bu sayfada açılamadı.");
+        }
+        catch
+        {
+            ShowToast("Okuma modu bu sayfada kullanılamıyor.");
+        }
+    }
+
     private void MenuPrint_Click(object sender, RoutedEventArgs e) => DoPrint();
     private void PrintAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
