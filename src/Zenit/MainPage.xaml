@@ -332,7 +332,8 @@
       <Canvas x:Name="CaptureCanvas" Background="Transparent"
               PointerPressed="CaptureCanvas_PointerPressed"
               PointerMoved="CaptureCanvas_PointerMoved"
-              PointerReleased="CaptureCanvas_PointerReleased">
+              PointerReleased="CaptureCanvas_PointerReleased"
+              PointerWheelChanged="CaptureCanvas_PointerWheelChanged">
         <Rectangle x:Name="CaptureDimTop" Fill="#66000000" IsHitTestVisible="False" />
         <Rectangle x:Name="CaptureDimBottom" Fill="#66000000" IsHitTestVisible="False" />
         <Rectangle x:Name="CaptureDimLeft" Fill="#66000000" IsHitTestVisible="False" />

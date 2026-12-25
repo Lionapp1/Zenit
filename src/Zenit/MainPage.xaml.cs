@@ -4117,7 +4117,7 @@ public sealed partial class MainPage : Page
             CaptureCanvas.Height = height;
 
             _captureSelection = default;
-            CaptureHintText.Text = "Bölge seçmek için sürükleyin · Sağ tık ile vazgeç";
+            CaptureHintText.Text = "Bölge seçmek için sürükleyin · Tekerlekle kaydır · Sağ tık ile vazgeç";
             UpdateCaptureVisuals(_captureSelection);
             CaptureActions.Visibility = Visibility.Collapsed;
             CaptureHint.Visibility = Visibility.Visible;
@@ -4166,6 +4166,64 @@ public sealed partial class MainPage : Page
     }
 
     private void MenuScreenshot_Click(object sender, RoutedEventArgs e) => StartCaptureAsync();
+
+    private bool _captureRefreshing;
+
+    private async void CaptureCanvas_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    {
+        if (CaptureOverlay.Visibility != Visibility.Visible || _captureRefreshing) return;
+        var view = ActiveView?.CoreWebView2;
+        if (view is null) return;
+
+        var delta = e.GetCurrentPoint(CaptureCanvas).Properties.MouseWheelDelta;
+        if (delta == 0) return;
+        e.Handled = true;
+
+        _captureRefreshing = true;
+        try
+        {
+            // Sayfayı kaydır
+            var scroll = delta > 0 ? -Math.Max(120, delta) : Math.Max(120, -delta);
+            try
+            {
+                await view.ExecuteScriptAsync($"window.scrollBy(0,{scroll});");
+            }
+            catch { }
+
+            await Task.Delay(120);
+
+            var bytes = await CaptureScreenshotBytesAsync(view);
+            if (bytes is null) return;
+            _capturePng = bytes;
+
+            var tempPath = Path.Combine(Path.GetTempPath(), "zenit-capture-" + DateTime.Now.Ticks + ".png");
+            await File.WriteAllBytesAsync(tempPath, bytes);
+
+            var oldPath = _captureTempPath;
+            _captureTempPath = tempPath;
+
+            var width = WebViewHost.ActualWidth;
+            var height = WebViewHost.ActualHeight;
+            CaptureImage.Source = new BitmapImage(new Uri(tempPath));
+            CaptureImage.Width = width;
+            CaptureImage.Height = height;
+            CaptureCanvas.Width = width;
+            CaptureCanvas.Height = height;
+
+            // Seçimi sıfırla (görüntü değişti)
+            _captureSelection = default;
+            CaptureActions.Visibility = Visibility.Collapsed;
+            CaptureHint.Visibility = Visibility.Visible;
+            CaptureHintText.Text = "Bölge seçmek için sürükleyin · Tekerlekle kaydır · Sağ tık ile vazgeç";
+            UpdateCaptureVisuals(_captureSelection);
+
+            try { if (!string.IsNullOrEmpty(oldPath) && File.Exists(oldPath)) File.Delete(oldPath); } catch { }
+        }
+        finally
+        {
+            _captureRefreshing = false;
+        }
+    }
 
     private void CaptureCanvas_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
