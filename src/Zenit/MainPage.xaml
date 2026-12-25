@@ -101,7 +101,7 @@
                  HorizontalAlignment="Stretch" VerticalAlignment="Center"
                  VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
                  TextAlignment="Center"
-                 CornerRadius="17" FontSize="13" Padding="36,0,40,0"
+                 CornerRadius="17" FontSize="13" Padding="36,0,64,0"
                  BorderThickness="1" BorderBrush="{StaticResource ZenitDividerBrush}"
                  Background="{StaticResource ZenitAddressBarBrush}"
                  PlaceholderText="Ara veya URL yaz..." KeyDown="AddressBar_KeyDown"
@@ -115,6 +115,14 @@
                 AutomationProperties.Name="Site bilgisi"
                 Click="AddressSite_Click">
           <FontIcon x:Name="AddressLockIcon" Glyph="&#xE72E;" FontSize="12"
+                    Foreground="{StaticResource ZenitSecondaryTextBrush}" />
+        </Button>
+        <Button x:Name="AddressInstallButton" Width="28" Height="28" Padding="0" Margin="0,0,33,0"
+                HorizontalAlignment="Right" VerticalAlignment="Center"
+                Background="Transparent" BorderThickness="0" CornerRadius="14"
+                AutomationProperties.Name="Uygulama olarak yükle"
+                Click="MenuInstallApp_Click">
+          <FontIcon Glyph="&#xE74C;" FontSize="13"
                     Foreground="{StaticResource ZenitSecondaryTextBrush}" />
         </Button>
         <Button x:Name="AddressFavoriteButton" Width="28" Height="28" Padding="0" Margin="0,0,5,0"
@@ -138,12 +146,6 @@
         </FontIcon>
         <Button.Flyout>
           <MenuFlyout x:Name="MainMenuFlyout" Placement="BottomEdgeAlignedRight" Opened="MainMenuFlyout_Opened" Closed="MainMenuFlyout_Closed">
-            <MenuFlyoutItem Text="Yeni Sekme" Click="MenuNewTab_Click">
-              <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Add" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutSeparator />
             <MenuFlyoutItem Text="Geçmiş" Click="MenuHistory_Click">
               <MenuFlyoutItem.Icon>
                 <FontIcon Glyph="&#xE81C;" />
@@ -164,20 +166,10 @@
                 <SymbolIcon Symbol="AllApps" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-            <MenuFlyoutItem Text="Profil" Click="MenuProfile_Click">
-              <MenuFlyoutItem.Icon>
-                <FontIcon Glyph="&#xE77B;" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
             <MenuFlyoutSeparator />
             <MenuFlyoutItem Text="Sayfada Bul" Click="MenuFind_Click">
               <MenuFlyoutItem.Icon>
                 <SymbolIcon Symbol="Find" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutItem Text="Yazdır" Click="MenuPrint_Click">
-              <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Print" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem Text="Okuma Modu" Click="MenuReader_Click">
@@ -186,36 +178,14 @@
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutSeparator />
-            <MenuFlyoutItem Text="Yakınlaştır (+)" Click="MenuZoomIn_Click">
+            <MenuFlyoutItem Text="Profil" Click="MenuProfile_Click">
               <MenuFlyoutItem.Icon>
-                <FontIcon Glyph="&#xE8A3;" />
+                <FontIcon Glyph="&#xE77B;" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-            <MenuFlyoutItem Text="Uzaklaştır (-)" Click="MenuZoomOut_Click">
-              <MenuFlyoutItem.Icon>
-                <FontIcon Glyph="&#xE71F;" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutItem Text="Yakınlaştırmayı Sıfırla" Click="MenuZoomReset_Click">
-              <MenuFlyoutItem.Icon>
-                <FontIcon Glyph="&#xE72C;" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutSeparator />
             <MenuFlyoutItem Text="Ayarlar" Click="MenuSettings_Click">
               <MenuFlyoutItem.Icon>
                 <SymbolIcon Symbol="Setting" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutItem Text="Güncellemeleri Denetle" Click="MenuUpdate_Click">
-              <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Sync" />
-              </MenuFlyoutItem.Icon>
-            </MenuFlyoutItem>
-            <MenuFlyoutSeparator />
-            <MenuFlyoutItem Text="Uygulama Olarak Yükle" Click="MenuInstallApp_Click">
-              <MenuFlyoutItem.Icon>
-                <SymbolIcon Symbol="Pin" />
               </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
           </MenuFlyout>

@@ -55,10 +55,35 @@ public sealed partial class SettingsPage : Page
             CompactToggle.IsOn = AppSettings.Current.CompactLayout;
 
             UpdateDefaultBrowserStatus();
+            var ver = $"Sürüm {UpdateService.CurrentVersion.ToString(3)}";
+            UpdateStatusText.Text = $"{ver}. Yeni sürüm çıktığında bildirim gösterilir.";
+            AboutVersionText.Text = $"{ver} · WebView2 tabanlı modern tarayıcı";
         }
         finally
         {
             _loading = false;
+        }
+    }
+
+    private async void CheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            UpdateStatusText.Text = "Güncellemeler denetleniyor...";
+            var info = await UpdateService.CheckAsync();
+            if (info is null)
+            {
+                UpdateStatusText.Text = $"Sürüm {UpdateService.CurrentVersion.ToString(3)}. Güncel.";
+            }
+            else
+            {
+                UpdateStatusText.Text = $"Yeni sürüm bulundu: {info.Version}. İndirme sayfası açılıyor...";
+                MainPage.RequestManualUpdateCheck();
+            }
+        }
+        catch
+        {
+            UpdateStatusText.Text = "Güncelleme denetlenemedi. Bağlantıyı kontrol edin.";
         }
     }
 

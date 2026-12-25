@@ -11,30 +11,26 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Grid ColumnSpacing="8" MinHeight="34">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <FontIcon Glyph="&#xE896;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" VerticalAlignment="Center" />
-        <TextBlock x:Name="CountText" FontWeight="SemiBold" VerticalAlignment="Center" />
+    <StackPanel Spacing="10">
+      <StackPanel Spacing="2">
+        <TextBlock Text="İndirilenler" FontSize="28" FontWeight="SemiBold" />
+        <TextBlock x:Name="CountText" Text="İndirilen dosyaların burada." Style="{StaticResource ZenitCaptionStyle}" />
       </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <Button Click="OpenFolder_Click" VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Click="OpenFolder_Click">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <FontIcon Glyph="&#xE8B7;" FontSize="14" VerticalAlignment="Center" />
             <TextBlock Text="Klasörü aç" />
           </StackPanel>
         </Button>
-        <Button Click="Clear_Click" VerticalAlignment="Center">
+        <Button Click="Clear_Click">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <FontIcon Glyph="&#xE74D;" FontSize="14" VerticalAlignment="Center" />
             <TextBlock Text="Temizle" />
           </StackPanel>
         </Button>
       </StackPanel>
-    </Grid>
+    </StackPanel>
 
     <Border Grid.Row="1" Style="{StaticResource ZenitCardStyle}">
       <Grid>

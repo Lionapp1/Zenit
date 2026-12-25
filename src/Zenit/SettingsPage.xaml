@@ -13,6 +13,10 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="20,16,20,24" Spacing="18">
+        <StackPanel Spacing="4" Margin="4,0,0,4">
+          <TextBlock Text="Ayarlar" FontSize="28" FontWeight="SemiBold" />
+          <TextBlock Text="Zenit'i kendine göre düzenle." Style="{StaticResource ZenitCaptionStyle}" />
+        </StackPanel>
 
         <!-- GENEL -->
         <StackPanel Spacing="8">
@@ -46,10 +50,13 @@
                   <FontIcon Glyph="&#xE895;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                  <TextBlock Text="Başlangıçta güncellemeleri denetle" FontWeight="SemiBold" />
-                  <TextBlock Text="Yeni sürüm çıktığında bildirim gösterilir." Style="{StaticResource ZenitCaptionStyle}" />
+                  <TextBlock Text="Güncellemeler" FontWeight="SemiBold" />
+                  <TextBlock x:Name="UpdateStatusText" Text="Yeni sürüm çıktığında bildirim gösterilir." Style="{StaticResource ZenitCaptionStyle}" />
                 </StackPanel>
-                <ToggleSwitch x:Name="UpdatesToggle" Grid.Column="2" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button Content="Denetle" Click="CheckUpdate_Click" />
+                  <ToggleSwitch x:Name="UpdatesToggle" MinWidth="0" VerticalAlignment="Center" OnContent="Açık" OffContent="Kapalı" />
+                </StackPanel>
               </Grid>
 
               <Border Height="1" Background="{StaticResource ZenitRowDividerBrush}" Margin="16,0" />
@@ -502,6 +509,28 @@
                   <TextBlock Text="Ctrl + R" Style="{StaticResource ZenitKbdStyle}" HorizontalAlignment="Center" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="Sayfayı yenile" VerticalAlignment="Center" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- HAKKINDA -->
+        <StackPanel Spacing="8">
+          <TextBlock Text="HAKKINDA" Style="{StaticResource ZenitSectionHeaderStyle}" Margin="6,0,0,0" />
+          <Border Style="{StaticResource ZenitCardStyle}">
+            <StackPanel>
+              <Grid Padding="16,14" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="32" Height="32" CornerRadius="9" Background="{StaticResource ZenitAccentSoftBrush}" VerticalAlignment="Center">
+                  <FontIcon Glyph="&#xE946;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="Zenit" FontWeight="SemiBold" />
+                  <TextBlock x:Name="AboutVersionText" Text="Sürüm bilgisi yükleniyor..." Style="{StaticResource ZenitCaptionStyle}" />
+                </StackPanel>
               </Grid>
             </StackPanel>
           </Border>

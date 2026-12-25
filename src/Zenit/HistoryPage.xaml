@@ -11,19 +11,25 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <Grid ColumnSpacing="8" MinHeight="34">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <TextBox x:Name="SearchBox" PlaceholderText="Geçmişte ara…" TextChanged="SearchBox_TextChanged" VerticalAlignment="Center" />
-      <Button Grid.Column="1" Click="ClearAll_Click" VerticalAlignment="Center">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <FontIcon Glyph="&#xE74D;" FontSize="14" VerticalAlignment="Center" />
-          <TextBlock Text="Tümünü temizle" />
-        </StackPanel>
-      </Button>
-    </Grid>
+    <StackPanel Spacing="10">
+      <StackPanel Spacing="2">
+        <TextBlock Text="Geçmiş" FontSize="28" FontWeight="SemiBold" />
+        <TextBlock Text="Ziyaret ettiğin sayfalar burada." Style="{StaticResource ZenitCaptionStyle}" />
+      </StackPanel>
+      <Grid ColumnSpacing="8" MinHeight="34">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBox x:Name="SearchBox" PlaceholderText="Geçmişte ara..." TextChanged="SearchBox_TextChanged" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Click="ClearAll_Click" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Glyph="&#xE74D;" FontSize="14" VerticalAlignment="Center" />
+            <TextBlock Text="Tümünü temizle" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </StackPanel>
 
     <Border Grid.Row="1" Style="{StaticResource ZenitCardStyle}">
       <Grid>

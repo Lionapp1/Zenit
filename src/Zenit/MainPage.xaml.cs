@@ -61,6 +61,7 @@ public sealed partial class MainPage : Page
             (App.PrimaryWindow as MainWindow)?.ApplyAppearance();
             RestoreSession();
             CheckUpdatesOnStartupAsync();
+            _manualUpdateCheck = CheckUpdatesNow;
         };
     }
 
@@ -2971,6 +2972,9 @@ public sealed partial class MainPage : Page
     private void MenuUpdate_Click(object sender, RoutedEventArgs e) => CheckUpdatesNow();
 
     /// <summary>Güncellemeyi denetler; varsa güncelleme penceresini açar.</summary>
+    private static Action? _manualUpdateCheck;
+    internal static void RequestManualUpdateCheck() => _manualUpdateCheck?.Invoke();
+
     public async void CheckUpdatesNow()
     {
         try

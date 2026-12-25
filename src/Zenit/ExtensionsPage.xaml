@@ -7,6 +7,10 @@
     NavigationCacheMode="Required">
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="20,16,20,24" Spacing="18">
+      <StackPanel Spacing="4" Margin="4,0,0,4">
+        <TextBlock Text="Eklentiler" FontSize="28" FontWeight="SemiBold" />
+        <TextBlock Text="Yerleşik özellikler, mağaza ve Chrome eklentileri." Style="{StaticResource ZenitCaptionStyle}" />
+      </StackPanel>
 
       <!-- ZENİT EKLENTİLERİ -->
       <StackPanel Spacing="8">
