@@ -259,6 +259,11 @@ public sealed partial class MainPage : Page
 
     private async void InitializeTabAsync(TabEntry entry, TabViewItem item, string url)
     {
+        await InitializeTabAsyncCore(entry, url);
+    }
+
+    private async Task InitializeTabAsyncCore(TabEntry entry, string url)
+    {
         var webView = entry.WebView;
         try
         {
@@ -283,7 +288,7 @@ public sealed partial class MainPage : Page
                 return; // sekme bu sirada kapatilmis
             }
 
-            if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            if (!string.IsNullOrWhiteSpace(url) && Uri.TryCreate(url, UriKind.Absolute, out var uri))
             {
                 webView.Source = uri;
             }
@@ -292,6 +297,44 @@ public sealed partial class MainPage : Page
         {
             _ = ShowMessageAsync("WebView Başlatılamadı", "WebView2 başlatılamadı. WebView2 runtime yüklü olabilir mi?");
         }
+    }
+
+    private async Task<TabEntry?> AddTabForPopupAsync()
+    {
+        var webView = new WebView2
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+        };
+        var host = new Grid();
+        host.Children.Add(webView);
+        WebViewHost.Children.Add(host);
+
+        var header = new TextBlock
+        {
+            Text = "Yeni sekme",
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            MaxWidth = 150,
+        };
+
+        var entry = new TabEntry { WebView = webView, HostGrid = host, PendingUrl = null };
+
+        var item = new TabViewItem
+        {
+            Header = header,
+            Tag = entry,
+            IsClosable = true,
+            IconSource = new FontIconSource { Glyph = "\uE774", FontSize = 12 },
+        };
+        entry.Tab = item;
+
+        Tabs.TabItems.Add(item);
+        Tabs.SelectedItem = item;
+        entry.Initialized = true;
+        await InitializeTabAsyncCore(entry, string.Empty);
+        return entry;
     }
 
     private const string PasswordManagerScript = """
@@ -538,10 +581,7 @@ public sealed partial class MainPage : Page
         core.ContextMenuRequested += (s, args) => ShowContextMenu(webView, args);
         core.NewWindowRequested += (s, e) =>
         {
-            if (string.IsNullOrWhiteSpace(e.Uri))
-            {
-                return;
-            }
+            var uri = (e.Uri ?? string.Empty).Trim();
 
             // Kullanıcı istemi olmayan açılır pencereleri engelle (gizlilik/konfor)
             if (AppSettings.Current.BlockPopups && !e.IsUserInitiated)
@@ -555,10 +595,30 @@ public sealed partial class MainPage : Page
             var deferral = e.GetDeferral();
             try
             {
-                DispatcherQueue.TryEnqueue(() =>
+                DispatcherQueue.TryEnqueue(async () =>
                 {
-                    AddTab(e.Uri);
-                    deferral.Complete();
+                    try
+                    {
+                        var isBlank = string.IsNullOrWhiteSpace(uri) ||
+                                      string.Equals(uri, "about:blank", StringComparison.OrdinalIgnoreCase);
+                        if (!isBlank)
+                        {
+                            AddTab(uri);
+                        }
+                        else
+                        {
+                            // window.open('') / about:blank popup (Discord OAuth vb.)
+                            var newTab = await AddTabForPopupAsync();
+                            if (newTab?.WebView?.CoreWebView2 is not null)
+                            {
+                                e.NewWindow = newTab.WebView.CoreWebView2;
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        deferral.Complete();
+                    }
                 });
             }
             catch
