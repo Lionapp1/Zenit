@@ -127,12 +127,7 @@
         </Button>
       </Grid>
 
-      <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="2">
-      <Button x:Name="BtnFanPanel" Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
-              AutomationProperties.Name="Taraftar Paneli" Click="MenuFanPanel_Click">
-        <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE734;" FontSize="15" Foreground="{StaticResource ZenitAccentBrush}" />
-      </Button>
-      <Button x:Name="BtnMenu"
+      <Button x:Name="BtnMenu" Grid.Column="5"
               Width="36" Height="32" Padding="0" Background="Transparent" BorderThickness="0" CornerRadius="6"
               AutomationProperties.Name="Menü">
         <FontIcon x:Name="MenuIcon" FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE712;" FontSize="16"
@@ -226,7 +221,6 @@
           </MenuFlyout>
         </Button.Flyout>
       </Button>
-      </StackPanel>
 
     </Grid>
 
@@ -237,83 +231,8 @@
     </Grid>
     </Border>
 
-    <!-- Sekmelerin WebView2 alanı + Taraftar Paneli -->
-    <Grid Grid.Row="2">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-      </Grid.ColumnDefinitions>
-      <Grid x:Name="WebViewHost" Grid.Column="0" />
-      <Border x:Name="FanPanel" Grid.Column="1" Width="380" Visibility="Collapsed"
-              BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="1,0,0,0"
-              Background="{StaticResource ZenitPageBackgroundBrush}">
-        <Grid>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
-
-          <!-- Başlık -->
-          <Grid Padding="14,12,10,10" ColumnSpacing="8" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,0,0,1">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Spacing="2">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE734;" FontSize="16" Foreground="{StaticResource ZenitAccentBrush}" />
-                <TextBlock Text="Taraftar Paneli" FontSize="16" FontWeight="SemiBold" />
-              </StackPanel>
-              <TextBlock x:Name="FanPanelTeamLabel" Text="Takımını seç, haber ve skoru takip et." FontSize="11" Foreground="{StaticResource ZenitSecondaryTextBrush}" />
-            </StackPanel>
-            <Button Grid.Column="1" Width="30" Height="30" Padding="0" Background="Transparent" BorderThickness="0" Click="FanPanelClose_Click" AutomationProperties.Name="Kapat">
-              <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE711;" FontSize="12" />
-            </Button>
-          </Grid>
-
-          <!-- Takım seçimi -->
-          <Grid Grid.Row="1" Padding="12,10" ColumnSpacing="8" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,0,0,1">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ComboBox x:Name="FanTeamCombo" HorizontalAlignment="Stretch" PlaceholderText="Takım seç" SelectionChanged="FanTeamCombo_SelectionChanged" />
-            <Button Grid.Column="1" Content="Ayarla" Height="32" Click="FanPanelSetTeam_Click" />
-          </Grid>
-
-          <!-- Hızlı sekmeler -->
-          <Grid Grid.Row="2" Padding="12,8" ColumnSpacing="6" BorderBrush="{StaticResource ZenitDividerBrush}" BorderThickness="0,0,0,1">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Button Content="Haber" Height="30" HorizontalAlignment="Stretch" Click="FanTabNews_Click" />
-            <Button Grid.Column="1" Content="Skor" Height="30" HorizontalAlignment="Stretch" Click="FanTabScore_Click" />
-            <Button Grid.Column="2" Content="Fikstür" Height="30" HorizontalAlignment="Stretch" Click="FanTabFixture_Click" />
-            <Button Grid.Column="3" Content="Puan" Height="30" HorizontalAlignment="Stretch" Click="FanTabStandings_Click" />
-            <Button Grid.Column="4" Content="Gol!" Height="30" HorizontalAlignment="Stretch" Click="FanGoal_Click" />
-          </Grid>
-
-          <!-- İçerik -->
-          <Grid Grid.Row="3">
-            <Grid x:Name="FanPanelHost" />
-            <!-- Gol kutlaması -->
-            <Border x:Name="FanGoalOverlay" Visibility="Collapsed" Background="#CC0F1720" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
-                <TextBlock Text="⚽ GOOOL!" FontSize="40" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" />
-                <TextBlock x:Name="FanGoalText" Text="Takımın gol attı!" FontSize="16" Foreground="#DDEBFF" HorizontalAlignment="Center" />
-                <Button Content="Kapat" Click="FanGoalClose_Click" HorizontalAlignment="Center" />
-              </StackPanel>
-            </Border>
-          </Grid>
-        </Grid>
-      </Border>
-    </Grid>
+    <!-- Sekmelerin WebView2 alanı -->
+    <Grid x:Name="WebViewHost" Grid.Row="2" />
 
     <!-- Omnibox öneri açılır listesi -->
     <Popup x:Name="OmniboxPopup" Grid.RowSpan="3" IsLightDismissEnabled="False" ShouldConstrainToRootBounds="True"
