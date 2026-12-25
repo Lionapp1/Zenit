@@ -12,10 +12,6 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="10">
-      <StackPanel Spacing="2">
-        <TextBlock Text="Geçmiş" FontSize="28" FontWeight="SemiBold" />
-        <TextBlock Text="Ziyaret ettiğin sayfalar burada." Style="{StaticResource ZenitCaptionStyle}" />
-      </StackPanel>
       <Grid ColumnSpacing="8" MinHeight="34">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />

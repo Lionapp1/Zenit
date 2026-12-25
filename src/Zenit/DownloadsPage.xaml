@@ -12,10 +12,7 @@
     </Grid.RowDefinitions>
 
     <StackPanel Spacing="10">
-      <StackPanel Spacing="2">
-        <TextBlock Text="İndirilenler" FontSize="28" FontWeight="SemiBold" />
-        <TextBlock x:Name="CountText" Text="İndirilen dosyaların burada." Style="{StaticResource ZenitCaptionStyle}" />
-      </StackPanel>
+      <TextBlock x:Name="CountText" Text="İndirilen dosyaların burada." Style="{StaticResource ZenitCaptionStyle}" />
       <StackPanel Orientation="Horizontal" Spacing="8">
         <Button Click="OpenFolder_Click">
           <StackPanel Orientation="Horizontal" Spacing="8">

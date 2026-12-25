@@ -13,10 +13,6 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="20,16,20,24" Spacing="18">
-        <StackPanel Spacing="4" Margin="4,0,0,4">
-          <TextBlock Text="Ayarlar" FontSize="28" FontWeight="SemiBold" />
-          <TextBlock Text="Zenit'i kendine göre düzenle." Style="{StaticResource ZenitCaptionStyle}" />
-        </StackPanel>
 
         <!-- GENEL -->
         <StackPanel Spacing="8">
