@@ -50,6 +50,9 @@ public sealed class AppSettings
     /// <summary>Taraftar paneli açık mı.</summary>
     public bool FanPanelOpen { get; set; }
 
+    /// <summary>Seçili takım adı (taraftar paneli).</summary>
+    public string FanTeam { get; set; } = "Galatasaray";
+
     /// <summary>Yerel parola yöneticisi: oturum açma bilgilerini kaydetmeyi öner.</summary>
     public bool SavePasswords { get; set; } = true;
 

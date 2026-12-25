@@ -2970,14 +2970,49 @@ public sealed partial class MainPage : Page
     }
 
     private WebView2? _fanPanelWebView;
+    private static readonly string[] FanTeams =
+    {
+        "Galatasaray","Fenerbahçe","Beşiktaş","Trabzonspor","Başakşehir",
+        "Adana Demirspor","Konyaspor","Antalyaspor","Sivasspor","Bursaspor",
+        "Real Madrid","Barcelona","Manchester City","Liverpool","Arsenal",
+        "Bayern Münih","PSG","Juventus","Inter","Milan"
+    };
+
+    private void InitFanPanel()
+    {
+        FanTeamCombo.Items.Clear();
+        foreach (var t in FanTeams) FanTeamCombo.Items.Add(t);
+        var team = string.IsNullOrWhiteSpace(AppSettings.Current.FanTeam) ? "Galatasaray" : AppSettings.Current.FanTeam;
+        if (!FanTeams.Contains(team)) FanTeamCombo.Items.Add(team);
+        FanTeamCombo.SelectedItem = team;
+        FanPanelUrlBox_Compat(team);
+        UpdateFanPanelHeader();
+    }
+
+    private void UpdateFanPanelHeader()
+    {
+        var team = CurrentFanTeam();
+        FanPanelTeamLabel.Text = $"{team} için haber, skor ve fikstür.";
+    }
+
+    private string CurrentFanTeam()
+    {
+        var t = FanTeamCombo?.SelectedItem as string;
+        if (!string.IsNullOrWhiteSpace(t)) return t;
+        t = AppSettings.Current.FanTeam;
+        return string.IsNullOrWhiteSpace(t) ? "Galatasaray" : t;
+    }
+
+    // eski alan kaldırıldı; uyumluluk için boş
+    private void FanPanelUrlBox_Compat(string _) { }
 
     private async Task RestoreFanPanelAsync()
     {
+        InitFanPanel();
         if (!AppSettings.Current.FanPanelOpen) return;
         FanPanel.Visibility = Visibility.Visible;
-        FanPanelUrlBox.Text = AppSettings.Current.FanPanelUrl;
         await EnsureFanPanelAsync();
-        NavigateFanPanel(AppSettings.Current.FanPanelUrl);
+        NavigateFanPanel(FanUrlFor("news"));
     }
 
     private async void MenuFanPanel_Click(object sender, RoutedEventArgs e)
@@ -2990,12 +3025,12 @@ public sealed partial class MainPage : Page
             return;
         }
 
+        InitFanPanel();
         FanPanel.Visibility = Visibility.Visible;
         AppSettings.Current.FanPanelOpen = true;
         AppSettings.Save();
-        FanPanelUrlBox.Text = AppSettings.Current.FanPanelUrl;
         await EnsureFanPanelAsync();
-        NavigateFanPanel(AppSettings.Current.FanPanelUrl);
+        NavigateFanPanel(FanUrlFor("news"));
     }
 
     private async Task EnsureFanPanelAsync()
@@ -3013,6 +3048,18 @@ public sealed partial class MainPage : Page
         catch { }
     }
 
+    private string FanUrlFor(string kind)
+    {
+        var team = Uri.EscapeDataString(CurrentFanTeam());
+        return kind switch
+        {
+            "score" => "https://www.sofascore.com/tr/search?q=" + team,
+            "fixture" => "https://www.google.com/search?q=" + team + "+fikst%C3%BCr+ma%C3%A7+program%C4%B1",
+            "standings" => "https://www.google.com/search?q=" + team + "+puan+durumu",
+            _ => "https://news.google.com/search?q=" + team + "&hl=tr&gl=TR&ceid=TR:tr",
+        };
+    }
+
     private void NavigateFanPanel(string? url)
     {
         var text = (url ?? string.Empty).Trim();
@@ -3024,27 +3071,73 @@ public sealed partial class MainPage : Page
         {
             AppSettings.Current.FanPanelUrl = uri.ToString();
             AppSettings.Save();
-            FanPanelUrlBox.Text = uri.ToString();
             if (_fanPanelWebView?.CoreWebView2 is not null) _fanPanelWebView.Source = uri;
         }
     }
 
-    private void FanPanelGo_Click(object sender, RoutedEventArgs e) => NavigateFanPanel(FanPanelUrlBox.Text);
-    private void FanPanelRefresh_Click(object sender, RoutedEventArgs e) { try { _fanPanelWebView?.Reload(); } catch { } }
+    private void FanPanelSetTeam_Click(object sender, RoutedEventArgs e)
+    {
+        var team = CurrentFanTeam();
+        AppSettings.Current.FanTeam = team;
+        AppSettings.Save();
+        UpdateFanPanelHeader();
+        NavigateFanPanel(FanUrlFor("news"));
+        ShowToast($"{team} seçildi.", success: true);
+    }
+
+    private void FanTeamCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (FanTeamCombo?.SelectedItem is string team && !string.IsNullOrWhiteSpace(team))
+        {
+            AppSettings.Current.FanTeam = team;
+            UpdateFanPanelHeader();
+        }
+    }
+
+    private void FanTabNews_Click(object sender, RoutedEventArgs e) => NavigateFanPanel(FanUrlFor("news"));
+    private void FanTabScore_Click(object sender, RoutedEventArgs e) => NavigateFanPanel(FanUrlFor("score"));
+    private void FanTabFixture_Click(object sender, RoutedEventArgs e) => NavigateFanPanel(FanUrlFor("fixture"));
+    private void FanTabStandings_Click(object sender, RoutedEventArgs e) => NavigateFanPanel(FanUrlFor("standings"));
+
+    private async void FanGoal_Click(object sender, RoutedEventArgs e)
+    {
+        FanGoalText.Text = $"{CurrentFanTeam()} için gol!";
+        FanGoalOverlay.Visibility = Visibility.Visible;
+        try
+        {
+            var sb = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+            var fade = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimation
+            {
+                From = 0, To = 1,
+                Duration = new Microsoft.UI.Xaml.Duration(TimeSpan.FromMilliseconds(180))
+            };
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(fade, FanGoalOverlay);
+            Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(fade, "Opacity");
+            sb.Children.Add(fade);
+            sb.Begin();
+        }
+        catch { }
+
+        await Task.Delay(1800);
+        FanGoalOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void FanGoalClose_Click(object sender, RoutedEventArgs e)
+    {
+        FanGoalOverlay.Visibility = Visibility.Collapsed;
+    }
+
     private void FanPanelClose_Click(object sender, RoutedEventArgs e)
     {
         FanPanel.Visibility = Visibility.Collapsed;
         AppSettings.Current.FanPanelOpen = false;
         AppSettings.Save();
     }
-    private void FanPanelUrlBox_KeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key == Windows.System.VirtualKey.Enter)
-        {
-            e.Handled = true;
-            NavigateFanPanel(FanPanelUrlBox.Text);
-        }
-    }
+
+    // Eski handlerlar (XAML'den kaldırıldı ama derleme güvenliği)
+    private void FanPanelGo_Click(object sender, RoutedEventArgs e) { }
+    private void FanPanelRefresh_Click(object sender, RoutedEventArgs e) { try { _fanPanelWebView?.Reload(); } catch { } }
+    private void FanPanelUrlBox_KeyDown(object sender, KeyRoutedEventArgs e) { }
 
     private void MenuUpdate_Click(object sender, RoutedEventArgs e) => CheckUpdatesNow();
 
