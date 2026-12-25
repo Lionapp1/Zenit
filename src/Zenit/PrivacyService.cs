@@ -30,6 +30,9 @@ public static class PrivacyService
         "rubiconproject.com",
         "pubmatic.com",
         "openx.net",
+        "googletagservices.com",
+        "adform.net",
+        "serving-sys.com",
     };
 
     // Dengeli (balanced): temel + yaygın ölçüm/sosyal izleyiciler

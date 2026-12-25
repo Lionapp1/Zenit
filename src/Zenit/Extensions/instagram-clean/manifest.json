@@ -1,0 +1,6 @@
+{
+  "name": "Instagram Temiz Mod",
+  "description": "Instagram'da sponsorlu gönderileri ve reklam kartlarını gizler.",
+  "version": "1.0.0",
+  "script": "instagram-clean.js"
+}
